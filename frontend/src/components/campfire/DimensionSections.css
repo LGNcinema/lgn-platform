@@ -191,3 +191,9 @@ button.dim-version-option:focus-visible {
 :root[data-client='mobile'] .dim-row:last-child:not(.open) .dim-toggle {
   padding-bottom: 0;
 }
+
+/* A guide still being written: grey text beside the versions, not a choice. */
+.dim-version-pending {
+  color: var(--text-grey);
+  cursor: default;
+}

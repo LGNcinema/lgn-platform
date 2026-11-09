@@ -34,7 +34,11 @@ const FORMS = {
 type Reason = (typeof FORMS)[Section]['reasons'][number]['key'];
 
 interface Props {
-  capsuleId: number;
+  /** A monthly story... */
+  capsuleId?: number;
+  /** ...or any other film, by its TMDB id (with its title as shown). */
+  tmdbId?: number;
+  filmTitle?: string;
   section: Section;
   dimension: Dimension;
   version: GuideVersion;
@@ -62,7 +66,7 @@ export function ImproveQuestion(props: Props) {
   );
 }
 
-function ImproveQuestionDialog({ capsuleId, section, dimension, version, question, onClose }: Props & { onClose: () => void }) {
+function ImproveQuestionDialog({ capsuleId, tmdbId, filmTitle, section, dimension, version, question, onClose }: Props & { onClose: () => void }) {
   const form = FORMS[section];
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [send, setSend] = useState<Send>({ kind: 'idle' });
@@ -88,7 +92,9 @@ function ImproveQuestionDialog({ capsuleId, section, dimension, version, questio
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          capsule_id: capsuleId,
+          capsule_id: capsuleId ?? null,
+          tmdb_id: tmdbId ?? null,
+          film_title: filmTitle ?? null,
           section,
           dimension,
           version,
