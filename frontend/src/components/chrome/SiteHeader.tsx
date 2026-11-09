@@ -4,10 +4,10 @@ import './SiteHeader.css';
 
 export type SiteView =
   | 'campfire' | 'capsule' | 'watch' | 'storyboard'
-  | 'timeline' | 'about' | 'invest' | 'for-filmmakers' | 'legal';
+  | 'timeline' | 'about' | 'invest' | 'for-filmmakers' | 'legal' | 'film';
 
-/** The About menu's four pages. */
-export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs';
+/** The About menu's pages. "credits" appears only while Beyond the Screen is on. */
+export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs' | 'credits';
 
 interface Props {
   currentView: SiteView;

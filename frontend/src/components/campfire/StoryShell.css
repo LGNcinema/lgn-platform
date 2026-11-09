@@ -19,6 +19,25 @@
   color: var(--primary);
 }
 
+/* Under a page heading of its own (a film beneath the search bar): the heading
+   supplies the space above, and the panel follows it closely. */
+.story-shell--embedded {
+  padding-top: calc(48 * var(--vdp));
+}
+
+.story-shell--embedded .story-shell-panel {
+  margin-top: 0;
+}
+
+/* "Not the right film?": in the gap above the title, as in the frame. Out of
+   the flow, so it takes none of the title's space and the section links stay
+   exactly where they are on every page. */
+.story-shell-eyebrow {
+  position: absolute;
+  top: -26px;
+  left: 0;
+}
+
 .story-shell-back {
   display: block;
   padding: 0;
@@ -115,7 +134,9 @@
 }
 
 .story-shell-intro {
+  position: relative;
   padding-right: calc(40 * var(--dp));
+  padding-bottom: 36px;
 }
 
 .story-shell-title {
@@ -375,4 +396,40 @@
 
 :root[data-client='mobile'] .story-shell-labels--foot .story-shell-support {
   max-width: 5em;
+}
+
+/* ------------------------------------------------- any film, not a story */
+
+/* Under a search bar of its own (a film opened from search): the bar supplies
+   the space above, so no back arrow and a closer panel. */
+.story-shell--embedded {
+  padding-top: calc(48 * var(--vdp));
+}
+
+.story-shell--embedded .story-shell-panel {
+  margin-top: 0;
+}
+
+/* "Not the right film?" sits in the gap above the title, out of the flow so the
+   section links stay exactly where they are on every page. */
+.story-shell-eyebrow {
+  position: absolute;
+  top: -26px;
+  left: 0;
+}
+
+/* The guide's dots, and "Report this page" beside them (away from Support). */
+.story-shell-tier-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(48 * var(--dp));
+  flex-wrap: wrap;
+}
+
+/* A heavy film: Support is the one thing on the label row that stands out. */
+.story-shell-support--elevated {
+  padding: 6px 14px;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  font-weight: 700;
 }

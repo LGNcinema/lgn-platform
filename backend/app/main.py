@@ -19,7 +19,8 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import geme, models, schemas, site_gate
+from app import features, film_defaults, geme, models, schemas, site_gate
+from app.films_api import router as films_router
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
 
@@ -96,6 +97,11 @@ def _bootstrap_database():
             db.commit()
     except Exception as e:
         print(f"Database startup/seed error: {e}")
+    try:
+        # Beyond the Screen: the questions every film shows until LGN writes its own.
+        film_defaults.seed_universal_prompts(db)
+    except Exception as e:
+        print(f"Universal prompt seed error: {e}")
     finally:
         db.close()
 
@@ -174,6 +180,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(films_router)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -1106,14 +1114,22 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
     suggestion = _clean(feedback.suggestion)
     if not feedback.reasons and not suggestion:
         raise HTTPException(status_code=422, detail="Choose what feels off, or suggest a better question.")
-    capsule = db.query(models.Capsule).filter(
-        models.Capsule.id == feedback.capsule_id, _published_filter()
-    ).first()
-    if capsule is None:
-        raise HTTPException(status_code=404, detail="That story isn't available.")
+    if feedback.tmdb_id is not None:
+        # Any other film (Beyond the Screen): gone with the feature, like its pages.
+        if not features.beyond_enabled(db):
+            raise HTTPException(status_code=404, detail="Not found.")
+        capsule_id, film_title = None, _clean(feedback.film_title)
+    else:
+        capsule = db.query(models.Capsule).filter(
+            models.Capsule.id == feedback.capsule_id, _published_filter()
+        ).first()
+        if capsule is None:
+            raise HTTPException(status_code=404, detail="That story isn't available.")
+        capsule_id, film_title = capsule.id, capsule.title
     db.add(models.QuestionFeedback(
-        capsule_id=capsule.id,
-        film_title=capsule.title,
+        capsule_id=capsule_id,
+        tmdb_id=feedback.tmdb_id,
+        film_title=film_title,
         section=feedback.section,
         dimension=feedback.dimension,
         version=feedback.version,

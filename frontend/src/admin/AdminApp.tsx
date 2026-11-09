@@ -15,6 +15,9 @@ import { AdminLogin } from './AdminLogin';
 import { CapsulePicker } from './CapsulePicker';
 import { StoryboardNav } from './StoryboardNav';
 import { SITE_PAGES, SiteNav, type SitePage } from './SiteNav';
+import { FilmsAdmin } from './films/FilmsAdmin';
+import { FilmsNav } from './FilmsNav';
+import { useBeyondFlag } from './films/useBeyondFlag';
 import { FilmmakersPagePanel } from './panels/FilmmakersPagePanel';
 import { WitnessPanel } from './panels/WitnessPanel';
 import { AboutPanel } from './panels/AboutPanel';
@@ -126,6 +129,9 @@ export function AdminApp() {
   /** Filmmaker claim requests not yet answered. */
   const [waitingRequests, setWaitingRequests] = useState(0);
   const [waitingFeedback, setWaitingFeedback] = useState(0);
+  /** Visitor notes about films that nobody has looked at yet. */
+  const [filmInboxNew, setFilmInboxNew] = useState(0);
+  const beyondFlag = useBeyondFlag(authState === 'in');
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stayRef = useRef<HTMLButtonElement | null>(null);
@@ -141,6 +147,14 @@ export function AdminApp() {
   const capsuleOnlyMatch = useMatch('/admin/capsules/:capsuleId');
   /** Every story's storyboard submissions in one place. */
   const reviewAll = useMatch('/admin/storyboard') !== null;
+  /** Go Beyond films: any film outside the monthly stories. */
+  const filmsArea = useMatch('/admin/films/*') !== null;
+  const filmsPage = useMatch('/admin/films/:which')?.params.which;
+  const filmsActive: 'list' | 'universal' | 'inbox' | null = !filmsArea
+    ? null
+    : filmsPage === 'inbox' || filmsPage === 'universal'
+      ? filmsPage
+      : 'list';
   /** A site page (not a story): the About pages or filmmaker requests. */
   const pageMatch = useMatch('/admin/:page');
   const sitePage: SitePage | null =
@@ -231,6 +245,23 @@ export function AdminApp() {
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, [authState, capsuleId, refreshCounts]);
+
+  const refreshFilmInbox = useCallback(async () => {
+    try {
+      const rows = await adminFetch<unknown[]>('/api/admin/film-feedback?status_filter=new');
+      setFilmInboxNew(rows.length);
+    } catch {
+      // A badge is a convenience.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authState !== 'in') return;
+    void refreshFilmInbox();
+    const onFocus = () => void refreshFilmInbox();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [authState, refreshFilmInbox]);
 
   const totalPending = Object.values(pendingCounts).reduce((sum, n) => sum + n, 0);
 
@@ -330,12 +361,12 @@ export function AdminApp() {
 
   const handleSelectCapsule = useCallback(
     (id: number) => {
-      if (id === capsuleId && !reviewAll) return;
+      if (id === capsuleId && !reviewAll && !filmsArea) return;
       runGuarded('Opening another story will discard them.', () => {
         navigate(`/admin/capsules/${id}/film`);
       });
     },
-    [capsuleId, reviewAll, navigate, runGuarded],
+    [capsuleId, reviewAll, filmsArea, navigate, runGuarded],
   );
 
   /* ---- tabs ---- */
@@ -563,6 +594,14 @@ export function AdminApp() {
                 });
               }}
             />
+            <FilmsNav
+              active={filmsActive}
+              inboxNew={filmInboxNew}
+              live={beyondFlag.state ? beyondFlag.state.enabled : null}
+              onOpen={(path) => {
+                runGuarded('Opening another page will discard them.', () => navigate(path));
+              }}
+            />
             <SiteNav
               active={sitePage}
               waitingRequests={waitingRequests}
@@ -577,7 +616,9 @@ export function AdminApp() {
           </aside>
 
           <main className="admin-main">
-            {reviewAll ? (
+            {filmsArea ? (
+              <FilmsAdmin onInboxChanged={() => void refreshFilmInbox()} flag={beyondFlag} />
+            ) : reviewAll ? (
               <StoryboardPanel capsuleId={null} pendingCounts={pendingCounts} onReviewed={() => void refreshCounts()} />
             ) : sitePage === 'about' ? (
               <div className="admin-panel">

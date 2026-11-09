@@ -5,11 +5,14 @@ import type { AboutContent, AboutPageKey, AboutSection, Person, PersonCategory }
 import type { AboutSubView } from '../chrome/SiteHeader';
 import { RichText } from '../RichText';
 import { useClient } from '../../client';
+import { Credits } from './Credits';
 
 interface Props {
   sub: AboutSubView;
   onSelect: (sub: AboutSubView) => void;
   theme: 'light' | 'dark';
+  /** Add the Credits page (TMDB's logo and notice): only while Beyond the Screen is on. */
+  showCredits?: boolean;
   /** Render this content instead of fetching the published pages (the
    *  admin's preview of the working copy). */
   content?: AboutContent;
@@ -58,7 +61,7 @@ export function useAboutContent(content?: AboutContent): AboutLoad {
  * The text is edited in the admin's About pages (sections and people), so
  * it is fetched; the layout, menu and photos are fixed.
  */
-export function AboutPage({ sub, onSelect, theme, content }: Props) {
+export function AboutPage({ sub, onSelect, theme, showCredits = false, content }: Props) {
   const load = useAboutContent(content);
   const mobile = useClient() === 'mobile';
 
@@ -74,10 +77,12 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
   // "< previous" and "next >" in grey at the top left and right, the page's
   // name in black on its own line under them, and "< previous" / "next >"
   // again at the foot. Together they step through the four pages.
-  const at = MENU.findIndex((m) => m.key === sub);
-  const prev = MENU[at - 1];
-  const next = MENU[at + 1];
-  const step = (item: (typeof MENU)[number] | undefined, dir: 'prev' | 'next') =>
+  // Credits (TMDB's logo and notice) is one more page, only while Beyond the Screen is on.
+  const menu = showCredits ? [...MENU, { key: 'credits' as const, label: 'Credits' }] : MENU;
+  const at = menu.findIndex((m) => m.key === sub);
+  const prev = menu[at - 1];
+  const next = menu[at + 1];
+  const step = (item: (typeof menu)[number] | undefined, dir: 'prev' | 'next') =>
     item ? (
       <button type="button" className={`about-step about-step--${dir}`} onClick={() => onSelect(item.key)}>
         {dir === 'prev' ? `< ${item.label}` : `${item.label} >`}
@@ -93,13 +98,13 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
             {step(next, 'next')}
           </nav>
           <p className="about-step-current" aria-current="page">
-            {MENU[at]?.label}
+            {menu[at]?.label}
           </p>
         </>
       )}
       {!mobile && (
         <nav className="about-menu" aria-label="About">
-          {MENU.map(({ key, label }) => (
+          {menu.map(({ key, label }) => (
             <button
               key={key}
               type="button"
@@ -170,6 +175,8 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
             ))}
           </>
         )}
+
+        {sub === 'credits' && showCredits && <Credits />}
       </div>
 
       {mobile ? (

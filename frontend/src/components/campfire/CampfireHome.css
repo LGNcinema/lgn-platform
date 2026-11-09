@@ -628,3 +628,9 @@ button.cf-card--coming {
 :root[data-client='mobile'] .cf-caret {
   padding: 12px 8px;
 }
+
+/* With the film search switched off, "Gather with us" is the first thing on the
+   page, so it does not need the gap that separated it from the search. */
+.cf-section--first {
+  margin-top: 0;
+}

@@ -4,6 +4,7 @@ import { API_URL } from '../../api';
 import type { CapsuleDetail, CapsuleSummary } from '../../types';
 import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
+import { FilmSearch } from '../beyond/FilmSearch';
 import { LgnDialog } from '../LgnDialog';
 import { comingSoonMonths, storiesInOrder } from './campfire';
 import { useClient } from '../../client';
@@ -13,6 +14,10 @@ interface Props {
   /** Published stories only (the public API never returns drafts). */
   stories: CapsuleSummary[];
   onOpenStory: (capsuleId: number) => void;
+  /** Any other film, by its TMDB id (Beyond the Screen). */
+  onOpenFilm: (tmdbId: number) => void;
+  /** The admin's on/off switch for the film search. Off: the hero keeps its placeholder search. */
+  beyondEnabled: boolean;
   theme: 'light' | 'dark';
   /** "For filmmakers >" in How these guides are made. */
   onOpenFilmmakers: () => void;
@@ -67,7 +72,7 @@ type Slide =
  *   centred card opens that film. After the newest film, a "Coming Soon"
  *   card for the next month.
  */
-export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, onOpenAbout }: Props) {
+export function CampfireHome({ stories, onOpenStory, onOpenFilm, beyondEnabled, theme, onOpenFilmmakers, onOpenAbout }: Props) {
   const ordered = useMemo(() => storiesInOrder(stories), [stories]);
   const [details, setDetails] = useState<Record<number, DetailState>>({});
   const [selected, setSelected] = useState<number | null>(null);
@@ -138,20 +143,24 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
           </button>
         </h1>
         <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
-        <form className="cf-search" role="search" onSubmit={onSearch}>
-          <input
-            className="lgn-field cf-search-field"
-            type="search"
-            name="film"
-            placeholder="Film title"
-            aria-label="Film title"
-            autoComplete="off"
-            onChange={() => setSearchNote(null)}
-          />
-          <button type="submit" className="lgn-btn cf-search-btn">Search</button>
-        </form>
+        {beyondEnabled ? (
+          <FilmSearch onOpenFilm={onOpenFilm} onOpenStory={onOpenStory} />
+        ) : (
+          <form className="cf-search" role="search" onSubmit={onSearch}>
+            <input
+              className="lgn-field cf-search-field"
+              type="search"
+              name="film"
+              placeholder="Film title"
+              aria-label="Film title"
+              autoComplete="off"
+              onChange={() => setSearchNote(null)}
+            />
+            <button type="submit" className="lgn-btn cf-search-btn">Search</button>
+          </form>
+        )}
         <p className="cf-hero-note cf-grey" role="status">
-          {searchNote ?? (
+          {(!beyondEnabled && searchNote) || (
             <>
               Take any film beyond the screen.{' '}
               <button type="button" className="cf-text-btn" onClick={() => setGuidesOpen(true)}>

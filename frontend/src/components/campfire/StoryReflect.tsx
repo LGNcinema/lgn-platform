@@ -3,8 +3,8 @@ import './StoryReflect.css';
 import type { CapsuleDetail } from '../../types';
 import { DimensionSections } from './DimensionSections';
 import { copyToClipboard } from './clipboard';
-import { byDimension, DIMENSIONS, formatStoryMonth, type Dimension } from './campfire';
-import { universalText, useGuideTexts, useSectionVersion } from './guide';
+import { byDimension, DIMENSIONS, type Dimension } from './campfire';
+import { capsuleSubject, universalText, useGuideTexts, useSectionVersion, type GuideSubject } from './guide';
 import { RichText } from '../RichText';
 import { ImproveQuestion } from './ImproveQuestion';
 import type { GuideVersion } from '../../types';
@@ -15,7 +15,7 @@ interface Props {
 
 /** The question(s) for a circle: a reflection's `content`, or its title when
  *  that's all the admin filled in. "Reflection 2:"-style names are dropped. */
-function questionOf(r: { title?: string; content?: string }): string {
+function questionOf(r: { title?: string | null; content?: string | null }): string {
   return r.content?.trim() || (r.title?.trim() ?? '').replace(/^reflection\s*\d+\s*[:.\-–—]?\s*$/i, '');
 }
 
@@ -25,7 +25,7 @@ function questionOf(r: { title?: string; content?: string }): string {
  * pastes cleanly into notes, email or a journal.
  *
  *   Lightpoles
- *   LGN · JULY 2026 · Self
+ *   LGN · JULY 2026 · Self        (a film's label: "LGN · Go Beyond · 2019")
  *
  *   Questions:
  *   1. ...
@@ -38,9 +38,9 @@ function questionOf(r: { title?: string; content?: string }): string {
  * The sign-off uses the site's own host rather than a fixed domain, so the
  * copy always points somewhere real -- localhost, a preview, or production.
  */
-function buildCopy(title: string, month: string, dimension: Dimension, questions: string[], text: string): string {
+function buildCopy(title: string, label: string, dimension: Dimension, questions: string[], text: string): string {
   const circle = DIMENSIONS.find((d) => d.key === dimension)?.label ?? '';
-  const lines = [title, `LGN · ${formatStoryMonth(month)} · ${circle}`, ''];
+  const lines = [title, `${label} · ${circle}`, ''];
   if (questions.length) {
     lines.push(questions.length === 1 ? 'Question:' : 'Questions:');
     questions.forEach((q, i) => lines.push(questions.length === 1 ? q : `${i + 1}. ${q}`));
@@ -62,11 +62,17 @@ function buildCopy(title: string, month: string, dimension: Dimension, questions
  * keep it that way, or change the copy first.
  */
 export function StoryReflect({ capsule }: Props) {
-  const groups = useMemo(() => byDimension(capsule.reflections ?? []), [capsule.reflections]);
+  const subject = useMemo(() => capsuleSubject(capsule), [capsule]);
+  return <ReflectSections subject={subject} />;
+}
+
+/** Reflect for a story or for any other film: the same rows, versions and "Improve this question". */
+export function ReflectSections({ subject }: { subject: GuideSubject }) {
+  const groups = useMemo(() => byDimension(subject.reflections), [subject.reflections]);
   const [answers, setAnswers] = useState<Partial<Record<Dimension, string>>>({});
-  useEffect(() => setAnswers({}), [capsule.id]);
+  useEffect(() => setAnswers({}), [subject.id]);
   const texts = useGuideTexts();
-  const { versions, version, setVersion } = useSectionVersion(capsule, 'reflect');
+  const { versions, version, setVersion } = useSectionVersion(subject, 'reflect');
   const questionsFor = (dimension: Dimension) =>
     version === 'universal'
       ? [universalText(texts, 'reflect', dimension).trim()].filter(Boolean)
@@ -75,21 +81,23 @@ export function StoryReflect({ capsule }: Props) {
   return (
     <DimensionSections
       variant="reflect"
-      resetKey={capsule.id}
+      resetKey={subject.id}
       intro={<RichText text={texts?.reflect_intro} />}
       versions={versions}
       version={version}
       onVersion={setVersion}
+      pending={subject.pending}
       renderBody={(dimension) => (
         <ReflectAnswer
-          key={`${capsule.id}-${dimension}`}
+          key={`${subject.id}-${dimension}`}
           text={answers[dimension] ?? ''}
           onChange={(text) => setAnswers((prev) => ({ ...prev, [dimension]: text }))}
-          title={capsule.title}
-          month={capsule.month}
+          title={subject.title}
+          label={subject.label}
           dimension={dimension}
           questions={questionsFor(dimension)}
-          capsuleId={capsule.id}
+          capsuleId={subject.capsuleId}
+          tmdbId={subject.tmdbId}
           version={version}
         />
       )}
@@ -101,16 +109,17 @@ interface AnswerProps {
   text: string;
   onChange: (text: string) => void;
   title: string;
-  month: string;
+  label: string;
   dimension: Dimension;
   questions: string[];
-  capsuleId: number;
+  capsuleId?: number;
+  tmdbId?: number;
   version: GuideVersion;
 }
 
 /** One circle's question, the visitor's box, and "Copy" -- which turns into
  *  "Copied! Paste it somewhere safe—" until they type again (Figma popup 9). */
-function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version }: AnswerProps) {
+function ReflectAnswer({ text, onChange, title, label, dimension, questions, capsuleId, tmdbId, version }: AnswerProps) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const fieldId = useId();
 
@@ -151,7 +160,7 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions, cap
             type="button"
             className="lgn-btn reflect-save"
             onClick={async () => {
-              const ok = await copyToClipboard(buildCopy(title, month, dimension, questions, text));
+              const ok = await copyToClipboard(buildCopy(title, label, dimension, questions, text));
               setCopied(ok ? 'copied' : 'failed');
             }}
           >
@@ -166,6 +175,8 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions, cap
         {questions.length > 0 && (
           <ImproveQuestion
             capsuleId={capsuleId}
+            tmdbId={tmdbId}
+            filmTitle={title}
             section="reflect"
             dimension={dimension}
             version={version}
