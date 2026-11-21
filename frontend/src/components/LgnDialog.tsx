@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import './LgnDialog.css';
 
 interface Props {
@@ -22,6 +22,8 @@ interface Props {
  */
 export function LgnDialog({ open, onClose, label, className, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  // The dialog is named by its label ("How these guides are made").
+  const labelId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -34,6 +36,7 @@ export function LgnDialog({ open, onClose, label, className, children }: Props) 
     <dialog
       ref={ref}
       className={`lgn-dialog${className ? ` ${className}` : ''}`}
+      aria-labelledby={labelId}
       // Escape (and anything else that closes the dialog) reports back.
       onClose={onClose}
       onClick={(e) => {
@@ -43,7 +46,9 @@ export function LgnDialog({ open, onClose, label, className, children }: Props) 
     >
       <div className="lgn-dialog-inner">
         <div className="lgn-dialog-bar">
-          <p className="lgn-label lgn-dialog-label">{label}</p>
+          <p id={labelId} className="lgn-label lgn-dialog-label">
+            {label}
+          </p>
           <button type="button" className="lgn-dialog-close lgn-label" aria-label="Close" onClick={onClose}>
             [x]
           </button>

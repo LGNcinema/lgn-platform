@@ -361,11 +361,27 @@ function ComingSoonCard({ number, month, onClick }: { number: number; month?: st
 /**
  * "Watch. Reflect. Practice." under the wordmark, with its explanation on
  * hover or keyboard focus (Figma popup 1, "watch reflect practice—hover").
+ * WCAG 1.4.13: Esc closes it without moving the pointer or focus; it comes
+ * back on the next hover or focus.
  */
 function WatchReflectPractice() {
   const id = useId();
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDismissed(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
-    <div className="cf-wrp">
+    <div
+      className={`cf-wrp${dismissed ? ' is-dismissed' : ''}`}
+      onPointerEnter={() => setDismissed(false)}
+      onFocus={() => setDismissed(false)}
+    >
       <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
         Watch. Reflect. Practice.
       </p>

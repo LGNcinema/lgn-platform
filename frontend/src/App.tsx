@@ -371,6 +371,44 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // A title for every page (WCAG 2.4.2), most specific first:
+  // "Lightpoles · Reflect · LGN Cinema", "People · About · LGN Cinema".
+  useEffect(() => {
+    const SECTION: Record<StorySection, string> = {
+      watch: 'Watch',
+      reflect: 'Reflect',
+      practice: 'Practice',
+      making: 'Behind the film',
+    };
+    const ABOUT: Record<AboutSubView, string> = {
+      'life-numbers': 'Life > Numbers',
+      'lgn-cinema': 'LGN Cinema',
+      people: 'People',
+      faqs: 'FAQs + Credits',
+    };
+    const parts = (() => {
+      switch (currentView) {
+        case 'campfire':
+          return [];
+        case 'capsule':
+          return activeCapsule ? [activeCapsule.title, SECTION[storySection]] : [];
+        case 'watch':
+          return activeCapsule ? [activeCapsule.title, 'Watch'] : [];
+        case 'about':
+          return [ABOUT[aboutSubView], 'About'];
+        case 'storyboard':
+          return ['Storyboard'];
+        case 'timeline':
+          return ['A Witness Through Time'];
+        case 'invest':
+          return ['Invest'];
+        case 'for-filmmakers':
+          return ['For Filmmakers'];
+      }
+    })();
+    document.title = [...parts, 'LGN Cinema'].join(' · ');
+  }, [currentView, storySection, aboutSubView, activeCapsule]);
+
   // "Add to the storyboard" (Reflect and Practice) opens the
   // Storyboard with its form already up; any other way onto the Storyboard
   // opens it plain. Each request remounts the board, so it also works when
@@ -604,6 +642,12 @@ function App() {
 
   return (
     <>
+      {/* WCAG 2.4.1: the first stop for keyboard users, shown only on focus. */}
+      {currentView !== 'watch' && (
+        <a className="skip-link" href="#main">
+          Skip to main content
+        </a>
+      )}
       {/* Watch is immersive: no site chrome at all. */}
       {currentView !== 'watch' && (
         <SiteHeader
@@ -614,7 +658,7 @@ function App() {
       )}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
-      <main className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers'].includes(currentView) ? '' : 'container'}>
+      <main id="main" tabIndex={-1} className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers'].includes(currentView) ? '' : 'container'}>
         {renderActiveView()}
       </main>
 

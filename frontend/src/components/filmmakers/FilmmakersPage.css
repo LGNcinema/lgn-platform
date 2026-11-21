@@ -101,3 +101,8 @@
     row-gap: 40px;
   }
 }
+
+/* Focused programmatically after sending; no ring around a heading. */
+.filmmakers-heading:focus {
+  outline: none;
+}

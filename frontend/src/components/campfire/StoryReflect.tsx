@@ -124,22 +124,21 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions }: A
       />
 
       <div className="reflect-actions">
-        {copied === 'copied' ? (
-          <span className="lgn-btn reflect-copied" role="status">
-            Copied! Paste it somewhere safe—
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="lgn-btn reflect-save"
-            onClick={async () => {
-              const ok = await copyToClipboard(buildCopy(title, month, dimension, questions, text));
-              setCopied(ok ? 'copied' : 'failed');
-            }}
-          >
-            Copy
-          </button>
-        )}
+        {/* One button throughout, so keyboard focus stays on it; only its
+            label changes (Figma popup 9). The hidden status announces it. */}
+        <button
+          type="button"
+          className={`lgn-btn reflect-save${copied === 'copied' ? ' reflect-copied' : ''}`}
+          onClick={async () => {
+            const ok = await copyToClipboard(buildCopy(title, month, dimension, questions, text));
+            setCopied(ok ? 'copied' : 'failed');
+          }}
+        >
+          {copied === 'copied' ? 'Copied! Paste it somewhere safe—' : 'Copy'}
+        </button>
+        <span className="visually-hidden" role="status">
+          {copied === 'copied' ? 'Copied to your clipboard.' : ''}
+        </span>
         {copied === 'failed' && (
           <span className="reflect-status" role="status">
             It couldn’t be copied automatically. Select your text to copy it.

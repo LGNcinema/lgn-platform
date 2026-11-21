@@ -58,7 +58,7 @@ export function StoryBehind({ capsule, onBack }: Props) {
         &lt;
       </button>
 
-      {capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" />}
+      {capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" />}
 
       <div className="story-behind-columns">
         <div className="story-behind-film">

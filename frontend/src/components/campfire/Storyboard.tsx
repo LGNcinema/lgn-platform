@@ -845,7 +845,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                 type="text"
                 placeholder="Name"
                 aria-label="Name (optional)"
-                autoComplete="off"
+                autoComplete="name"
                 maxLength={60}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -855,7 +855,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                 type="text"
                 placeholder="City"
                 aria-label="City (optional)"
-                autoComplete="off"
+                autoComplete="address-level2"
                 maxLength={80}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}

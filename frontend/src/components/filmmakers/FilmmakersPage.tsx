@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './FilmmakersPage.css';
 import { API_URL } from '../../api';
 import type { CapsuleSummary } from '../../types';
@@ -31,6 +31,12 @@ export function FilmmakersPage({ films }: Props) {
   const [role, setRole] = useState<Role | null>(null);
   const [send, setSend] = useState<Send>({ kind: 'idle' });
   const castCrew = role === 'cast-crew';
+  // After sending, the form is replaced: move focus to "Thank you" so screen
+  // readers announce it and keyboard users land on it (WCAG 4.1.3).
+  const thanksRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (send.kind === 'sent') thanksRef.current?.focus();
+  }, [send.kind]);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -93,7 +99,9 @@ export function FilmmakersPage({ films }: Props) {
 
         {send.kind === 'sent' ? (
           <section className="filmmakers-section">
-            <h2 className="filmmakers-heading">Thank you</h2>
+            <h2 ref={thanksRef} tabIndex={-1} className="filmmakers-heading">
+              Thank you
+            </h2>
             <p className="form-prompt">
               We’ve received your request for {film?.title}. We confirm every request before anything changes, usually by
               reaching out through a public contact for you or the film.

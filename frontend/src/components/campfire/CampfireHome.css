@@ -68,6 +68,11 @@
   visibility: visible;
 }
 
+.cf-wrp.is-dismissed .cf-wrp-pop {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .cf-wrp-lead {
   margin-top: 18px;
 }

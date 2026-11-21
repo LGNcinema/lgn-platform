@@ -196,6 +196,31 @@
   padding: 0;
 }
 
+/* "Skip to main content" (WCAG 2.4.1): off screen until a keyboard user
+   tabs to it, then over the top-left corner. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  background: var(--bg-darker);
+  color: var(--primary);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* The skip link's target: focusable, but no ring around the whole page. */
+main:focus {
+  outline: none;
+}
+
 /* Hidden on screen, read by screen readers. */
 .visually-hidden {
   position: absolute;
