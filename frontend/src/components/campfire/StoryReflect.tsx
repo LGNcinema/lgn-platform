@@ -66,6 +66,15 @@ export function StoryReflect({ capsule }: Props) {
     <DimensionSections
       variant="reflect"
       resetKey={capsule.id}
+      intro={
+        <>
+          <p>
+            Once the film has had a moment to settle, try answering one question or all three. They’re starting places,
+            so follow your thoughts.
+          </p>
+          <p>Nothing you write is saved by LGN, so write freely, and copy anything you’d like to keep.</p>
+        </>
+      }
       renderBody={(dimension) => (
         <ReflectAnswer
           key={`${capsule.id}-${dimension}`}

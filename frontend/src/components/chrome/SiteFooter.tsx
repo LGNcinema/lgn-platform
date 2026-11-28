@@ -12,7 +12,7 @@ type JoinState =
 interface Props {
   theme: 'light' | 'dark';
   onNavigate: (view: SiteView) => void;
-  /** Opens one of the About pages (FAQs + Credits is one of them). */
+  /** Opens one of the About pages (FAQs is one of them). */
   onOpenAbout: (sub: AboutSubView) => void;
 }
 
@@ -65,7 +65,7 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
             {link('About', () => onOpenAbout('life-numbers'))}
             {link('Invest', () => onNavigate('invest'))}
             {link('For filmmakers', () => onNavigate('for-filmmakers'))}
-            {link('FAQs + Credits', () => onOpenAbout('faqs'))}
+            {link('FAQs', () => onOpenAbout('faqs'))}
           </ul>
           <ul className="footer-list footer-list--gap">
             {link('A witness through time', () => onNavigate('timeline'))}

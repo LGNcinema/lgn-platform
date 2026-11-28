@@ -103,7 +103,7 @@ licensed font files (see Fonts).
   are never stored or sent (the copy promises "nothing you write is saved"):
   memory only, and "Copy" puts one on the clipboard. Practice has Add to
   Calendar (.ics / Google, nothing sent to LGN).
-- **About pages** (Life > Numbers, LGN Cinema, People, FAQs + Credits): text
+- **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
   (a `/...` url links within the site). Edits are a draft: the admin

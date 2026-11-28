@@ -73,10 +73,6 @@
   max-width: 100%;
 }
 
-.join-form-submit {
-  min-width: 112px;
-}
-
 /* The bottom row's text sits on the wordmark's baseline. */
 .footer-bottom {
   align-self: end;

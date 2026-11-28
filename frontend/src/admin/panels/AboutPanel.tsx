@@ -1,6 +1,6 @@
 /**
  * AboutPanel -- the About pages' text: Life > Numbers, LGN Cinema, People and
- * FAQs + Credits. Each page is a list of sections (a heading and its
+ * FAQs. Each page is a list of sections (a heading and its
  * paragraphs) in order; People is three lists (Team, Board of Directors,
  * Advisory Council). The page layout, menu and photos stay fixed.
  *
@@ -81,7 +81,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'life-numbers', label: 'Life > Numbers' },
   { id: 'lgn-cinema', label: 'LGN Cinema' },
   { id: 'people', label: 'People' },
-  { id: 'faqs', label: 'FAQs + Credits' },
+  { id: 'faqs', label: 'FAQs' },
 ];
 const GROUPS: { key: PersonCategory; label: string; singular: string }[] = [
   { key: 'team', label: 'Team', singular: 'team member' },

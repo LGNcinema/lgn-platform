@@ -26,6 +26,12 @@ export function StoryPractice({ capsule }: Props) {
       <DimensionSections
         variant="practice"
         resetKey={capsule.id}
+        intro={
+          <>
+            <p>Try one practice or all three, and make them your own.</p>
+            <p>If now isn’t the right time, add one to your calendar for later this week.</p>
+          </>
+        }
         renderBody={(dimension) => {
           // splitLines, not split('\n'): seeded rows have historically stored
           // the separator as a literal backslash-n.
@@ -34,18 +40,18 @@ export function StoryPractice({ capsule }: Props) {
           return steps.length > 0 ? (
             <>
               {/* Figma "PRACTICE": the instruction in black, then the grey
-                  "For example:" options, lettered. Until the practice model
+                  "For example:" options, as square bullets like Invest's. Until the practice model
                   settles (UX), the first line is the instruction and the
                   rest are the options. */}
               <p className="practice-instruction">{steps[0]}</p>
               {steps.length > 1 && (
                 <div className="practice-examples">
                   <p>For example:</p>
-                  <ol type="a">
+                  <ul>
                     {steps.slice(1).map((step, i) => (
                       <li key={i}>{step.replace(/^for example[,:]?\s*/i, '')}</li>
                     ))}
-                  </ol>
+                  </ul>
                 </div>
               )}
               {tips.length > 0 && (
@@ -59,7 +65,7 @@ export function StoryPractice({ capsule }: Props) {
                 </div>
               )}
               <button type="button" className="lgn-btn practice-calendar" onClick={() => setCalendarFor(dimension)}>
-                Add to Calendar
+                Add to calendar
               </button>
             </>
           ) : (

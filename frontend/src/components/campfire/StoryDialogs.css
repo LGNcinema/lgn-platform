@@ -23,10 +23,6 @@
   margin-top: 24px;
 }
 
-.story-dialog-buttons .lgn-btn {
-  min-width: 0;
-}
-
 .story-dialog-buttons .is-disabled {
   opacity: 0.5;
   pointer-events: none;

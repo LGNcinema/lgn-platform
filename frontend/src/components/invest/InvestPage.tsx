@@ -38,7 +38,7 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
             <li>Claim the guide, if you made the film.</li>
           </ul>
           <button type="button" className="lgn-btn invest-btn" onClick={onOpenFilmmakers}>
-            For Filmmakers
+            For filmmakers
           </button>
         </>
       ),
@@ -72,7 +72,7 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
             <li>Placeholder: a second specific use.</li>
           </ul>
           <a className="lgn-btn invest-btn" href={GIVE_URL} target="_blank" rel="noopener noreferrer">
-            Give Here
+            Give here
           </a>
         </>
       ),
@@ -105,9 +105,8 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
 
       <div className="invest-main">
         <p className="invest-intro">
-          LGN Cinema is free for everyone, and it grows through the people who use it.
-          <br />
-          There are three ways to invest in the LGN vision. However you invest, thank you.
+          LGN Cinema is free for everyone, and it grows through the people who use it. There are three ways to invest
+          in the LGN vision. However you invest, thank you.
         </p>
         {rows.map((row) => {
           const isOpen = open === row.key && Boolean(row.body);

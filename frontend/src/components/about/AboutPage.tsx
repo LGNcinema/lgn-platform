@@ -18,7 +18,7 @@ const MENU: { key: AboutSubView; label: string }[] = [
   { key: 'life-numbers', label: 'Life > Numbers' },
   { key: 'lgn-cinema', label: 'LGN Cinema' },
   { key: 'people', label: 'People' },
-  { key: 'faqs', label: 'FAQs + Credits' },
+  { key: 'faqs', label: 'FAQs' },
 ];
 
 const PEOPLE_GROUPS: { key: PersonCategory; label: string }[] = [
@@ -31,7 +31,7 @@ type Load = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; conte
 
 /**
  * The About pages. Figma "ABOUT—LIFE > NUMBERS", "—LGN CINEMA", "—PEOPLE"
- * and "—FAQ's + Credits": the menu on the left (the current page marked
+ * and "—FAQ's": the menu on the left (the current page marked
  * "> " and in black, the others grey), the text from the 660 line, and a
  * fixed photo -- on the right, or under the menu on People.
  *
@@ -128,7 +128,7 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
 
         {sub === 'faqs' && (
           <>
-            <h1 className="visually-hidden">FAQs and Credits</h1>
+            <h1 className="visually-hidden">FAQs</h1>
             <Faqs items={sections('faqs')} />
             {sections('credits').map((s) => (
               <section key={s.id} className="about-credits">

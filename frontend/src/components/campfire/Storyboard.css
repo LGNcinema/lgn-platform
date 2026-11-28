@@ -14,10 +14,10 @@
   font-size: var(--text-36);
   letter-spacing: var(--track-36);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
-/* The tagline (baseline 284), the 912px search field and the 292px button
+/* The tagline (baseline 284), the 912px search field and the button
    (y=266), then the filters (baseline 343) under the field. */
 .storyboard-bar {
   display: grid;
@@ -25,7 +25,7 @@
      left of the page's centre, less the 18px gap -- measured from the centre
      line like the header, so the space after the intro shrinks as the menu
      moves in on narrower windows. */
-  grid-template-columns: max(200px, calc(50% - 318 * var(--dp))) minmax(0, calc(912 * var(--dp))) 292px;
+  grid-template-columns: max(200px, calc(50% - 318 * var(--dp))) minmax(0, calc(912 * var(--dp))) auto;
   column-gap: calc(18 * var(--dp));
   justify-content: start;
   margin-top: calc(36.5 * var(--vdp));
@@ -41,10 +41,6 @@
 
 .storyboard-search {
   padding: 0 12px;
-}
-
-.storyboard-add {
-  width: 292px;
 }
 
 .storyboard-filters {
@@ -328,7 +324,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
-  margin-top: 12px;
+  margin-top: calc(var(--rule-gap) - 0.316em);
 }
 
 .storyboard-reader-row > p {
@@ -339,7 +335,7 @@
   font-size: var(--text-36);
   font-weight: var(--weight-display);
   letter-spacing: var(--track-36);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 .storyboard-reader-film-text {
@@ -365,7 +361,7 @@
   font-size: var(--text-48);
   font-weight: var(--weight-display);
   letter-spacing: var(--track-48);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 .storyboard-form {
@@ -480,10 +476,6 @@
   align-items: center;
   gap: 16px;
   margin-top: 28px;
-}
-
-.storyboard-form-actions .lgn-btn {
-  min-width: 150px;
 }
 
 .storyboard-form-hint {

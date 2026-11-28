@@ -45,7 +45,7 @@
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 .story-behind-facts {
@@ -85,7 +85,7 @@
 .story-behind-section {
   display: grid;
   grid-template-columns: calc(310 * var(--dp)) minmax(0, 1fr);
-  padding: 8px 0 calc(48 * var(--vdp));
+  padding: calc(var(--rule-gap) - 0.316em) 0 calc(48 * var(--vdp));
   border-top: 1px solid var(--rule);
 }
 

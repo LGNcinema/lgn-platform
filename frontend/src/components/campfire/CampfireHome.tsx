@@ -46,7 +46,7 @@ const HOVER_DWELL_MS = 220;
 const HOVER_REARM_PX = 48;
 
 type Slide =
-  | { kind: 'story'; story: CapsuleSummary; number: number }
+  | { kind: 'story'; story: CapsuleSummary }
   | { kind: 'coming'; number: number; month?: string };
 
 /**
@@ -96,7 +96,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
   // Every published film, then a placeholder for the next month. Not a real
   // upcoming story -- the public API hides unpublished ones.
   const slides = useMemo<Slide[]>(() => {
-    const out: Slide[] = ordered.map((story, i) => ({ kind: 'story', story, number: i + 1 }));
+    const out: Slide[] = ordered.map((story) => ({ kind: 'story', story }));
     const latest = ordered[ordered.length - 1];
     if (latest) {
       const [month] = comingSoonMonths(latest.month, 1);
@@ -251,7 +251,6 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
               {slide.kind === 'story' ? (
                 <FilmCard
                   story={slide.story}
-                  number={slide.number}
                   detail={details[slide.story.id]}
                   interactive={isActive}
                   onClick={() => (isActive ? onOpen(slide.story.id) : onSelect(i))}
@@ -286,17 +285,16 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
 
 interface FilmCardProps {
   story: CapsuleSummary;
-  number: number;
   detail: DetailState | undefined;
   /** Only the centred card is in the tab order; the others are reached by the arrows. */
   interactive: boolean;
   onClick: () => void;
 }
 
-/** A month's film: its number and month, title, credit line and still. The whole card is
+/** A month's film: its month just above the title, then the credit line and still. The whole card is
  *  the button (the title's ::after covers it), so the heading stays a heading
  *  and screen readers hear a short name. */
-function FilmCard({ story, number, detail, interactive, onClick }: FilmCardProps) {
+function FilmCard({ story, detail, interactive, onClick }: FilmCardProps) {
   const film = detail && detail !== 'failed' ? detail.film : undefined;
   const thumbnail = film?.thumbnail_url?.trim();
   // A broken thumbnail URL falls back to the same grey block as "no still yet".
@@ -304,10 +302,7 @@ function FilmCard({ story, number, detail, interactive, onClick }: FilmCardProps
 
   return (
     <article className="cf-card cf-card--film" aria-busy={detail === undefined}>
-      <div className="cf-card-labels lgn-label">
-        <span>Film No. {number}</span>
-        <span>{monthLabel(story.month)}</span>
-      </div>
+      <p className="cf-card-month lgn-label">{monthLabel(story.month)}</p>
       <h3 className="cf-card-title">
         <button type="button" className="cf-card-link" tabIndex={interactive ? 0 : -1} onClick={onClick}>
           {story.title}

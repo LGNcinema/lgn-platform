@@ -63,7 +63,7 @@ export function GuidesDialog({ open, onClose, onOpenFilmmakers }: Props) {
                 onOpenFilmmakers();
               }}
             >
-              For Filmmakers
+              For filmmakers
             </button>
           </div>
         )}

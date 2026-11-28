@@ -418,7 +418,7 @@ function App() {
           <h2 className="error-title">Unable to load LGN Platform</h2>
           <p className="error-msg">{error || 'No active capsule was found in the database.'}</p>
           <button className="lgn-btn" onClick={() => fetchData()}>
-            Try Again
+            Try again
           </button>
         </div>
       );
