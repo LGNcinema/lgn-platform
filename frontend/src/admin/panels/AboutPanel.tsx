@@ -32,7 +32,7 @@ type PersonDraft = {
 const FORMAT_HELP = (
   <>
     Leave a blank line between paragraphs. <code>**The Library.**</code> sets a bold lead-in;{' '}
-    <code>[Charliebird](https://...)</code> makes a link; <code>[For Filmmakers](/?view=for-filmmakers)</code> links to a page here.
+    <code>[Charliebird](https://...)</code> makes a link; <code>[For filmmakers](/?view=for-filmmakers)</code> links to a page here.
   </>
 );
 

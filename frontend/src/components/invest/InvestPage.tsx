@@ -4,7 +4,7 @@ import './InvestPage.css';
 interface Props {
   /** "Storyboard >" under Share. */
   onOpenStoryboard: () => void;
-  /** "For Filmmakers >" under Build. */
+  /** "For filmmakers >" under Build. */
   onOpenFilmmakers: () => void;
 }
 

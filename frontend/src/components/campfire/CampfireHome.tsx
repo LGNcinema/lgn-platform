@@ -12,7 +12,7 @@ interface Props {
   stories: CapsuleSummary[];
   onOpenStory: (capsuleId: number) => void;
   theme: 'light' | 'dark';
-  /** "For Filmmakers >" in How these guides are made. */
+  /** "For filmmakers >" in How these guides are made. */
   onOpenFilmmakers: () => void;
   /** "Read more about how it works >": About, LGN Cinema. */
   onOpenAboutCinema: () => void;

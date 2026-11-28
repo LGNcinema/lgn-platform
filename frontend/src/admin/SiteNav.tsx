@@ -13,7 +13,7 @@ interface SiteNavProps {
 
 const PAGES: { id: SitePage; title: string; sub: string }[] = [
   { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
-  { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For Filmmakers page' },
+  { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For filmmakers page' },
 ];
 
 export function SiteNav({ active, waitingRequests, onOpen }: SiteNavProps) {

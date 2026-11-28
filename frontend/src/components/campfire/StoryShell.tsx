@@ -23,7 +23,7 @@ interface Props {
   section: StorySection;
   onSelectSection: (section: StorySection) => void;
   onBackToCampfire: () => void;
-  /** "For Filmmakers >" in "How these guides are made". */
+  /** "For filmmakers >" in "How these guides are made". */
   onOpenFilmmakers?: () => void;
   /** Pass-through for the dev-only Geme tuning panel. */
   gemeTuning: GemeTuning | null;

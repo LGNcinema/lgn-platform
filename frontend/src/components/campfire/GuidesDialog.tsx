@@ -4,7 +4,7 @@ import { LgnDialog } from '../LgnDialog';
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** "For Filmmakers >": opens that page. */
+  /** "For filmmakers >": opens that page. */
   onOpenFilmmakers?: () => void;
 }
 

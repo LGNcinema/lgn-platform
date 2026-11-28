@@ -71,7 +71,7 @@ export function FilmmakersPage({ films }: Props) {
         <h1 className="filmmakers-title">
           For
           <br />
-          Filmmakers
+          filmmakers
         </h1>
         <div className="filmmakers-side-text">
           <p>LGN Presents is chosen by our team, and we aren’t taking formal submissions yet.</p>
