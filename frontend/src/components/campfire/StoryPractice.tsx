@@ -97,8 +97,9 @@ export function StoryPractice({ capsule }: Props) {
         open={calendarFor !== null}
         onClose={() => setCalendarFor(null)}
         title={capsule.title}
+        storyId={capsule.id}
         circle={DIMENSIONS.find((d) => d.key === calendarFor)?.label ?? ''}
-        note={calendarSteps.join('\n')}
+        steps={calendarSteps}
       />
     </>
   );

@@ -132,19 +132,30 @@ function icsStamp(d: Date): string {
   return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** iCalendar text: backslashes, commas, semicolons and line breaks escaped. */
+const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => `\\${m}`);
+
+/** Long iCalendar lines folded at 74 characters, as the format asks. */
+const icsFold = (line: string) => line.match(/.{1,74}/gu)?.join('\r\n ') ?? line;
+
 /**
  * "Add intention to calendar". Figma popup 10: "When will you do it?", a day
  * and time, then Apple / Outlook (an .ics file) or Google (its event form).
- * The event: "Self practice: <film>", the practice as its note, and a link
- * back to the film's guide. Nothing is sent to LGN.
+ * The event: "Self practice: <film>"; its note the practice, its examples as
+ * a bulleted list (HTML for Google and Outlook, "•" lines for plain-text
+ * calendars), and a link to the film's page (Watch). Nothing is sent to LGN.
  */
 export function CalendarDialog({
   open,
   onClose,
   title,
+  storyId,
   circle,
-  note,
-}: DialogProps & { title: string; circle: string; note: string }) {
+  steps,
+}: DialogProps & { title: string; storyId: number; circle: string; steps: string[] }) {
   const [when, setWhen] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -156,11 +167,25 @@ export function CalendarDialog({
   const valid = !Number.isNaN(start.getTime());
   const end = valid ? new Date(start.getTime() + 30 * 60 * 1000) : start;
   const eventTitle = `${circle} practice: ${title}`;
-  const link = window.location.href;
-  const details = `${note}\n\nThe film’s guide on LGN: ${link}`;
+  // The film's page opens on Watch; no `section`, so no "&sect" for Google's
+  // HTML to read as "§".
+  const link = `${window.location.origin}/?view=capsule&story=${storyId}`;
+  const [instruction = '', ...examples] = steps.map((s) => s.trim()).filter(Boolean);
+  const exampleLines = examples.map((e) => e.replace(/^for example[,:]?\s*/i, ''));
+  const linkLead = 'The film on LGN Cinema:';
+  const plain = [
+    instruction,
+    ...(exampleLines.length ? ['', 'For example:', ...exampleLines.map((e) => `• ${e}`)] : []),
+    '',
+    `${linkLead} ${link}`,
+  ].join('\n');
+  const html = [
+    `<p>${escapeHtml(instruction)}</p>`,
+    exampleLines.length ? `<p>For example:</p><ul>${exampleLines.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : '',
+    `<p>${linkLead} <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
+  ].join('');
 
   const ics = () => {
-    const escape = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => `\\${m}`);
     const body = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -170,12 +195,15 @@ export function CalendarDialog({
       `DTSTAMP:${icsStamp(new Date())}`,
       `DTSTART:${icsStamp(start)}`,
       `DTEND:${icsStamp(end)}`,
-      `SUMMARY:${escape(eventTitle)}`,
-      `DESCRIPTION:${escape(details)}`,
+      `SUMMARY:${icsText(eventTitle)}`,
+      `DESCRIPTION:${icsText(plain)}`,
+      `X-ALT-DESC;FMTTYPE=text/html:${icsText(`<html><body>${html}</body></html>`)}`,
       `URL:${link}`,
       'END:VEVENT',
       'END:VCALENDAR',
-    ].join('\r\n');
+    ]
+      .map(icsFold)
+      .join('\r\n');
     const blob = new Blob([body], { type: 'text/calendar' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -187,7 +215,7 @@ export function CalendarDialog({
   const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({
     action: 'TEMPLATE',
     text: eventTitle,
-    details,
+    details: html,
     dates: valid ? `${icsStamp(start)}/${icsStamp(end)}` : '',
   }).toString()}`;
 
