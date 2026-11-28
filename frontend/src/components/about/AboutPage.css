@@ -343,7 +343,9 @@
   margin-top: 36px;
 }
 
-:root[data-client='mobile'] .about-body {
+/* A section's body under its heading. (Not the bios, FAQ answers or
+   credits, which set their own.) */
+:root[data-client='mobile'] .about-heading + .about-body {
   margin-top: 20px;
 }
 
@@ -357,6 +359,7 @@
 
 :root[data-client='mobile'] .about-person {
   grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
   padding: 14px 0 32px;
 }
 
