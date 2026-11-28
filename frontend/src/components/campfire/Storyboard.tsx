@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './Storyboard.css';
 import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
 import { LgnDialog } from '../LgnDialog';
@@ -377,7 +377,9 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
       {groups.map(({ month, stories }) => {
         const pageCount = Math.ceil(stories.length / pageSize);
         const page = Math.min(pages[month] ?? 0, pageCount - 1);
-        const shown = stories.slice(page * pageSize, page * pageSize + pageSize);
+        // Phones render the whole month in one row and slide it to the page
+        // (see CardRow); desktop shows just the page's three.
+        const shown = mobile ? stories : stories.slice(page * pageSize, page * pageSize + pageSize);
         const setPage = (p: number) => setPages((prev) => ({ ...prev, [month]: p }));
         return (
           <section key={month || 'undated'} className="storyboard-month" aria-label={monthName(month)}>
@@ -408,13 +410,16 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                 </nav>
               )}
             </div>
-            <SwipeableCards
-              enabled={mobile}
+            <CardRow
+              sliding={mobile}
+              page={page}
               onPrevious={page > 0 ? () => setPage(page - 1) : undefined}
               onNext={page < pageCount - 1 ? () => setPage(page + 1) : undefined}
             >
-              {shown.map((s) => (
-                <li key={s.key}>
+              {shown.map((s, i) => (
+                // Off-page cards on a phone sit outside the screen: inert, so
+                // they can't be tabbed to or read out.
+                <li key={s.key} inert={mobile && i !== page}>
                   <StoryCard
                     story={s}
                     onOpen={() => setReading(s.key)}
@@ -422,7 +427,7 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                   />
                 </li>
               ))}
-            </SwipeableCards>
+            </CardRow>
             {pageCount > 1 && mobile && (
               <nav className="storyboard-pager storyboard-pager--steps" aria-label={`${monthName(month)} pages`}>
                 <button type="button" className="lgn-link" disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -468,22 +473,30 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
 
 /* ---------------------------------------------------------------- cards */
 
-/** A month's row of cards. On phones (one card a page) a sideways swipe
- *  pages it, as "< Previous" / "Next >" under it do. */
-function SwipeableCards({
-  enabled,
+/** A month's row of cards. On phones (one card a page) the whole month sits
+ *  in one row that slides to the current page, the way the home page's film
+ *  carousel moves; a sideways swipe pages it, as "< Previous" / "Next >"
+ *  under it do. */
+function CardRow({
+  sliding,
+  page,
   onPrevious,
   onNext,
   children,
 }: {
-  enabled: boolean;
+  sliding: boolean;
+  page: number;
   onPrevious?: () => void;
   onNext?: () => void;
   children: ReactNode;
 }) {
   const swipe = useSwipe(onPrevious, onNext);
   return (
-    <ul className="storyboard-cards" {...(enabled ? swipe : {})}>
+    <ul
+      className="storyboard-cards"
+      style={sliding ? ({ '--page': page } as CSSProperties) : undefined}
+      {...(sliding ? swipe : {})}
+    >
       {children}
     </ul>
   );

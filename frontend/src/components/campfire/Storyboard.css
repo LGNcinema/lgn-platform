@@ -587,9 +587,30 @@
   padding: 0 0 8px;
 }
 
+:root[data-client='mobile'] .storyboard {
+  overflow-x: clip;
+}
+
+/* The month's cards in one row, a margin apart, slid to the current page
+   (--page, set in Storyboard.tsx) with the home carousel's motion. The next
+   card waits just past the screen's edge. */
 :root[data-client='mobile'] .storyboard-cards {
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  gap: var(--grid-margin);
   margin-top: 10px;
+  transform: translateX(calc(var(--page, 0) * -1 * (100% + var(--grid-margin))));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-client='mobile'] .storyboard-cards > li {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-client='mobile'] .storyboard-cards {
+    transition: none;
+  }
 }
 
 :root[data-client='mobile'] .storyboard-card {
