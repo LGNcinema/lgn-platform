@@ -424,3 +424,142 @@ button.cf-card--coming {
     width: 100%;
   }
 }
+
+/* ---- Mobile (Figma mobile "HOME", at 402) ----
+   - the wordmark across the column, its top 208px down;
+   - "Watch. Reflect. Practice." ~86px under it: a tap opens its pop-up;
+   - the search field across the column, "Go beyond" centred under it, and
+     the grey note on two lines;
+   - "LGN Presents" under a rule, its two lines, then one card at a time
+     across the column (342 x 440), "<" / ">" in the margins either side.
+     Swipe or tap the carets to move; tap the card to open the film. */
+:root[data-client='mobile'] .campfire-home {
+  padding: 208px var(--grid-margin) 85px;
+  overflow-x: clip;
+}
+
+:root[data-client='mobile'] .cf-hero-logo img {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .cf-wrp {
+  margin-top: 84px;
+}
+
+:root[data-client='mobile'] .cf-hero-tagline {
+  text-align: center;
+  color: var(--primary);
+}
+
+:root[data-client='mobile'] .cf-wrp-lead {
+  margin-top: 0;
+}
+
+:root[data-client='mobile'] .cf-wrp-dialog {
+  text-align: left;
+}
+
+:root[data-client='mobile'] .cf-wrp-steps {
+  margin-top: 34px;
+  padding-left: 42px;
+}
+
+:root[data-client='mobile'] .cf-wrp-steps {
+  list-style: none;
+}
+
+/* The number on the column's edge, the text 42px in (the frame). */
+:root[data-client='mobile'] .cf-wrp-steps li {
+  position: relative;
+}
+
+:root[data-client='mobile'] .cf-wrp-steps li::before {
+  content: counter(list-item) '.';
+  position: absolute;
+  left: -42px;
+}
+
+:root[data-client='mobile'] .cf-wrp-more {
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .cf-wrp-dialog strong {
+  font-weight: var(--weight-display);
+}
+
+:root[data-client='mobile'] .cf-search {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  margin-top: 30px;
+  gap: 14px;
+}
+
+:root[data-client='mobile'] .cf-search-field {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .cf-search-btn {
+  min-width: 141px;
+}
+
+:root[data-client='mobile'] .cf-hero-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 32px;
+}
+
+:root[data-client='mobile'] .cf-presents {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "heading" "text" "cards";
+  margin-top: 125px;
+  padding-top: 8px;
+}
+
+:root[data-client='mobile'] .cf-presents-text {
+  margin-top: 16px;
+}
+
+:root[data-client='mobile'] .cf-carousel {
+  container-type: inline-size;
+  --card-w: 100cqw;
+  --card-h: 440px;
+  --gap: var(--grid-margin);
+  --side-scale: 1;
+  --centre: 50%;
+  margin-top: 90px;
+  touch-action: pan-y;
+}
+
+:root[data-client='mobile'] .cf-slide:not(.is-active):not(.is-hidden):hover,
+:root[data-client='mobile'] .cf-slide.is-active:hover {
+  transform: translateX(calc(-50% + var(--dist)));
+}
+
+:root[data-client='mobile'] .cf-card--film {
+  padding: 16px 16px 16px 18px;
+}
+
+:root[data-client='mobile'] .cf-card-labels {
+  grid-template-columns: 1fr auto;
+}
+
+:root[data-client='mobile'] .cf-card-title {
+  margin-top: 8px;
+}
+
+:root[data-client='mobile'] .cf-card-credit {
+  margin-top: auto;
+}
+
+:root[data-client='mobile'] .cf-card-still {
+  width: 100%;
+  margin: 20px 0 0;
+}
+
+/* The carets sit in the margins, centred on the card. */
+:root[data-client='mobile'] .cf-caret {
+  padding: 12px 8px;
+}

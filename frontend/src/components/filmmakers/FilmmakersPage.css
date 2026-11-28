@@ -101,3 +101,38 @@
     row-gap: 40px;
   }
 }
+
+/* ---- Mobile (no frame yet: a POC in the mobile frames' type and
+   spacing). One column: the title, its notes, the photo across the column,
+   then the claim form, its fields one per row. */
+:root[data-client='mobile'] .filmmakers {
+  display: block;
+  padding: 150px var(--grid-margin) 80px;
+}
+
+:root[data-client='mobile'] .filmmakers-side-text {
+  max-width: none;
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .filmmakers-photo {
+  width: 100%;
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .filmmakers-main {
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .filmmakers-section + .filmmakers-section {
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .filmmakers .form-row,
+:root[data-client='mobile'] .filmmakers .film-picker-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-client='mobile'] .filmmakers-confirm {
+  margin-top: 48px;
+}

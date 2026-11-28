@@ -6,6 +6,8 @@ import { AboutPage } from './components/about/AboutPage';
 import { InvestPage } from './components/invest/InvestPage';
 import { FilmmakersPage } from './components/filmmakers/FilmmakersPage';
 import { SiteFooter } from './components/chrome/SiteFooter';
+import { MobileHeader } from './mobile/MobileHeader';
+import { forceClient, useClient } from './client';
 import { CampfireHome } from './components/campfire/CampfireHome';
 import { StoryFoot, StoryShell } from './components/campfire/StoryShell';
 import { StoryWatch } from './components/campfire/StoryWatch';
@@ -153,6 +155,7 @@ const VIEW_DEFAULT_THEME: Partial<Record<typeof VALID_VIEWS[number], 'light' | '
 };
 
 function App() {
+  const client = useClient();
   // Navigation / Router States
   // The page lives in the URL: ?view= (page), ?sub= (About tab), ?story= (which
   // story) and ?section= (its tab). They are read here on load, and kept in
@@ -605,13 +608,12 @@ function App() {
   return (
     <>
       {/* Watch is immersive: no site chrome at all. */}
-      {currentView !== 'watch' && (
-        <SiteHeader
-          currentView={currentView}
-          theme={theme}
-          onNavigate={setCurrentView}
-        />
-      )}
+      {currentView !== 'watch' &&
+        (client === 'mobile' ? (
+          <MobileHeader currentView={currentView} theme={theme} onNavigate={setCurrentView} />
+        ) : (
+          <SiteHeader currentView={currentView} theme={theme} onNavigate={setCurrentView} />
+        ))}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
       <main className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers'].includes(currentView) ? '' : 'container'}>
@@ -632,6 +634,16 @@ function App() {
 
       {isDev && (
         <>
+          <button
+            className="grid-toggle-btn"
+            style={{ bottom: '228px' }}
+            onClick={() => forceClient(client === 'mobile' ? 'desktop' : 'mobile')}
+            title="Force the phone or desktop layout (?client=)"
+          >
+            <span>{client === 'mobile' ? '📱' : '🖥️'}</span>
+            <span>Layout: {client === 'mobile' ? 'Phone' : 'Desktop'}</span>
+          </button>
+
           <button
             className="grid-toggle-btn"
             style={{ bottom: '76px' }}

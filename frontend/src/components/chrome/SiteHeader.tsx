@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { usePublishHeaderBottom } from './headerBottom';
 import './SiteHeader.css';
 
 export type SiteView =
@@ -21,23 +22,7 @@ interface Props {
  */
 export function SiteHeader({ currentView, theme, onNavigate }: Props) {
   const headerRef = useRef<HTMLElement>(null);
-
-  // Publish where this header ends, as --header-bottom, for the pages that
-  // have to clear it. offsetTop + offsetHeight rather than a viewport rect:
-  // the header is absolutely positioned, and a rect would change with scroll.
-  useLayoutEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const root = document.documentElement;
-    const publish = () => root.style.setProperty('--header-bottom', `${Math.ceil(el.offsetTop + el.offsetHeight)}px`);
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty('--header-bottom');
-    };
-  }, []);
+  usePublishHeaderBottom(headerRef);
 
   const link = (view: SiteView, label: string) => {
     const active = currentView === view;

@@ -109,3 +109,56 @@
     row-gap: 40px;
   }
 }
+
+/* ---- Mobile (no frame yet: a POC in the mobile frames' type and
+   spacing). One column: the title, the Givebutter widget under it (as on
+   desktop), the intro and the Build / Share / Give rows, then the gift and
+   tax lines at the foot. */
+:root[data-client='mobile'] .invest {
+  display: flex;
+  flex-direction: column;
+  padding: 150px var(--grid-margin) 80px;
+}
+
+:root[data-client='mobile'] .invest-side {
+  display: contents;
+}
+
+:root[data-client='mobile'] .invest-title {
+  order: 0;
+}
+
+:root[data-client='mobile'] .invest-widget {
+  order: 1;
+  width: 100%;
+  min-width: 0;
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .invest-main {
+  order: 2;
+  margin-top: 48px;
+}
+
+:root[data-client='mobile'] .invest-side-text {
+  order: 3;
+  max-width: none;
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .invest-small {
+  order: 4;
+  max-width: none;
+}
+
+:root[data-client='mobile'] .invest-row-toggle {
+  padding: 4px 0 44px;
+}
+
+:root[data-client='mobile'] .invest-row-body {
+  padding-bottom: 48px;
+}
+
+:root[data-client='mobile'] .invest-btn {
+  margin-top: 24px;
+}

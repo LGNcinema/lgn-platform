@@ -145,3 +145,41 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Mobile (no frame yet: a POC in the story page's mobile spacing).
+   The "<" and the large picture, then one column: the film's title and
+   details, "Behind the film" with each written section stacked (heading
+   over body), and the gallery two across. */
+:root[data-client='mobile'] .story-behind {
+  padding: 150px var(--grid-margin) 80px;
+}
+
+:root[data-client='mobile'] .story-behind-hero {
+  margin-top: 20px;
+}
+
+:root[data-client='mobile'] .story-behind-columns,
+:root[data-client='mobile'] .story-shell-back + .story-behind-columns {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 64px;
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .story-behind-film {
+  padding-right: 0;
+}
+
+:root[data-client='mobile'] .story-behind-facts {
+  margin-top: 30px;
+}
+
+:root[data-client='mobile'] .story-behind-section {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 8px;
+  padding-bottom: 40px;
+}
+
+:root[data-client='mobile'] .story-behind-gallery {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 64px;
+}

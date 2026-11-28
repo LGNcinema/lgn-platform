@@ -6,6 +6,7 @@ import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
 import { LgnDialog } from '../LgnDialog';
 import { comingSoonMonths, storiesInOrder } from './campfire';
+import { useClient } from '../../client';
 
 interface Props {
   /** Published stories only (the public API never returns drafts). */
@@ -124,7 +125,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
             alt="Life is Greater than Numbers"
           />
         </h1>
-        <WatchReflectPractice />
+        <WatchReflectPractice onReadMore={onOpenAboutCinema} />
         <form className="cf-search" role="search" onSubmit={onSearch}>
           <input
             className="lgn-field cf-search-field"
@@ -231,8 +232,33 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
   const prev = active > 0 ? active - 1 : null;
   const next = active < slides.length - 1 ? active + 1 : null;
 
+  // Touch: a sideways swipe moves the row (phones show one card at a time).
+  // A short movement is left alone, so a tap still opens the card.
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeEnd = (e: PointerEvent) => {
+    const from = swipeFrom.current;
+    swipeFrom.current = null;
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.clientY - from.y)) return;
+    if (dx < 0 && next !== null) onSelect(next);
+    if (dx > 0 && prev !== null) onSelect(prev);
+  };
+
   return (
-    <div className="cf-carousel" aria-roledescription="carousel" aria-label="Monthly films" onPointerLeave={clearDwell}>
+    <div
+      className="cf-carousel"
+      aria-roledescription="carousel"
+      aria-label="Monthly films"
+      onPointerLeave={clearDwell}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'touch') swipeFrom.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={onSwipeEnd}
+      onPointerCancel={() => {
+        swipeFrom.current = null;
+      }}
+    >
       <div className="cf-carousel-track">
         {slides.map((slide, i) => {
           const offset = i - active;
@@ -361,9 +387,39 @@ function ComingSoonCard({ number, month, onClick }: { number: number; month?: st
 /**
  * "Watch. Reflect. Practice." under the wordmark, with its explanation on
  * hover or keyboard focus (Figma popup 1, "watch reflect practice—hover").
+ * Phones have no hover: there the line opens the same text as a pop-up, the
+ * mobile template's own example, with "Read more about how it works".
  */
-function WatchReflectPractice() {
+function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
   const id = useId();
+  const mobile = useClient() === 'mobile';
+  const [open, setOpen] = useState(false);
+
+  if (mobile) {
+    return (
+      <div className="cf-wrp">
+        <button type="button" className="cf-text-btn cf-hero-tagline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          Watch. Reflect. Practice.
+        </button>
+        <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
+          <div>
+            <WatchReflectPracticeText />
+            <button
+              type="button"
+              className="lgn-btn cf-wrp-more"
+              onClick={() => {
+                setOpen(false);
+                onReadMore();
+              }}
+            >
+              Read more about how it works
+            </button>
+          </div>
+        </LgnDialog>
+      </div>
+    );
+  }
+
   return (
     <div className="cf-wrp">
       <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
@@ -371,24 +427,32 @@ function WatchReflectPractice() {
       </p>
       <div className="cf-wrp-pop" id={id} role="tooltip">
         <p className="lgn-label">Watch. Reflect. Practice.</p>
-        <p className="cf-wrp-lead">
-          What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
-        </p>
-        <ol className="cf-wrp-steps">
-          <li>
-            <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
-          </li>
-          <li>
-            <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
-            one about the world we share.
-          </li>
-          <li>
-            <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
-            for the world.
-          </li>
-        </ol>
+        <WatchReflectPracticeText />
       </div>
     </div>
+  );
+}
+
+function WatchReflectPracticeText() {
+  return (
+    <>
+      <p className="cf-wrp-lead">
+        What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
+      </p>
+      <ol className="cf-wrp-steps">
+        <li>
+          <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
+        </li>
+        <li>
+          <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
+          one about the world we share.
+        </li>
+        <li>
+          <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
+          for the world.
+        </li>
+      </ol>
+    </>
   );
 }
 

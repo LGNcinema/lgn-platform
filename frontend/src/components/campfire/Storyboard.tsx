@@ -17,6 +17,7 @@ import {
   type StoryboardStory,
   type StoryStatus,
 } from './campfire';
+import { useClient } from '../../client';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -32,8 +33,10 @@ interface Props {
 /** The form's limit ("UP TO 500 WORDS"); the server's own cap is 5,000 characters. */
 const MAX_WORDS = 500;
 const MAX_STORY_LENGTH = 5000;
-/** One row of cards per month, paged. Figma: three cards and "1 2 3 >". */
+/** One row of cards per month, paged. Figma: three cards and "1 2 3 >";
+ *  on phones one card, with "< Previous" and "Next >" under it. */
 const PAGE_SIZE = 3;
+const MOBILE_PAGE_SIZE = 1;
 
 /** `?modal=1` opens the form on load (QA). */
 const OPEN_FORM_ON_LOAD = (() => {
@@ -184,6 +187,8 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
   const [formOpen, setFormOpen] = useState(OPEN_FORM_ON_LOAD || startWithForm);
   const [formFilm, setFormFilm] = useState(capsule.id);
   const [thanks, setThanks] = useState(false);
+  const mobile = useClient() === 'mobile';
+  const pageSize = mobile ? MOBILE_PAGE_SIZE : PAGE_SIZE;
 
   // Everyone's approved stories, for every film.
   useEffect(() => {
@@ -369,15 +374,15 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
       )}
 
       {groups.map(({ month, stories }) => {
-        const pageCount = Math.ceil(stories.length / PAGE_SIZE);
+        const pageCount = Math.ceil(stories.length / pageSize);
         const page = Math.min(pages[month] ?? 0, pageCount - 1);
-        const shown = stories.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+        const shown = stories.slice(page * pageSize, page * pageSize + pageSize);
         const setPage = (p: number) => setPages((prev) => ({ ...prev, [month]: p }));
         return (
           <section key={month || 'undated'} className="storyboard-month" aria-label={monthName(month)}>
             <div className="storyboard-month-bar">
               <h2 className="storyboard-month-name">{monthName(month)}</h2>
-              {pageCount > 1 && (
+              {pageCount > 1 && !mobile && (
                 <nav className="storyboard-pager" aria-label={`${monthName(month)} pages`}>
                   {Array.from({ length: pageCount }, (_, i) => (
                     <button
@@ -413,6 +418,16 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                 </li>
               ))}
             </ul>
+            {pageCount > 1 && mobile && (
+              <nav className="storyboard-pager storyboard-pager--steps" aria-label={`${monthName(month)} pages`}>
+                <button type="button" className="lgn-link" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                  &lt; Previous
+                </button>
+                <button type="button" className="lgn-link" disabled={page >= pageCount - 1} onClick={() => setPage(page + 1)}>
+                  Next &gt;
+                </button>
+              </nav>
+            )}
           </section>
         );
       })}
@@ -477,7 +492,7 @@ function StoryCard({ story, onOpen, onRemove }: { story: BoardStory; onOpen: () 
         <button type="button" className="storyboard-card-more" onClick={onOpen}>
           Read more &gt;
         </button>
-        <span>{tagLine(story)}</span>
+        <span className="storyboard-card-tag">{tagLine(story)}</span>
       </div>
     </article>
   );

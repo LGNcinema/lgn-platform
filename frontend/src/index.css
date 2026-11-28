@@ -454,6 +454,40 @@ textarea.lgn-field {
   text-transform: uppercase;
 }
 
+/* ---- Mobile client (Figma "LGN Web" mobile: 402-wide frames) ----
+   <html data-client="mobile"> is set by client.ts (767px and narrower, or
+   ?client=mobile). Every mobile rule keys on it, in the component's own CSS
+   file, so the desktop layout is untouched at desktop widths.
+
+   The frames, measured at 1x:
+   - a 28px margin each side (a 346px column on a 402 screen);
+   - type: 12px caps labels, 16px body, 20px for story text (the Storyboard),
+     32px for titles and section headings, on the same ~1.1 leading;
+   - boxed buttons and fields 36px tall, an easy thumb target; buttons 140
+     wide unless their label needs more.
+   The token names keep their desktop (frame) names, as on desktop. Layout
+   that desktop scales with --dp is reset per component, not here. */
+:root[data-client='mobile'] {
+  --grid-margin: 28px;
+  --text-20: 16px;
+  --text-36: 20px;
+  --text-48: 32px;
+  --control-height: 36px;
+  --btn-min-width: 140px;
+  /* The floating header is the 28px icon, 28px down. */
+  --header-top: 28px;
+  --header-pill-height: 28px;
+}
+
+:root[data-client='mobile'] .lgn-btn,
+:root[data-client='mobile'] .lgn-btn::after {
+  font-size: var(--text-20);
+}
+
+:root[data-client='mobile'] .lgn-btn {
+  padding: 0 10px;
+}
+
 .screen-video {
   width: 100%;
   height: 100%;
@@ -693,6 +727,62 @@ textarea.lgn-field {
     grid-column: 1 / -1;
   }
 }
+/* ---- Mobile "A witness through time" (no frame yet: a POC). One column:
+   the title over its description; no column heads; each entry stacked --
+   the era (on its first entry), the source, the date in grey, the words. */
+:root[data-client='mobile'] .timeline-view-wrapper {
+  padding: 150px var(--grid-margin) 80px;
+  line-height: 18px;
+}
+
+:root[data-client='mobile'] .timeline-header-grid,
+:root[data-client='mobile'] .timeline-table tbody tr {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+}
+
+:root[data-client='mobile'] .timeline-desc-col {
+  grid-column: 1;
+  margin-top: 16px;
+}
+
+:root[data-client='mobile'] .timeline-table-container {
+  margin-top: 56px;
+}
+
+:root[data-client='mobile'] .timeline-table thead {
+  display: none;
+}
+
+:root[data-client='mobile'] .timeline-table td {
+  padding: 0;
+}
+
+:root[data-client='mobile'] .timeline-table td:empty {
+  display: none;
+}
+
+:root[data-client='mobile'] .timeline-table td.col-witness {
+  grid-column: 1;
+}
+
+:root[data-client='mobile'] .timeline-table .col-recorded {
+  color: var(--text-grey);
+}
+
+:root[data-client='mobile'] .quote-row td.col-witness {
+  padding-bottom: 40px;
+}
+
+:root[data-client='mobile'] .active-era-cell {
+  padding-bottom: 16px !important;
+}
+
+:root[data-client='mobile'] .era-nav-row td,
+:root[data-client='mobile'] .timeline-spacer-row td {
+  padding-bottom: 24px;
+}
+
 .panel-header {
   display: flex;
   justify-content: space-between;

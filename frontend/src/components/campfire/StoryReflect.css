@@ -48,3 +48,30 @@
 .reflect-status {
   color: var(--text-grey);
 }
+
+/* ---- Mobile: the box 70px tall, 28px under the question; "Copy" 19px
+   under the box. */
+:root[data-client='mobile'] .reflect-questions {
+  padding-left: 0;
+}
+
+:root[data-client='mobile'] .reflect-field {
+  height: 70px;
+  min-height: 70px;
+  margin-top: 28px;
+}
+
+:root[data-client='mobile'] .reflect-actions {
+  flex-wrap: wrap;
+  margin-top: 19px;
+}
+
+:root[data-client='mobile'] .reflect-save {
+  min-width: 102px;
+}
+
+:root[data-client='mobile'] .reflect-copied {
+  white-space: normal;
+  height: auto;
+  min-height: var(--control-height);
+}

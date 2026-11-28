@@ -267,3 +267,130 @@
     row-gap: 12px;
   }
 }
+
+/* ---- Mobile (Figma mobile About frames, at 402) ----
+   One column, no menu or photos: the page's name (16px) at the top left and
+   the next page in grey at the right, 153px down; the wordmark (Life >
+   Numbers) across the column; headings 32px with the body 20px under them,
+   sections ~36px apart; "< previous" and "next >" in grey at the foot.
+   People: name, grey role and bio stacked. FAQs: 32px questions in ruled
+   rows. */
+:root[data-client='mobile'] .about {
+  display: block;
+  padding: 150px var(--grid-margin) 80px;
+}
+
+:root[data-client='mobile'] .about-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+:root[data-client='mobile'] .about-step {
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+:root[data-client='mobile'] .about-step:hover {
+  color: var(--primary);
+}
+
+:root[data-client='mobile'] .about-step:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+:root[data-client='mobile'] .about-step--next {
+  margin-left: auto;
+}
+
+:root[data-client='mobile'] .about-steps--foot {
+  margin-top: 80px;
+}
+
+:root[data-client='mobile'] .about-main {
+  margin-top: 74px;
+}
+
+:root[data-client='mobile'] .about--life-numbers .about-main {
+  margin-top: 56px;
+}
+
+:root[data-client='mobile'] .about--faqs .about-main {
+  margin-top: 66px;
+}
+
+:root[data-client='mobile'] .about-wordmark img {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .about-wordmark + .about-section {
+  margin-top: 46px;
+}
+
+:root[data-client='mobile'] .about-section,
+:root[data-client='mobile'] .about-credits {
+  max-width: none;
+}
+
+:root[data-client='mobile'] .about-section + .about-section {
+  margin-top: 36px;
+}
+
+:root[data-client='mobile'] .about-body {
+  margin-top: 20px;
+}
+
+:root[data-client='mobile'] .about-cta {
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .about-people + .about-people {
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .about-person {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 0 32px;
+}
+
+:root[data-client='mobile'] .about-person-role {
+  margin-top: 0;
+  max-width: none;
+}
+
+:root[data-client='mobile'] .about-person-text {
+  margin-top: 1.1em;
+}
+
+:root[data-client='mobile'] .about-person-text .about-body {
+  max-width: none;
+}
+
+:root[data-client='mobile'] .about-faq-toggle {
+  gap: 16px;
+  padding: 4px 0 44px;
+}
+
+:root[data-client='mobile'] .about-faq.is-open .about-faq-toggle {
+  padding-bottom: 20px;
+}
+
+:root[data-client='mobile'] .about-faq-a {
+  max-width: none;
+  margin-bottom: 55px;
+}
+
+:root[data-client='mobile'] .about-credits {
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .about-credits .about-body {
+  max-width: none;
+}
