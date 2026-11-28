@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import './DimensionSections.css';
 import type { GuideVersion } from '../../types';
 import { DIMENSIONS, type Dimension } from './campfire';
@@ -25,8 +25,7 @@ interface Props {
  * Figma: "Campfire—reflect", "Campfire—practice" -- three ruled rows with
  * the names in display type; one is open at a time ("v"), the others show
  * ">". All start closed (UX, 2026-11). Above them: a short intro and the
- * version shown, with a caret to the other one when there are two (UX,
- * 2026-11-28).
+ * versions on offer, the one shown in black (UX, 2026-11-28).
  */
 export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion }: Props) {
   const [open, setOpen] = useState<Dimension | null>(null);
@@ -68,80 +67,40 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, versio
 
 const versionLabel = (v: GuideVersion) => GUIDE_TIERS.find((t) => t.key === v)?.label ?? v;
 
-function VersionTag({ version }: { version: GuideVersion }) {
-  return (
+/** The versions on offer side by side, most specific first ("●●● LGN
+ *  ● UNIVERSAL", UX mock 2026-11-28): the one shown black and underlined, the
+ *  other grey until hovered. A single version is shown the same way, as text. */
+function VersionPicker({ versions, version, onVersion }: Pick<Props, 'versions' | 'version' | 'onVersion'>) {
+  const tag = (v: GuideVersion) => (
     <>
       <span className="dim-version-dots" aria-hidden="true">
-        {tierDots(version)}
+        {tierDots(v)}
       </span>
-      {versionLabel(version)}
+      <span className="dim-version-name">{versionLabel(v)}</span>
     </>
   );
-}
-
-/** The version shown ("●●●● FILMMAKER") and, when there's another, a caret
- *  that opens the choice. Closes on a pick, Escape or a click elsewhere. */
-function VersionPicker({ versions, version, onVersion }: Pick<Props, 'versions' | 'version' | 'onVersion'>) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const listId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   if (versions.length < 2) {
     return (
       <div className="dim-version lgn-label">
-        <span className="dim-version-current">
-          <VersionTag version={version} />
-        </span>
+        <span className="dim-version-option is-current">{tag(version)}</span>
       </div>
     );
   }
 
   return (
-    <div className="dim-version lgn-label" ref={root}>
-      <button
-        type="button"
-        className="dim-version-current dim-version-toggle"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-label={`Guide version: ${versionLabel(version)}. Choose another`}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <VersionTag version={version} />
-        <span className="dim-version-caret" aria-hidden="true">
-          {open ? 'v' : '>'}
-        </span>
-      </button>
-      <ul id={listId} className="dim-version-list" hidden={!open}>
-        {versions.map((v) => (
-          <li key={v}>
-            <button
-              type="button"
-              className={`dim-version-option${v === version ? ' is-current' : ''}`}
-              aria-pressed={v === version}
-              onClick={() => {
-                onVersion(v);
-                setOpen(false);
-              }}
-            >
-              <VersionTag version={v} />
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div className="dim-version lgn-label" role="group" aria-label="Guide version">
+      {versions.map((v) => (
+        <button
+          key={v}
+          type="button"
+          className={`dim-version-option${v === version ? ' is-current' : ''}`}
+          aria-pressed={v === version}
+          onClick={() => onVersion(v)}
+        >
+          {tag(v)}
+        </button>
+      ))}
     </div>
   );
 }
