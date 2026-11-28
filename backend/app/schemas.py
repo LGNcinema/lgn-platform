@@ -406,8 +406,12 @@ class AdminSessionResponse(BaseModel):
 
 
 # About pages (admin-editable). The four pages of the About menu; FAQs holds
-# question/answer sections and "credits" the small print under them.
-AboutPage = Literal["life-numbers", "lgn-cinema", "faqs", "credits"]
+# question/answer sections and "credits" the small print under them. The
+# Privacy, Terms & Accessibility page: "legal" (a section without a heading is
+# the intro; each headed one a dropdown), "legal-contact" (the left column)
+# and "legal-note" (the grey small print under it).
+AboutPage = Literal["life-numbers", "lgn-cinema", "faqs", "credits", "legal", "legal-contact", "legal-note"]
+LEGAL_PAGES = ("legal", "legal-contact", "legal-note")
 PersonCategory = Literal["team", "board", "advisory"]
 
 
@@ -462,6 +466,9 @@ class Person(PersonBase):
 class AboutContent(BaseModel):
     sections: List[AboutSection] = []
     people: List[Person] = []
+    # The legal page's "Last updated": when a publish last changed its text
+    # (naive UTC). Null until it is first published.
+    legal_updated_at: Optional[datetime] = None
 
 
 class AdminAboutContent(AboutContent):

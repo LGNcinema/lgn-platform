@@ -246,6 +246,66 @@
   margin: 0 0 calc(40 * var(--vdp));
 }
 
+/* ------------------------------------------------- privacy, terms, a11y */
+
+/* Figma "PRIVACY, TERMS, ACCESSIBILITY": on the left the title (two lines),
+   the contact block, the grey small print and "Last updated", then a square
+   photo; from the 660 line the intro and the three sections as dropdowns
+   (closed to start, as every dropdown), the rules to the right margin. */
+.about--legal .about-main {
+  grid-column: 2 / -1;
+}
+
+.about-legal-title {
+  font-size: var(--text-48);
+  letter-spacing: var(--track-48);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+}
+
+.about-legal-contact {
+  margin-top: calc(64 * var(--vdp));
+}
+
+.about-legal-note {
+  margin-top: 1.1em;
+  color: var(--text-grey);
+}
+
+.about-legal-side .about-legal-note p + p {
+  margin-top: 1.1em;
+}
+
+.about-legal-side > :is(.about-body, p) {
+  max-width: 290px;
+}
+
+.about-photo--legal {
+  display: block;
+  width: calc(290 * var(--dp));
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: calc(130 * var(--vdp)) 0 0;
+  object-fit: cover;
+}
+
+.about-legal-intro {
+  max-width: calc(910 * var(--dp));
+  margin: 6px 0 calc(40 * var(--vdp));
+}
+
+.rich-list {
+  margin: 0;
+  padding-left: 18px;
+  list-style: square;
+}
+
+.about-body .rich-list,
+.about-body p + .rich-list,
+.about-body .rich-list + p {
+  margin-top: 1.1em;
+}
+
 .about-credits {
   margin-top: calc(100 * var(--vdp));
 }

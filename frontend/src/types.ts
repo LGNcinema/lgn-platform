@@ -139,7 +139,7 @@ export interface CapsuleSummary {
 }
 
 /** About pages (admin-editable). */
-export type AboutPageKey = 'life-numbers' | 'lgn-cinema' | 'faqs' | 'credits';
+export type AboutPageKey = 'life-numbers' | 'lgn-cinema' | 'faqs' | 'credits' | 'legal' | 'legal-contact' | 'legal-note';
 export type PersonCategory = 'team' | 'board' | 'advisory';
 
 export interface AboutSection {
@@ -167,6 +167,9 @@ export interface Person {
 export interface AboutContent {
   sections: AboutSection[];
   people: Person[];
+  /** The legal page's "Last updated": when a publish last changed its text
+   *  (naive UTC). */
+  legal_updated_at?: string | null;
 }
 
 /** The About pages' working copy in the admin, and how it stands against

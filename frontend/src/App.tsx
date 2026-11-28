@@ -138,7 +138,7 @@ const GridOverlay = ({ cols, rows }: { cols: number; rows: number }) => (
 // `capsule` is a single story's page; `campfire` is the hub listing them. The
 // backend still calls stories capsules, and so does this view name.
 const VALID_VIEWS = ['campfire', 'capsule', 'watch', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers'] as const;
-const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs'] as const;
+const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs', 'legal'] as const;
 
 /**
  * Views that open in a theme other than light. Everything absent from this map

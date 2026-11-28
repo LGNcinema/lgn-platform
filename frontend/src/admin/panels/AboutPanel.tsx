@@ -1,6 +1,6 @@
 /**
  * AboutPanel -- the About pages' text: Life > Numbers, LGN Cinema, People and
- * FAQs. Each page is a list of sections (a heading and its
+ * FAQs, and Privacy, Terms & Accessibility. Each page is a list of sections (a heading and its
  * paragraphs) in order; People is three lists (Team, Board of Directors,
  * Advisory Council). The page layout, menu and photos stay fixed.
  *
@@ -52,6 +52,15 @@ const FAQ_FIELDS: ListFieldSpec<SectionDraft>[] = [
   },
 ];
 
+const LEGAL_FIELDS: ListFieldSpec<SectionDraft>[] = [
+  { key: 'heading', label: 'Heading', kind: 'text', help: 'Leave empty for the intro.' },
+  { key: 'body', label: 'Text', kind: 'textarea', rows: 10, help: <>Lines starting with "- " make a bulleted list. {FORMAT_HELP}</> },
+];
+
+const TEXT_ONLY_FIELDS: ListFieldSpec<SectionDraft>[] = [
+  { key: 'body', label: 'Text', kind: 'textarea', rows: 6, help: FORMAT_HELP },
+];
+
 const PERSON_FIELDS: ListFieldSpec<PersonDraft>[] = [
   { key: 'name', label: 'Name', kind: 'text', required: true },
   { key: 'role', label: 'Role', kind: 'text', placeholder: 'Founder and Executive Director' },
@@ -76,12 +85,13 @@ const toPersonDraft = (p: Person): PersonDraft => ({
 const BLANK_SECTION: SectionDraft = { heading: '', body: '' };
 const BLANK_PERSON: PersonDraft = { name: '', role: '', bio: '', film_lead: '', film_title: '', film_year: '', film_url: '' };
 
-type Tab = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs';
+type Tab = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs' | 'legal';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'life-numbers', label: 'Life > Numbers' },
   { id: 'lgn-cinema', label: 'LGN Cinema' },
   { id: 'people', label: 'People' },
   { id: 'faqs', label: 'FAQs' },
+  { id: 'legal', label: 'Privacy, terms, accessibility' },
 ];
 const GROUPS: { key: PersonCategory; label: string; singular: string }[] = [
   { key: 'team', label: 'Team', singular: 'team member' },
@@ -122,11 +132,16 @@ export function AboutPanel() {
   const previewMessage = useMemo<PreviewMessage | null>(
     () =>
       content
-        ? { type: 'lgn-preview-about', content: { sections: content.sections, people: content.people }, sub: tab }
+        ? {
+            type: 'lgn-preview-about',
+            content: { sections: content.sections, people: content.people, legal_updated_at: content.legal_updated_at },
+            sub: tab,
+          }
         : null,
     [content, tab],
   );
   const publishedAt = parseNaiveUtc(content?.published_at);
+  const legalUpdatedAt = parseNaiveUtc(content?.legal_updated_at);
 
   useEffect(() => {
     void load();
@@ -144,7 +159,7 @@ export function AboutPanel() {
       fields={fields}
       toDraft={toSectionDraft}
       blank={BLANK_SECTION}
-      nameKey="heading"
+      nameKey={fields.some((f) => f.key === 'heading') ? 'heading' : 'body'}
       onSaved={load}
       reorderable
       emptyText={`No ${singular}s yet. Add the first one above.`}
@@ -157,7 +172,7 @@ export function AboutPanel() {
         title="About pages"
         description={
           <>
-            The text of the four About pages, in the order it appears. Your edits are saved as a draft:
+            The text of the About pages and the Privacy, Terms &amp; Accessibility page, in the order it appears. Your edits are saved as a draft:
             preview them on the real page, then publish to update the site.{' '}
             <a href={`/?view=about&sub=${tab}`} target="_blank" rel="noreferrer">
               View the live page
@@ -272,6 +287,30 @@ export function AboutPanel() {
           <Section title="Credits">
             <Note>The small print under the questions.</Note>
             {sectionList('credits', 'credits block')}
+          </Section>
+        </>
+      )}
+
+      {content && tab === 'legal' && (
+        <>
+          <Note>
+            "Last updated" on the page is set by itself: the day a publish last changed any text on this tab
+            {legalUpdatedAt ? ` (now ${formatLocal(legalUpdatedAt)})` : ''}.
+          </Note>
+          <Section title="Sections">
+            <Note>
+              A section without a heading is the intro at the top. Each section with a heading (Privacy, Terms,
+              Accessibility) is a dropdown. Lines starting with "- " make a bulleted list.
+            </Note>
+            {sectionList('legal', 'section', LEGAL_FIELDS)}
+          </Section>
+          <Section title="Contact">
+            <Note>The left column, under the title.</Note>
+            {sectionList('legal-contact', 'contact block', TEXT_ONLY_FIELDS)}
+          </Section>
+          <Section title="Small print">
+            <Note>In grey under the contact block, above "Last updated".</Note>
+            {sectionList('legal-note', 'note', TEXT_ONLY_FIELDS)}
           </Section>
         </>
       )}

@@ -1074,14 +1074,33 @@ def admin_delete_filmmaker_request(item_id: int, db: Session = Depends(get_db), 
 
 # --- About pages -----------------------------------------------------------
 
+def _legal_text(content: schemas.AboutContent) -> list:
+    """The legal page's text, in order, to tell whether a publish changes it."""
+    return [(s.page, s.heading, s.body) for s in content.sections if s.page in schemas.LEGAL_PAGES]
+
+
+def _published_about(db: Session) -> Optional[schemas.AboutContent]:
+    published = db.get(models.AboutPublished, 1)
+    return schemas.AboutContent.model_validate_json(published.content) if published else None
+
+
 def _about_content(db: Session) -> schemas.AboutContent:
+    """The working copy. Its legal "Last updated" is the published one while
+    the legal text is unchanged, and now once it has been edited -- what a
+    publish would set."""
     sections = db.query(models.AboutSection).order_by(
         models.AboutSection.page, models.AboutSection.position, models.AboutSection.id
     ).all()
     people = db.query(models.Person).order_by(
         models.Person.category, models.Person.position, models.Person.id
     ).all()
-    return schemas.AboutContent(sections=sections, people=people)
+    content = schemas.AboutContent(sections=sections, people=people)
+    published = _published_about(db)
+    if published is not None and _legal_text(published) == _legal_text(content):
+        content.legal_updated_at = published.legal_updated_at
+    elif _legal_text(content):
+        content.legal_updated_at = datetime.utcnow()
+    return content
 
 
 def _about_snapshot_json(content: schemas.AboutContent) -> str:
@@ -1092,11 +1111,11 @@ def _about_snapshot_json(content: schemas.AboutContent) -> str:
 def _about_admin(db: Session) -> schemas.AdminAboutContent:
     working = _about_content(db)
     published = db.get(models.AboutPublished, 1)
+    snapshot = _published_about(db)
     return schemas.AdminAboutContent(
         **working.model_dump(),
         published_at=published.published_at if published else None,
-        has_unpublished_changes=published is None
-        or schemas.AboutContent.model_validate_json(published.content).model_dump() != working.model_dump(),
+        has_unpublished_changes=snapshot is None or snapshot.model_dump() != working.model_dump(),
     )
 
 

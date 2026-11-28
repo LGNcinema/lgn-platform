@@ -238,7 +238,7 @@ class CapsulePhoto(Base):
 
 class AboutSection(Base):
     """One section of an About page: a heading and its paragraphs, edited in
-    the admin's About pages. `page` is one of ABOUT_PAGES (schemas.py); on
+    the admin's About pages. `page` is one of AboutPage (schemas.py); on
     FAQs the heading is the question and the body its answer."""
     __tablename__ = "about_sections"
 

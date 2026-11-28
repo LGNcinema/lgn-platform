@@ -24,8 +24,7 @@ const CONTACT_EMAIL = 'info@lgncinema.org';
  * us -- and a bottom row of the wordmark, the EIN and the copyright.
  *
  * Where it deliberately does NOT follow the frame: the frame spells the
- * social link "Youtube"; the brand is "YouTube". "Privacy, terms,
- * accessibility" is plain text until those pages exist.
+ * social link "Youtube"; the brand is "YouTube".
  */
 export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
   const [join, setJoin] = useState<JoinState>({ kind: 'idle' });
@@ -88,7 +87,11 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
             <br />
             Anaheim, CA 92801
           </address>
-          <p className="footer-text">Privacy, terms, accessibility</p>
+          <p className="footer-text">
+            <button type="button" className="lgn-link" onClick={() => onOpenAbout('legal')}>
+              Privacy, terms, accessibility
+            </button>
+          </p>
         </div>
 
         <div className="footer-col col-join">

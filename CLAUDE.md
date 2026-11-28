@@ -109,6 +109,12 @@ licensed font files (see Fonts).
   (a `/...` url links within the site). Edits are a draft: the admin
   previews them on the real page and presses Publish; the public pages serve
   the snapshot in `about_published` (Discard resets the draft to it).
+- **Privacy, Terms & Accessibility** (`?view=about&sub=legal`, from the
+  footer): edited on the admin's About pages tab like the rest (pages
+  `legal`, `legal-contact`, `legal-note`; a heading-less `legal` section is
+  the intro, each headed one a dropdown; `- ` lines make a list). "Last
+  updated" is `legal_updated_at` in the snapshot: set by a publish that
+  changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
   in `index.html`; edited in Givebutter, not here) under the title.
 - **For Filmmakers:** claim-a-guide requests (`filmmaker_requests`), reviewed
@@ -149,7 +155,9 @@ licensed font files (see Fonts).
   per Karson, every film gets a universal option plus one at its tier.
 - Waiting on `beyond-the-screen` (Cooper): the searched-film popups and entry
   points (Improve this page / this question / this section, the contribute
-  form, Where to watch, "Not the right film?"). No Privacy / terms /
-  accessibility page yet (footer text only).
+  form, Where to watch, "Not the right film?").
+- Privacy, Terms & Accessibility: the full documents (Karson / JoJo) and
+  their "Read full ..." buttons are still to come; "[accessibility contact
+  email]" is a placeholder in the admin text.
 - Deferred: film submissions section, desktop/mobile preview toggle, poster
   upload, Spark link placement, Geme's return.
