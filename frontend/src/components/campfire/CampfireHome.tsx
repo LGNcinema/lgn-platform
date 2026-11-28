@@ -7,6 +7,7 @@ import { GuidesDialog } from './GuidesDialog';
 import { LgnDialog } from '../LgnDialog';
 import { comingSoonMonths, storiesInOrder } from './campfire';
 import { useClient } from '../../client';
+import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
   /** Published stories only (the public API never returns drafts). */
@@ -233,17 +234,10 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
   const next = active < slides.length - 1 ? active + 1 : null;
 
   // Touch: a sideways swipe moves the row (phones show one card at a time).
-  // A short movement is left alone, so a tap still opens the card.
-  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
-  const onSwipeEnd = (e: PointerEvent) => {
-    const from = swipeFrom.current;
-    swipeFrom.current = null;
-    if (!from) return;
-    const dx = e.clientX - from.x;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.clientY - from.y)) return;
-    if (dx < 0 && next !== null) onSelect(next);
-    if (dx > 0 && prev !== null) onSelect(prev);
-  };
+  const swipe = useSwipe(
+    prev !== null ? () => onSelect(prev) : undefined,
+    next !== null ? () => onSelect(next) : undefined,
+  );
 
   return (
     <div
@@ -251,13 +245,7 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
       aria-roledescription="carousel"
       aria-label="Monthly films"
       onPointerLeave={clearDwell}
-      onPointerDown={(e) => {
-        if (e.pointerType === 'touch') swipeFrom.current = { x: e.clientX, y: e.clientY };
-      }}
-      onPointerUp={onSwipeEnd}
-      onPointerCancel={() => {
-        swipeFrom.current = null;
-      }}
+      {...swipe}
     >
       <div className="cf-carousel-track">
         {slides.map((slide, i) => {

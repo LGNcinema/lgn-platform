@@ -530,7 +530,6 @@ button.cf-card--coming {
   --side-scale: 1;
   --centre: 50%;
   margin-top: 90px;
-  touch-action: pan-y;
 }
 
 :root[data-client='mobile'] .cf-slide:not(.is-active):not(.is-hidden):hover,

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import './Storyboard.css';
 import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
 import { LgnDialog } from '../LgnDialog';
@@ -18,6 +18,7 @@ import {
   type StoryStatus,
 } from './campfire';
 import { useClient } from '../../client';
+import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -407,7 +408,11 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                 </nav>
               )}
             </div>
-            <ul className="storyboard-cards">
+            <SwipeableCards
+              enabled={mobile}
+              onPrevious={page > 0 ? () => setPage(page - 1) : undefined}
+              onNext={page < pageCount - 1 ? () => setPage(page + 1) : undefined}
+            >
               {shown.map((s) => (
                 <li key={s.key}>
                   <StoryCard
@@ -417,7 +422,7 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                   />
                 </li>
               ))}
-            </ul>
+            </SwipeableCards>
             {pageCount > 1 && mobile && (
               <nav className="storyboard-pager storyboard-pager--steps" aria-label={`${monthName(month)} pages`}>
                 <button type="button" className="lgn-link" disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -458,6 +463,29 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
         }}
       />
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- cards */
+
+/** A month's row of cards. On phones (one card a page) a sideways swipe
+ *  pages it, as "< Previous" / "Next >" under it do. */
+function SwipeableCards({
+  enabled,
+  onPrevious,
+  onNext,
+  children,
+}: {
+  enabled: boolean;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  children: ReactNode;
+}) {
+  const swipe = useSwipe(onPrevious, onNext);
+  return (
+    <ul className="storyboard-cards" {...(enabled ? swipe : {})}>
+      {children}
+    </ul>
   );
 }
 
