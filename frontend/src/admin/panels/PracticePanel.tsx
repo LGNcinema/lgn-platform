@@ -1,13 +1,14 @@
 /**
- * PracticePanel -- the story's Practice tab, in V3's shape: a title for the
- * tab, then one practice each for Self / Neighbor / World, with optional tips.
- * Self opens first on the site.
+ * PracticePanel -- the story's Practice tab: its version (AI-started, LGN or
+ * Filmmaker), then one practice each for Self / Neighbor / World, with
+ * optional tips. Universal (Site pages) is always offered beside it.
  */
 import type { Dimension, Practice } from '../../types';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { ListPanel, PanelHead, Section } from './Fields';
 import type { ListFieldSpec, PanelProps } from './Fields';
 import { str } from './formState';
+import { GuideVersionField } from './GuideVersionField';
 
 type PracticeDraft = { steps: string; tips: string };
 
@@ -18,7 +19,7 @@ const FIELDS: ListFieldSpec<PracticeDraft>[] = [
     kind: 'textarea',
     rows: 8,
     required: true,
-    help: 'One step per line. Each line becomes a numbered step on the site.',
+    help: 'First line: the practice (in black). Each line after it: an example (grey, bulleted, under "For example:").',
   },
   {
     key: 'tips',
@@ -42,6 +43,10 @@ export function PracticePanel({ capsule, onSaved }: PanelProps) {
         title="Practice"
         description="One practice for each of Self, Neighbor and World. On the site all three start closed."
       />
+
+      <Section>
+        <GuideVersionField capsule={capsule} section="practice" onSaved={onSaved} />
+      </Section>
 
       {DIMENSIONS.map(({ key, label }) => (
         <Section key={key} title={label}>

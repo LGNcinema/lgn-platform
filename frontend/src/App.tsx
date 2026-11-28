@@ -607,7 +607,7 @@ function App() {
       {/* Watch is immersive: no site chrome at all. */}
       {currentView !== 'watch' && (
         <SiteHeader
-          currentView={currentView}
+          currentView={currentView === 'about' && aboutSubView === 'legal' ? null : currentView}
           theme={theme}
           onNavigate={setCurrentView}
         />

@@ -120,6 +120,11 @@ class Practice(PracticeBase):
 #                     draft     -> is_published false, publish_at null
 #                     scheduled -> is_published false, publish_at in the future
 #                     published -> is_published true
+# The version of a story's own Reflect or Practice. "universal" (the
+# site-wide version) is never stored on a story: it is always offered.
+GuideTier = Literal["ai", "lgn", "filmmaker"]
+
+
 class CapsuleBase(BaseModel):
     month: str
     title: str
@@ -134,6 +139,8 @@ class CapsuleBase(BaseModel):
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None
+    reflect_tier: GuideTier = "filmmaker"
+    practice_tier: GuideTier = "filmmaker"
 
 class CapsuleCreate(CapsuleBase):
     pass
@@ -151,6 +158,8 @@ class CapsuleUpdate(BaseModel):
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None
+    reflect_tier: Optional[GuideTier] = None
+    practice_tier: Optional[GuideTier] = None
 
 class Capsule(CapsuleBase):
     id: int
@@ -477,6 +486,30 @@ class AdminAboutContent(AboutContent):
     published_at: Optional[datetime] = None
     # The working copy differs from the published snapshot.
     has_unpublished_changes: bool = False
+
+
+# The Universal guide and the shared Reflect / Practice text (guide_texts).
+# Intros: above Self / Neighbor / World on every story, whichever version is
+# shown. reflect_*: one question. practice_*: the instruction, then one example
+# per line. world_links: the buttons in place of "Add to calendar" on every
+# World practice, one "Label | https://..." per line.
+GUIDE_TEXT_KEYS = (
+    "reflect_intro", "reflect_self", "reflect_neighbor", "reflect_world",
+    "practice_intro", "practice_self", "practice_neighbor", "practice_world",
+    "world_links",
+)
+
+
+class GuideTexts(BaseModel):
+    reflect_intro: str = Field("", max_length=5000)
+    reflect_self: str = Field("", max_length=5000)
+    reflect_neighbor: str = Field("", max_length=5000)
+    reflect_world: str = Field("", max_length=5000)
+    practice_intro: str = Field("", max_length=5000)
+    practice_self: str = Field("", max_length=5000)
+    practice_neighbor: str = Field("", max_length=5000)
+    practice_world: str = Field("", max_length=5000)
+    world_links: str = Field("", max_length=5000)
 
 
 # For Filmmakers: claim a guide, or (cast and crew) share how a film was made.

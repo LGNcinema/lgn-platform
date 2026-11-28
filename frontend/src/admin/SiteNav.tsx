@@ -1,8 +1,9 @@
 /**
  * The sidebar's Site pages card, under Storyboard: the pages that aren't a
- * story -- the About pages' text and filmmakers' requests to claim a guide.
+ * story -- the About pages' text, the Universal guide and filmmakers'
+ * requests to claim a guide.
  */
-export type SitePage = 'about' | 'requests';
+export type SitePage = 'about' | 'guide' | 'requests';
 
 interface SiteNavProps {
   active: SitePage | null;
@@ -13,6 +14,7 @@ interface SiteNavProps {
 
 const PAGES: { id: SitePage; title: string; sub: string }[] = [
   { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
+  { id: 'guide', title: 'Universal guide', sub: 'Reflect and Practice for every story' },
   { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For filmmakers page' },
 ];
 

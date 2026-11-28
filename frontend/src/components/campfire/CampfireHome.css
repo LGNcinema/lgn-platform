@@ -426,4 +426,9 @@ button.cf-card--coming {
   .cf-search-field {
     width: 100%;
   }
+
+  /* The button keeps its own width under the field, at its left edge. */
+  .cf-search > .lgn-btn {
+    align-self: flex-start;
+  }
 }

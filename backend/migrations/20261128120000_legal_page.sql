@@ -35,7 +35,7 @@ FROM (VALUES
      || E'**Use it freely and kindly.** Every guide is free, for personal reflection, with friends, or with a group.\n\n'
      || E'**What you share stays yours.** When you post to the Storyboard or add to a guide, you keep ownership and give us permission to show it on LGN Cinema. We review everything before it appears.\n\n'
      || E'**Be kind and respectful.** No harassment, hate, or private details about others, and only share photos you took, with permission from anyone in them.\n\n'
-     || E'**Films belong to their makers.** We’re not affiliated with the films in the Library unless a guide is marked LGN + Filmmaker.\n\n'
+     || E'**Films belong to their makers.** We’re not affiliated with the films in the Library unless a guide is marked Filmmaker.\n\n'
      || E'**Guides are a place for reflection, not professional advice.** If a film brings up something hard, find support anytime through “Need support?”',
      3),
     ('legal', 'Accessibility',

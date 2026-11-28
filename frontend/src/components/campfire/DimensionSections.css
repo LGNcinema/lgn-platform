@@ -1,6 +1,6 @@
 /* Self / Neighbor / World. Figma v3 "Campfire—reflect" / "—practice", at
    1920 (the right column starts at x=660, y=377):
-   - the intro and the tier legend above the first rule (Figma, 2026-11-28),
+   - the intro and the version shown (with its dropdown) above the first rule,
      the intro's top level with the film title's; rules x 660..1837;
    - each name 48px, its line 2.65px under its rule; a closed row is 115px
      rule to rule;
@@ -18,35 +18,89 @@
   padding-top: 6px;
 }
 
-.dim-intro > p + p {
+.dim-intro p + p {
   margin-top: 1em;
 }
 
-/* The four tiers in a row, each its dots then its name; this guide's black,
-   the others grey. */
-.dim-tiers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 30px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text-grey);
+/* The version shown, dots then name, and its caret (14px like every ">");
+   the choice opens under it on the panel's grey. */
+.dim-version {
+  position: relative;
+  margin-top: 28px;
 }
 
-.dim-tiers li {
+.dim-version-current {
   display: inline-flex;
   align-items: baseline;
   gap: 12px;
-}
-
-.dim-tiers li.is-current {
   color: var(--primary);
 }
 
-.dim-tiers-dots {
+.dim-version-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.dim-version-toggle:focus-visible,
+.dim-version-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.dim-version-dots {
   font-size: 10px;
   letter-spacing: 2px;
+}
+
+.dim-version-caret {
+  margin-left: 18px;
+  text-transform: none;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dim-version-list {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -14px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.dim-version-list[hidden] {
+  display: none;
+}
+
+.dim-version-option {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dim-version-option:hover,
+.dim-version-option.is-current {
+  color: var(--primary);
 }
 
 .dim-list {

@@ -16,6 +16,7 @@ import { CapsulePicker } from './CapsulePicker';
 import { StoryboardNav } from './StoryboardNav';
 import { SiteNav, type SitePage } from './SiteNav';
 import { AboutPanel } from './panels/AboutPanel';
+import { GuidePanel } from './panels/GuidePanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
@@ -137,8 +138,9 @@ export function AdminApp() {
   const reviewAll = useMatch('/admin/storyboard') !== null;
   /** A site page (not a story): the About pages or filmmaker requests. */
   const aboutMatch = useMatch('/admin/about');
+  const guideMatch = useMatch('/admin/guide');
   const requestsMatch = useMatch('/admin/requests');
-  const sitePage: SitePage | null = aboutMatch ? 'about' : requestsMatch ? 'requests' : null;
+  const sitePage: SitePage | null = aboutMatch ? 'about' : guideMatch ? 'guide' : requestsMatch ? 'requests' : null;
 
   const routeCapsuleId = tabMatch?.params.capsuleId ?? capsuleOnlyMatch?.params.capsuleId;
   const parsedId = routeCapsuleId ? Number(routeCapsuleId) : NaN;
@@ -571,6 +573,10 @@ export function AdminApp() {
             ) : sitePage === 'about' ? (
               <div className="admin-panel">
                 <AboutPanel />
+              </div>
+            ) : sitePage === 'guide' ? (
+              <div className="admin-panel">
+                <GuidePanel />
               </div>
             ) : sitePage === 'requests' ? (
               <div className="admin-panel">

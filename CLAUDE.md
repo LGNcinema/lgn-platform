@@ -97,12 +97,19 @@ licensed font files (see Fonts).
 ## Features at a glance
 
 - **Story page:** Watch / Reflect / Practice tabs; Reflect and Practice are
-  organised as Self / Neighbor / World. The panel's labels: tier dots
-  (LGN Presents stories are 4, LGN + Filmmaker), and popups for How these
+  organised as Self / Neighbor / World. Guide versions: Universal (1 dot),
+  AI-started, LGN, Filmmaker (4; was "LGN + Filmmaker"). A story's own
+  Reflect / Practice has a version (`capsules.reflect_tier` /
+  `practice_tier`); the site-wide Universal one (`guide_texts`, admin Site
+  pages > Universal guide, which also holds the intros every version shares
+  and World practice's buttons) is always offered beside it. Each tab shows
+  the most specific first, with a caret to the other; the panel's top-left
+  label is the story's most specific. Popups: How these
   guides are made, Share, Need support? and + Cast and Crew. Reflect answers
   are never stored or sent (the copy promises "nothing you write is saved"):
   memory only, and "Copy" puts one on the clipboard. Practice has Add to
-  Calendar (.ics / Google, nothing sent to LGN).
+  Calendar (.ics / Google, nothing sent to LGN); World practice has the
+  Universal guide's link buttons (Idealist, Meetup) instead.
 - **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
@@ -150,9 +157,9 @@ licensed font files (see Fonts).
   `user_reflections` was never called and contradicts "nothing is saved".)
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
-- Practice: displayed as the instruction (first line, black) and "For
-  example:" options (the rest, grey, lettered) until UX settles the model --
-  per Karson, every film gets a universal option plus one at its tier.
+- Practice: the instruction (first line, black) and "For example:" options
+  (the rest, grey, bulleted). AI-started versions may later be generated
+  automatically; for now the admin picks the version by hand.
 - Waiting on `beyond-the-screen` (Cooper): the searched-film popups and entry
   points (Improve this page / this question / this section, the contribute
   form, Where to watch, "Not the right film?").

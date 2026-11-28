@@ -126,7 +126,7 @@ function AboutPreview({ content, sub }: { content: AboutContent; sub: AboutSubVi
   useEffect(() => setPage(sub), [sub]);
   return (
     <>
-      <SiteHeader currentView="about" theme="light" onNavigate={noop} />
+      <SiteHeader currentView={page === 'legal' ? null : 'about'} theme="light" onNavigate={noop} />
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
         <main>
           <AboutPage sub={page} onSelect={setPage} theme="light" content={content} />

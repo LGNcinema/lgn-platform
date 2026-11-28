@@ -44,6 +44,11 @@ class Capsule(Base):
     # are one "Role: Name, Name" per line; a blank line starts a new group.
     bts_copyright = Column(Text, nullable=True)
     bts_credits = Column(Text, nullable=True)
+    # Which version the story's own Reflect and Practice are (ai / lgn /
+    # filmmaker; migrations/20261128130000_guide_versions.sql). Universal, the
+    # site-wide version in guide_texts, is always offered beside them.
+    reflect_tier = Column(String(16), nullable=False, default="filmmaker")
+    practice_tier = Column(String(16), nullable=False, default="filmmaker")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     @hybrid_property
@@ -291,6 +296,17 @@ class FilmmakerRequest(Base):
     status = Column(String, nullable=False, default="new")
     admin_note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class GuideText(Base):
+    """The Universal guide and the text every story's Reflect and Practice
+    share, edited in the admin's Site pages > Universal guide. One row per key
+    in schemas.GUIDE_TEXT_KEYS."""
+    __tablename__ = "guide_texts"
+
+    key = Column(String(32), primary_key=True)
+    value = Column(Text, nullable=False, default="")
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 class AboutPublished(Base):

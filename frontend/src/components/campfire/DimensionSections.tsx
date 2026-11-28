@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import './DimensionSections.css';
+import type { GuideVersion } from '../../types';
 import { DIMENSIONS, type Dimension } from './campfire';
 import { GUIDE_TIERS, tierDots } from './GuidesDialog';
 
@@ -10,21 +11,24 @@ interface Props {
   renderBody: (dimension: Dimension) => ReactNode;
   /** Practice's list leaves more room under it than Reflect's form. */
   variant: 'reflect' | 'practice';
-  /** The paragraphs above the rows. */
+  /** The paragraphs above the rows (the same for every version). */
   intro: ReactNode;
-  /** The guide's tier, 1-4: its entry in the legend is black, the rest grey.
-   *  Every LGN Presents story is 4, as in StoryShell. */
-  tier?: number;
+  /** The versions on offer, most specific first: the story's own and
+   *  Universal, or Universal alone. */
+  versions: GuideVersion[];
+  version: GuideVersion;
+  onVersion: (version: GuideVersion) => void;
 }
 
 /**
  * Self / Neighbor / World, the layout Reflect and Practice share in V3.
  * Figma: "Campfire—reflect", "Campfire—practice" -- three ruled rows with
  * the names in display type; one is open at a time ("v"), the others show
- * ">". All start closed (UX, 2026-11). Above them (Figma, 2026-11-28): a
- * short intro and the four tiers, this guide's in black.
+ * ">". All start closed (UX, 2026-11). Above them: a short intro and the
+ * version shown, with a caret to the other one when there are two (UX,
+ * 2026-11-28).
  */
-export function DimensionSections({ resetKey, renderBody, variant, intro, tier = 4 }: Props) {
+export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion }: Props) {
   const [open, setOpen] = useState<Dimension | null>(null);
   const ids = useId();
 
@@ -33,16 +37,7 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, tier =
   return (
     <div className={`dim dim--${variant}`}>
       <div className="dim-intro">{intro}</div>
-      <ul className="dim-tiers lgn-label" aria-label="Guide tiers">
-        {GUIDE_TIERS.map((t, i) => (
-          <li key={t.label} className={i + 1 === tier ? 'is-current' : undefined} aria-current={i + 1 === tier || undefined}>
-            <span className="dim-tiers-dots" aria-hidden="true">
-              {tierDots(i + 1)}
-            </span>
-            {t.label}
-          </li>
-        ))}
-      </ul>
+      <VersionPicker versions={versions} version={version} onVersion={onVersion} />
       <div className="dim-list">
         {DIMENSIONS.map(({ key, label }) => {
           const isOpen = open === key;
@@ -67,6 +62,86 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, tier =
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const versionLabel = (v: GuideVersion) => GUIDE_TIERS.find((t) => t.key === v)?.label ?? v;
+
+function VersionTag({ version }: { version: GuideVersion }) {
+  return (
+    <>
+      <span className="dim-version-dots" aria-hidden="true">
+        {tierDots(version)}
+      </span>
+      {versionLabel(version)}
+    </>
+  );
+}
+
+/** The version shown ("●●●● FILMMAKER") and, when there's another, a caret
+ *  that opens the choice. Closes on a pick, Escape or a click elsewhere. */
+function VersionPicker({ versions, version, onVersion }: Pick<Props, 'versions' | 'version' | 'onVersion'>) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  if (versions.length < 2) {
+    return (
+      <div className="dim-version lgn-label">
+        <span className="dim-version-current">
+          <VersionTag version={version} />
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dim-version lgn-label" ref={root}>
+      <button
+        type="button"
+        className="dim-version-current dim-version-toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-label={`Guide version: ${versionLabel(version)}. Choose another`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <VersionTag version={version} />
+        <span className="dim-version-caret" aria-hidden="true">
+          {open ? 'v' : '>'}
+        </span>
+      </button>
+      <ul id={listId} className="dim-version-list" hidden={!open}>
+        {versions.map((v) => (
+          <li key={v}>
+            <button
+              type="button"
+              className={`dim-version-option${v === version ? ' is-current' : ''}`}
+              aria-pressed={v === version}
+              onClick={() => {
+                onVersion(v);
+                setOpen(false);
+              }}
+            >
+              <VersionTag version={v} />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

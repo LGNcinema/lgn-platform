@@ -5,6 +5,8 @@ import { splitLines } from '../../filmInfo';
 import { DimensionSections } from './DimensionSections';
 import { byDimension, DIMENSIONS, type Dimension } from './campfire';
 import { CalendarDialog } from './StoryDialogs';
+import { guideLinks, universalText, useGuideTexts, useSectionVersion } from './guide';
+import { RichText } from '../RichText';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -17,26 +19,34 @@ interface Props {
  */
 export function StoryPractice({ capsule }: Props) {
   const groups = useMemo(() => byDimension(capsule.practices ?? []), [capsule.practices]);
+  const texts = useGuideTexts();
+  const { versions, version, setVersion } = useSectionVersion(capsule, 'practice');
+  // splitLines, not split('\n'): seeded rows have historically stored the
+  // separator as a literal backslash-n.
+  const stepsFor = (dimension: Dimension) =>
+    version === 'universal'
+      ? splitLines(universalText(texts, 'practice', dimension))
+      : groups[dimension].flatMap((p) => splitLines(p.steps));
+  const tipsFor = (dimension: Dimension) =>
+    version === 'universal' ? [] : groups[dimension].map((p) => p.tips?.trim()).filter(Boolean);
+  // Every World practice offers these in place of "Add to calendar".
+  const worldLinks = guideLinks(texts?.world_links);
   // The circle whose "Add to Calendar" popup is open.
   const [calendarFor, setCalendarFor] = useState<Dimension | null>(null);
-  const calendarSteps = calendarFor ? groups[calendarFor].flatMap((p) => splitLines(p.steps)) : [];
+  const calendarSteps = calendarFor ? stepsFor(calendarFor) : [];
 
   return (
     <>
       <DimensionSections
         variant="practice"
         resetKey={capsule.id}
-        intro={
-          <>
-            <p>Try one practice or all three, and make them your own.</p>
-            <p>If now isn’t the right time, add one to your calendar for later this week.</p>
-          </>
-        }
+        intro={<RichText text={texts?.practice_intro} />}
+        versions={versions}
+        version={version}
+        onVersion={setVersion}
         renderBody={(dimension) => {
-          // splitLines, not split('\n'): seeded rows have historically stored
-          // the separator as a literal backslash-n.
-          const steps = groups[dimension].flatMap((p) => splitLines(p.steps));
-          const tips = groups[dimension].map((p) => p.tips?.trim()).filter(Boolean);
+          const steps = stepsFor(dimension);
+          const tips = tipsFor(dimension);
           return steps.length > 0 ? (
             <>
               {/* Figma "PRACTICE": the instruction in black, then the grey
@@ -64,9 +74,19 @@ export function StoryPractice({ capsule }: Props) {
                   ))}
                 </div>
               )}
-              <button type="button" className="lgn-btn practice-calendar" onClick={() => setCalendarFor(dimension)}>
-                Add to calendar
-              </button>
+              {dimension === 'world' && worldLinks.length > 0 ? (
+                <div className="practice-links">
+                  {worldLinks.map((link) => (
+                    <a key={link.url} className="lgn-btn" href={link.url} target="_blank" rel="noopener noreferrer">
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <button type="button" className="lgn-btn practice-calendar" onClick={() => setCalendarFor(dimension)}>
+                  Add to calendar
+                </button>
+              )}
             </>
           ) : (
             <p className="practice-steps-empty">This practice is still being written. Check back soon.</p>

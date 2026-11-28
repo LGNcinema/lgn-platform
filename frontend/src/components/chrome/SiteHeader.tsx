@@ -10,7 +10,9 @@ export type SiteView =
 export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs' | 'legal';
 
 interface Props {
-  currentView: SiteView;
+  /** The page whose link is underlined; null for none (Privacy, Terms &
+   *  Accessibility lives under About in the URL but isn't an About page). */
+  currentView: SiteView | null;
   theme: 'light' | 'dark';
   onNavigate: (view: SiteView) => void;
 }

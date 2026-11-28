@@ -1,5 +1,6 @@
 import './GuidesDialog.css';
 import { LgnDialog } from '../LgnDialog';
+import type { GuideVersion } from '../../types';
 
 interface Props {
   open: boolean;
@@ -8,17 +9,20 @@ interface Props {
   onOpenFilmmakers?: () => void;
 }
 
-/** The four guide tiers, from least to most curated, with their one-line
- *  meaning (Figma popup 2). The dots before each are the tier. */
-export const GUIDE_TIERS = [
-  { label: 'Universal', text: 'Questions that fit any film.' },
-  { label: 'AI-started', text: 'Questions drafted with AI for this film.' },
-  { label: 'LGN', text: 'Reviewed and shaped by our team.' },
-  { label: 'LGN + Filmmaker', text: 'Shaped with the film’s makers, as every Monthly Short is.' },
-] as const;
+/** The four guide versions, from least to most curated, with their one-line
+ *  meaning (Figma popup 2). The dots before each are its place (1-4). */
+export const GUIDE_TIERS: { key: GuideVersion; label: string; text: string }[] = [
+  { key: 'universal', label: 'Universal', text: 'Questions that fit any film.' },
+  { key: 'ai', label: 'AI-started', text: 'Questions drafted with AI for this film.' },
+  { key: 'lgn', label: 'LGN', text: 'Reviewed and shaped by our team.' },
+  { key: 'filmmaker', label: 'Filmmaker', text: 'Shaped with the film’s makers, as every Monthly Short is.' },
+];
 
-/** "●●●●" for a tier (1-4). */
-export const tierDots = (tier: number) => '●'.repeat(tier);
+/** A version's place, 1 (Universal) to 4 (Filmmaker). */
+export const tierRank = (version: GuideVersion) => GUIDE_TIERS.findIndex((t) => t.key === version) + 1;
+
+/** "●●●●" for a version or its place (1-4). */
+export const tierDots = (tier: number | GuideVersion) => '●'.repeat(typeof tier === 'number' ? tier : tierRank(tier));
 
 /**
  * "How these guides are made". Figma popup 2 -- opened from a film page's
@@ -49,7 +53,7 @@ export function GuidesDialog({ open, onClose, onOpenFilmmakers }: Props) {
           do, and a guide shaped by its makers is the truest one we can offer.
         </p>
         <p>
-          Unless a guide is marked LGN + Filmmaker, LGN isn’t officially affiliated with the film. Our aim is to uplift
+          Unless a guide is marked Filmmaker, LGN isn’t officially affiliated with the film. Our aim is to uplift
           filmmakers’ work, never to speak on their behalf.
         </p>
         {onOpenFilmmakers && (

@@ -1072,6 +1072,39 @@ def admin_delete_filmmaker_request(item_id: int, db: Session = Depends(get_db), 
     return None
 
 
+# --- Universal guide --------------------------------------------------------
+
+def _guide_texts(db: Session) -> schemas.GuideTexts:
+    rows = {r.key: r.value for r in db.query(models.GuideText).all()}
+    return schemas.GuideTexts(**{k: rows.get(k, "") for k in schemas.GUIDE_TEXT_KEYS})
+
+
+@app.get("/api/guide", response_model=schemas.GuideTexts)
+def get_guide(response: Response, db: Session = Depends(get_db)):
+    """The Universal guide and the intros every story's Reflect and Practice
+    share. Short CDN cache: an edit shows within a minute."""
+    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    return _guide_texts(db)
+
+
+@app.get("/api/admin/guide", response_model=schemas.GuideTexts)
+def admin_get_guide(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return _guide_texts(db)
+
+
+@app.put("/api/admin/guide", response_model=schemas.GuideTexts)
+def admin_put_guide(texts: schemas.GuideTexts, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """Replace the Universal guide's text (live at once)."""
+    for key, value in texts.model_dump().items():
+        row = db.get(models.GuideText, key)
+        if row is None:
+            db.add(models.GuideText(key=key, value=value))
+        elif row.value != value:
+            row.value = value
+    db.commit()
+    return _guide_texts(db)
+
+
 # --- About pages -----------------------------------------------------------
 
 def _legal_text(content: schemas.AboutContent) -> list:

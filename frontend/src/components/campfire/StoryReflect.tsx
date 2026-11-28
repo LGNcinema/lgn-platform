@@ -4,6 +4,8 @@ import type { CapsuleDetail } from '../../types';
 import { DimensionSections } from './DimensionSections';
 import { copyToClipboard } from './clipboard';
 import { byDimension, DIMENSIONS, formatStoryMonth, type Dimension } from './campfire';
+import { universalText, useGuideTexts, useSectionVersion } from './guide';
+import { RichText } from '../RichText';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -61,20 +63,21 @@ export function StoryReflect({ capsule }: Props) {
   const groups = useMemo(() => byDimension(capsule.reflections ?? []), [capsule.reflections]);
   const [answers, setAnswers] = useState<Partial<Record<Dimension, string>>>({});
   useEffect(() => setAnswers({}), [capsule.id]);
+  const texts = useGuideTexts();
+  const { versions, version, setVersion } = useSectionVersion(capsule, 'reflect');
+  const questionsFor = (dimension: Dimension) =>
+    version === 'universal'
+      ? [universalText(texts, 'reflect', dimension).trim()].filter(Boolean)
+      : groups[dimension].map(questionOf).filter(Boolean);
 
   return (
     <DimensionSections
       variant="reflect"
       resetKey={capsule.id}
-      intro={
-        <>
-          <p>
-            Once the film has had a moment to settle, try answering one question or all three. They’re starting places,
-            so follow your thoughts.
-          </p>
-          <p>Nothing you write is saved by LGN, so write freely, and copy anything you’d like to keep.</p>
-        </>
-      }
+      intro={<RichText text={texts?.reflect_intro} />}
+      versions={versions}
+      version={version}
+      onVersion={setVersion}
       renderBody={(dimension) => (
         <ReflectAnswer
           key={`${capsule.id}-${dimension}`}
@@ -83,7 +86,7 @@ export function StoryReflect({ capsule }: Props) {
           title={capsule.title}
           month={capsule.month}
           dimension={dimension}
-          questions={groups[dimension].map(questionOf).filter(Boolean)}
+          questions={questionsFor(dimension)}
         />
       )}
     />

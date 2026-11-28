@@ -1,5 +1,25 @@
 export type Dimension = 'self' | 'neighbor' | 'world';
 
+/** A guide's version, least to most curated. A story's own Reflect and
+ *  Practice are one of the last three; Universal is site-wide. */
+export type GuideVersion = 'universal' | 'ai' | 'lgn' | 'filmmaker';
+export type StoryGuideTier = Exclude<GuideVersion, 'universal'>;
+
+/** The Universal guide and the text every story's Reflect and Practice share
+ *  (GET /api/guide). practice_*: the instruction, then one example per line;
+ *  world_links: "Label | URL" per line. */
+export interface GuideTexts {
+  reflect_intro: string;
+  reflect_self: string;
+  reflect_neighbor: string;
+  reflect_world: string;
+  practice_intro: string;
+  practice_self: string;
+  practice_neighbor: string;
+  practice_world: string;
+  world_links: string;
+}
+
 export type VideoProvider = 'vimeo' | 'mux' | 'youtube' | 'file';
 
 export interface Film {
@@ -89,6 +109,9 @@ export interface CapsuleDetail {
   /** One "Role: Name, Name" per line; a blank line starts a new group. */
   bts_credits?: string | null;
   bts_sections?: BtsSection[];
+  /** The version of the story's own Reflect and Practice. */
+  reflect_tier?: StoryGuideTier;
+  practice_tier?: StoryGuideTier;
   film?: Film;
   reflections: Reflection[];
   practices: Practice[];

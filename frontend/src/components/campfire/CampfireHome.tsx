@@ -403,7 +403,7 @@ function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose:
         </p>
         <p>
           <strong>Shaped with the filmmaker.</strong> Every question and practice is written with the people who made the
-          film. It’s the fullest kind of guide we offer (<span aria-hidden="true">●●●●</span> LGN + Filmmaker), and the
+          film. It’s the fullest kind of guide we offer (<span aria-hidden="true">●●●●</span> Filmmaker), and the
           standard we hope every film in the Library reaches.
         </p>
         <p>
