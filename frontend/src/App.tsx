@@ -602,6 +602,14 @@ function App() {
     }
   };
 
+  // The header and footer links. Privacy, Terms & Accessibility sits under
+  // About in the URL but isn't in its menu, so "About" never lands on it:
+  // from the legal page itself, or after leaving it and coming back.
+  const navigateTo = (view: SiteView) => {
+    if (view === 'about' && aboutSubView === 'legal') setAboutSubView('life-numbers');
+    setCurrentView(view);
+  };
+
   return (
     <>
       {/* Watch is immersive: no site chrome at all. */}
@@ -609,7 +617,7 @@ function App() {
         <SiteHeader
           currentView={currentView === 'about' && aboutSubView === 'legal' ? null : currentView}
           theme={theme}
-          onNavigate={setCurrentView}
+          onNavigate={navigateTo}
         />
       )}
 
@@ -620,7 +628,7 @@ function App() {
 
       <SiteFooter
         theme={theme}
-        onNavigate={setCurrentView}
+        onNavigate={navigateTo}
         onOpenAbout={(sub) => {
           setAboutSubView(sub);
           setCurrentView('about');
