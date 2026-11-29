@@ -166,6 +166,61 @@ export function subscribeDirty(callback: Listener): () => void {
   };
 }
 
+/* ------------------------------------------------------------- save all -- */
+
+/**
+ * Every Save bar on screen with unsaved changes registers its save action here,
+ * so "Save all changes" at the top of a panel can run them one after another.
+ * A save resolves when it has finished (its own bar shows any error).
+ */
+type Saver = () => unknown;
+const savers = new Map<string, Saver>();
+const saverListeners = new Set<Listener>();
+
+function notifySavers(): void {
+  for (const listener of [...saverListeners]) {
+    try {
+      listener();
+    } catch {
+      /* a bad subscriber must not wedge the registry */
+    }
+  }
+}
+
+/** Register (or, with null, release) the save action of the Save bar `key`. */
+export function registerSaver(key: string, save: Saver | null): void {
+  if (save) savers.set(key, save);
+  else if (!savers.delete(key)) return;
+  notifySavers();
+}
+
+/** How many Save bars on screen have unsaved changes. */
+export function pendingSaves(): number {
+  return savers.size;
+}
+
+export function subscribeSavers(callback: Listener): () => void {
+  saverListeners.add(callback);
+  return () => {
+    saverListeners.delete(callback);
+  };
+}
+
+/** Run every pending save in turn. Resolves to how many are still unsaved
+ *  (a save that failed keeps its changes, and its bar shows why). */
+export async function saveAll(): Promise<number> {
+  for (const save of [...savers.values()]) {
+    try {
+      await save();
+    } catch {
+      /* the form's own save state reports it */
+    }
+  }
+  // Let the forms that just saved re-render and release their slots.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return savers.size;
+}
+
 /* ------------------------------------------------------------------- fetch */
 
 /** Pull the most useful human-readable message out of an error response body. */

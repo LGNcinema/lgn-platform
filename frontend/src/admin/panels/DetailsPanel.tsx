@@ -215,7 +215,7 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
       return;
     }
 
-    void save.run(async () => {
+    return save.run(async () => {
       // `month` is UNIQUE in the database. A clash comes back from the server as
       // an error, and useSaveState surfaces its detail inline rather than
       // swallowing it.

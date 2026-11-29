@@ -13,7 +13,7 @@
  * and came out wrong. In its own 1920-wide window it lays out exactly as on a
  * 1920 x 1080 screen; the scale only shrinks the picture. Expand fills the
  * screen with it for a closer look. Below it, a second window opens on the
- * story's Behind the film page and its Cast and crew popup.
+ * story's Behind the film page.
  *
  * The story is posted into the frame rather than fetched there, so it is the
  * draft this tab already holds. Nothing here is a public route: the frame shows
@@ -38,7 +38,7 @@ const FRAME_H = 1080;
 interface WindowProps {
   /** What the frame should render (see PreviewFrame), re-sent when it changes. */
   message: PreviewMessage;
-  /** The frame's URL: /admin/preview-frame, with ?section=making for Behind the film (and &popup=credits for its Cast and crew popup). */
+  /** The frame's URL: /admin/preview-frame, with ?section=making for Behind the film. */
   src: string;
   label: string;
   /** Left of the status text: e.g. the story's publication pill. */
@@ -160,7 +160,7 @@ export function PreviewPanel({ capsule }: PanelProps) {
     <div className="apnl apnl--wide">
       <PanelHead
         title="Preview"
-        description="How this story will look on the public site, rendered with the site's own components: the story page, then its Behind the film page and Cast and crew popup. Nothing here is visible to anyone else until the story is published."
+        description="How this story will look on the public site, rendered with the site's own components: the story page, then its Behind the film page (its “+ Cast and Crew” opens the popup). Nothing here is visible to anyone else until the story is published."
       />
 
       <Note>
@@ -198,20 +198,6 @@ export function PreviewPanel({ capsule }: PanelProps) {
         </Note>
       )}
 
-      {capsule.bts_credits?.trim() ? (
-        <PreviewWindow
-          message={message}
-          src="/admin/preview-frame?section=making&popup=credits"
-          label="Cast and crew popup"
-          status={<StatusPill state={state} />}
-          stateLine={stateLine}
-        />
-      ) : (
-        <Note>
-          No cast and crew yet, so Behind the film shows no &ldquo;+ Cast and Crew&rdquo;. Add them on the{' '}
-          <strong>Behind the film</strong> tab.
-        </Note>
-      )}
     </div>
   );
 }

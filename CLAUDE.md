@@ -112,7 +112,7 @@ licensed font files (see Fonts).
   Universal guide's link buttons (Idealist, Meetup) instead. Each open
   question has "Improve this question." (popup: reasons, a better question,
   a name to credit) -> `question_feedback`, the admin's Site pages >
-  Question feedback; the visitor's own reflection is never sent.
+  Feedback; the visitor's own reflection is never sent.
 - **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
@@ -134,15 +134,21 @@ licensed font files (see Fonts).
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)
   on the right, with a site-wide button under Intention and Process
-  (`guide_texts` `bts_*_button`); the gallery in rows of three. Edited on
-  the admin's Behind the film tab; the Preview tab shows the page and popup.
+  (`guide_texts` `bts_*_button`); the gallery in rows of three. Each
+  section has "Improve this section" (a note and an optional email ->
+  `section_feedback`, in Site pages > Feedback with question feedback).
+  Edited on the admin's Behind the film tab; preview it on the Preview tab.
 - **Storyboard:** open to read; submissions need admin approval; the admin has
   a Storyboard page (sidebar) for every story, with rule-based spam hints.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
-  Preview renders the real page in a 1920x1080 iframe.
+  Preview renders the real page in a 1920x1080 iframe. "Save all changes"
+  at the top of each editing tab (and About pages / Universal guide) runs
+  every section's pending save: each `SaveBar` registers its save while it
+  has changes (`registerSaver` in adminClient.ts), so a new form gets it by
+  using `SaveBar` and returning its save's promise from `onSave`.
 
 ## Open items
 
@@ -152,23 +158,12 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- Held migration -- add it to `backend/migrations/` only once the 2026-11
-  design update is live in production (old code still reads these), and
-  export anything worth keeping from the three tables first:
-  ```sql
-  ALTER TABLE capsules DROP COLUMN IF EXISTS reflect_intro, DROP COLUMN IF EXISTS practice_title;
-  ALTER TABLE reflections DROP COLUMN IF EXISTS introduction;
-  DROP TABLE IF EXISTS contact_submissions, film_submissions, user_reflections;
-  ```
-  (Submit a film and Contact are retired -- For Filmmakers replaces them;
-  `user_reflections` was never called and contradicts "nothing is saved".)
-- Held migration -- once the three-section Behind the film page is live in
-  production, save anything worth keeping from `bts_sections` (Lightpoles'
-  "Behind the Scenes" text wasn't copied: only sections headed Filmmaker /
-  Intention / Process were), then add:
-  ```sql
-  DROP TABLE IF EXISTS bts_sections;
-  ```
+- `20261129140000_drop_retired.sql` drops what the 2026-11 release retired
+  (capsules.reflect_intro / practice_title, reflections.introduction,
+  contact_submissions, film_submissions, user_reflections, bts_sections).
+  Applied on preview/ui-v3 and dev-local; production (snapshotted first to
+  the Neon branch `backup/pre-drops-2026-11-29`) waits for Justin to run
+  `migrate.py up --neon main`, which also applies the section_feedback one.
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options

@@ -52,15 +52,14 @@ export function StoryFieldsForm({ capsule, onSaved, title, fields }: Props) {
   const save = useSaveState();
   const errorId = useId();
 
-  const handleSave = () => {
-    void save.run(async () => {
+  const handleSave = () =>
+    save.run(async () => {
       const body: Record<string, string | null> = {};
       for (const f of fields) body[f.key] = orNull(draft[f.key]);
       await adminFetch(`/api/admin/capsules/${capsule.id}`, { method: 'PATCH', body });
       commit(draft);
       await onSaved();
     });
-  };
 
   return (
     <Section title={title}>

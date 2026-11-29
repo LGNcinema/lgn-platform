@@ -17,6 +17,7 @@ import { StoryboardNav } from './StoryboardNav';
 import { SiteNav, type SitePage } from './SiteNav';
 import { AboutPanel } from './panels/AboutPanel';
 import { GuidePanel } from './panels/GuidePanel';
+import { SaveAllBar } from './panels/Fields';
 import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
@@ -578,10 +579,12 @@ export function AdminApp() {
               <StoryboardPanel capsuleId={null} pendingCounts={pendingCounts} onReviewed={() => void refreshCounts()} />
             ) : sitePage === 'about' ? (
               <div className="admin-panel">
+                <SaveAllBar />
                 <AboutPanel />
               </div>
             ) : sitePage === 'guide' ? (
               <div className="admin-panel">
+                <SaveAllBar />
                 <GuidePanel />
               </div>
             ) : sitePage === 'feedback' ? (
@@ -654,6 +657,8 @@ export function AdminApp() {
                     </button>
                   ))}
                 </div>
+
+                {capsule && activeTab !== 'preview' && activeTab !== 'storyboard' && <SaveAllBar />}
 
                 <div
                   className="admin-panel"
