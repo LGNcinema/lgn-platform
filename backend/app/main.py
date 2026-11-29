@@ -1022,6 +1022,74 @@ def admin_delete_filmmaker_request(item_id: int, db: Session = Depends(get_db), 
     return None
 
 
+# --- "Improve this question" ------------------------------------------------
+
+@app.post("/api/submissions/question-feedback", status_code=status.HTTP_201_CREATED)
+def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Session = Depends(get_db)):
+    """Feedback on one Reflect or Practice question of a published story: one
+    or more reasons, and/or a better question (with a name to credit). Nothing
+    is public; it waits in the admin's Question feedback."""
+    if _clean(feedback.website):
+        # The bot trap was filled in: look successful, store nothing.
+        return {"ok": True}
+    suggestion = _clean(feedback.suggestion)
+    if not feedback.reasons and not suggestion:
+        raise HTTPException(status_code=422, detail="Choose what feels off, or suggest a better question.")
+    capsule = db.query(models.Capsule).filter(
+        models.Capsule.id == feedback.capsule_id, _published_filter()
+    ).first()
+    if capsule is None:
+        raise HTTPException(status_code=404, detail="That story isn't available.")
+    db.add(models.QuestionFeedback(
+        capsule_id=capsule.id,
+        film_title=capsule.title,
+        section=feedback.section,
+        dimension=feedback.dimension,
+        version=feedback.version,
+        question=feedback.question.strip(),
+        reasons=",".join(dict.fromkeys(feedback.reasons)) or None,
+        suggestion=suggestion,
+        credit_name=_clean(feedback.credit_name),
+    ))
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/admin/question-feedback", response_model=List[schemas.QuestionFeedback])
+def admin_list_question_feedback(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return db.query(models.QuestionFeedback).order_by(
+        models.QuestionFeedback.created_at.desc(), models.QuestionFeedback.id.desc()
+    ).all()
+
+
+@app.get("/api/admin/question-feedback/waiting")
+def admin_question_feedback_waiting(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    waiting = db.query(func.count(models.QuestionFeedback.id)).filter(models.QuestionFeedback.status == "new").scalar()
+    return {"waiting": waiting or 0}
+
+
+@app.patch("/api/admin/question-feedback/{item_id}", response_model=schemas.QuestionFeedback)
+def admin_update_question_feedback(
+    item_id: int,
+    updates: schemas.QuestionFeedbackUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    item = _get_or_404(db, models.QuestionFeedback, item_id, "Feedback")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.delete("/api/admin/question-feedback/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_question_feedback(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.QuestionFeedback, item_id, "Feedback"))
+    db.commit()
+    return None
+
+
 # --- Universal guide --------------------------------------------------------
 
 def _guide_texts(db: Session) -> schemas.GuideTexts:

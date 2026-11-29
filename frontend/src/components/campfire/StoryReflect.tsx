@@ -6,6 +6,8 @@ import { copyToClipboard } from './clipboard';
 import { byDimension, DIMENSIONS, formatStoryMonth, type Dimension } from './campfire';
 import { universalText, useGuideTexts, useSectionVersion } from './guide';
 import { RichText } from '../RichText';
+import { ImproveQuestion } from './ImproveQuestion';
+import type { GuideVersion } from '../../types';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -87,6 +89,8 @@ export function StoryReflect({ capsule }: Props) {
           month={capsule.month}
           dimension={dimension}
           questions={questionsFor(dimension)}
+          capsuleId={capsule.id}
+          version={version}
         />
       )}
     />
@@ -100,11 +104,13 @@ interface AnswerProps {
   month: string;
   dimension: Dimension;
   questions: string[];
+  capsuleId: number;
+  version: GuideVersion;
 }
 
 /** One circle's question, the visitor's box, and "Copy" -- which turns into
  *  "Copied! Paste it somewhere safe—" until they type again (Figma popup 9). */
-function ReflectAnswer({ text, onChange, title, month, dimension, questions }: AnswerProps) {
+function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version }: AnswerProps) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const fieldId = useId();
 
@@ -156,6 +162,15 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions }: A
           <span className="reflect-status" role="status">
             It couldn’t be copied automatically. Select your text to copy it.
           </span>
+        )}
+        {questions.length > 0 && (
+          <ImproveQuestion
+            capsuleId={capsuleId}
+            section="reflect"
+            dimension={dimension}
+            version={version}
+            question={questions.join('\n')}
+          />
         )}
       </div>
     </div>

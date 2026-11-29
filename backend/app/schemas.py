@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Film schemas
 class FilmBase(BaseModel):
@@ -498,6 +498,55 @@ class GuideTexts(BaseModel):
     world_links: str = Field("", max_length=5000)
     bts_intention_button: str = Field("", max_length=1000)
     bts_process_button: str = Field("", max_length=1000)
+
+
+# "Improve this question" (question_feedback).
+QuestionFeedbackReason = Literal["generic", "confusing", "insensitive", "spoilers", "inaccurate"]
+QuestionFeedbackStatus = Literal["new", "reviewed", "resolved"]
+GuideVersion = Literal["universal", "ai", "lgn", "filmmaker"]
+
+
+class QuestionFeedbackCreate(BaseModel):
+    capsule_id: int
+    section: Literal["reflect", "practice"]
+    dimension: Dimension
+    version: GuideVersion
+    question: str = Field(min_length=1, max_length=5000)
+    reasons: List[QuestionFeedbackReason] = Field(default_factory=list, max_length=5)
+    suggestion: Optional[str] = Field(None, max_length=2000)
+    credit_name: Optional[str] = Field(None, max_length=200)
+    # Bot trap: a hidden field people never fill in.
+    website: Optional[str] = None
+
+
+class QuestionFeedbackUpdate(BaseModel):
+    status: Optional[QuestionFeedbackStatus] = None
+    admin_note: Optional[str] = Field(None, max_length=5000)
+
+
+class QuestionFeedback(BaseModel):
+    id: int
+    capsule_id: Optional[int] = None
+    film_title: Optional[str] = None
+    section: str
+    dimension: str
+    version: str
+    question: str
+    reasons: List[str] = []
+    suggestion: Optional[str] = None
+    credit_name: Optional[str] = None
+    status: QuestionFeedbackStatus = "new"
+    admin_note: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("reasons", mode="before")
+    @classmethod
+    def _split_reasons(cls, value):
+        if isinstance(value, str):
+            return [r for r in value.split(",") if r]
+        return value or []
 
 
 # For Filmmakers: claim a guide, or (cast and crew) share how a film was made.

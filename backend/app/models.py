@@ -286,6 +286,30 @@ class FilmmakerRequest(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class QuestionFeedback(Base):
+    """"Improve this question" on a story's Reflect or Practice: what a visitor
+    found wrong with one question (reasons) and, optionally, a better one and a
+    name to credit. Reviewed in the admin's Site pages > Question feedback.
+    The question is kept as it read then, since the guide can change."""
+    __tablename__ = "question_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    film_title = Column(Text, nullable=True)
+    section = Column(String(16), nullable=False)    # reflect / practice
+    dimension = Column(String(16), nullable=False)  # self / neighbor / world
+    version = Column(String(16), nullable=False)    # universal / ai / lgn / filmmaker
+    question = Column(Text, nullable=False)
+    # Comma-separated: generic, confusing, insensitive, spoilers, inaccurate.
+    reasons = Column(Text, nullable=True)
+    suggestion = Column(Text, nullable=True)
+    credit_name = Column(Text, nullable=True)
+    # new -> reviewed -> resolved
+    status = Column(String(16), nullable=False, default="new")
+    admin_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class GuideText(Base):
     """The Universal guide and the text every story's Reflect and Practice
     share, edited in the admin's Site pages > Universal guide. One row per key

@@ -64,3 +64,9 @@
   gap: 8px 12px;
   margin-top: 12px;
 }
+
+/* Bot trap: a field off screen that people never fill in. */
+.form-trap {
+  position: absolute;
+  left: -5000px;
+}

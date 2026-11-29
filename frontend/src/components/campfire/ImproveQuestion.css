@@ -1,0 +1,77 @@
+/* "Improve this question." -- small grey text at the right of an open
+   circle, level with its buttons (Figma "PRACTICE"). */
+.improve-question-link {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font: inherit;
+  font-size: var(--text-12);
+  letter-spacing: var(--track);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.improve-question-link:hover {
+  color: var(--primary);
+}
+
+.improve-question-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* The row it shares with the circle's buttons. */
+.question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* Figma popup 8: the reasons as chips, then the better question, a name to
+   credit and "Send feedback". */
+.improve-dialog {
+  width: 520px;
+}
+
+.improve-fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.improve-prompt {
+  display: block;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.improve-better {
+  margin-top: 36px;
+}
+
+.improve-suggestion,
+.improve-credit {
+  width: 100%;
+}
+
+.improve-suggestion {
+  height: auto;
+  min-height: 72px;
+  padding-top: 6px;
+  resize: vertical;
+}
+
+.improve-credit {
+  margin-top: 12px;
+}
+
+.improve-send {
+  margin-top: 36px;
+}
+
+.improve-form .form-error {
+  margin-top: 16px;
+}

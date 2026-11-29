@@ -98,11 +98,6 @@
   margin-top: calc(28 * var(--vdp));
 }
 
-.form-trap {
-  position: absolute;
-  left: -5000px;
-}
-
 @media (max-width: 1024px) {
   .filmmakers {
     grid-template-columns: 1fr;

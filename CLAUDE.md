@@ -109,7 +109,10 @@ licensed font files (see Fonts).
   are never stored or sent (the copy promises "nothing you write is saved"):
   memory only, and "Copy" puts one on the clipboard. Practice has Add to
   Calendar (.ics / Google, nothing sent to LGN); World practice has the
-  Universal guide's link buttons (Idealist, Meetup) instead.
+  Universal guide's link buttons (Idealist, Meetup) instead. Each open
+  question has "Improve this question." (popup: reasons, a better question,
+  a name to credit) -> `question_feedback`, the admin's Site pages >
+  Question feedback; the visitor's own reflection is never sent.
 - **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
@@ -172,8 +175,10 @@ licensed font files (see Fonts).
   (the rest, grey, bulleted). AI-started versions may later be generated
   automatically; for now the admin picks the version by hand.
 - Waiting on `beyond-the-screen` (Cooper): the searched-film popups and entry
-  points (Improve this page / this question / this section, the contribute
-  form, Where to watch, "Not the right film?").
+  points (Improve this page / this section, the contribute form, Where to
+  watch, "Not the right film?"). "Improve this question" is built for LGN
+  stories (`question_feedback`); Cooper's `film_feedback` covers searched
+  films, so the two inboxes may want merging once his branch lands.
 - Privacy, Terms & Accessibility: the full documents (Karson / JoJo) and
   their "Read full ..." buttons are still to come; "[accessibility contact
   email]" is a placeholder in the admin text.

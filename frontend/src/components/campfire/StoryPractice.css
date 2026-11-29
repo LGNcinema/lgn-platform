@@ -35,15 +35,6 @@
 }
 
 /* "Add to Calendar >" under the practice (Figma "PRACTICE"). */
-.practice-calendar {
-  margin-top: 24px;
-}
-
-/* World: "Volunteer near you >" and "Find a local group >" in place of
-   "Add to calendar". */
-.practice-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.practice-actions {
   margin-top: 24px;
 }

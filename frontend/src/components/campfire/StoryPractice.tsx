@@ -7,6 +7,7 @@ import { byDimension, DIMENSIONS, type Dimension } from './campfire';
 import { CalendarDialog } from './StoryDialogs';
 import { guideLinks, universalText, useGuideTexts, useSectionVersion } from './guide';
 import { RichText } from '../RichText';
+import { ImproveQuestion } from './ImproveQuestion';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -74,19 +75,26 @@ export function StoryPractice({ capsule }: Props) {
                   ))}
                 </div>
               )}
-              {dimension === 'world' && worldLinks.length > 0 ? (
-                <div className="practice-links">
-                  {worldLinks.map((link) => (
+              <div className="question-actions practice-actions">
+                {dimension === 'world' && worldLinks.length > 0 ? (
+                  worldLinks.map((link) => (
                     <a key={link.url} className="lgn-btn" href={link.url} target="_blank" rel="noopener noreferrer">
                       {link.label}
                     </a>
-                  ))}
-                </div>
-              ) : (
-                <button type="button" className="lgn-btn practice-calendar" onClick={() => setCalendarFor(dimension)}>
-                  Add to calendar
-                </button>
-              )}
+                  ))
+                ) : (
+                  <button type="button" className="lgn-btn" onClick={() => setCalendarFor(dimension)}>
+                    Add to calendar
+                  </button>
+                )}
+                <ImproveQuestion
+                  capsuleId={capsule.id}
+                  section="practice"
+                  dimension={dimension}
+                  version={version}
+                  question={steps.join('\n')}
+                />
+              </div>
             </>
           ) : (
             <p className="practice-steps-empty">This practice is still being written. Check back soon.</p>

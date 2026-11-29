@@ -17,6 +17,7 @@ import { StoryboardNav } from './StoryboardNav';
 import { SiteNav, type SitePage } from './SiteNav';
 import { AboutPanel } from './panels/AboutPanel';
 import { GuidePanel } from './panels/GuidePanel';
+import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
@@ -121,6 +122,7 @@ export function AdminApp() {
   const [pendingCounts, setPendingCounts] = useState<Record<number, number>>({});
   /** Filmmaker claim requests not yet answered. */
   const [waitingRequests, setWaitingRequests] = useState(0);
+  const [waitingFeedback, setWaitingFeedback] = useState(0);
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stayRef = useRef<HTMLButtonElement | null>(null);
@@ -139,8 +141,9 @@ export function AdminApp() {
   /** A site page (not a story): the About pages or filmmaker requests. */
   const aboutMatch = useMatch('/admin/about');
   const guideMatch = useMatch('/admin/guide');
+  const feedbackMatch = useMatch('/admin/feedback');
   const requestsMatch = useMatch('/admin/requests');
-  const sitePage: SitePage | null = aboutMatch ? 'about' : guideMatch ? 'guide' : requestsMatch ? 'requests' : null;
+  const sitePage: SitePage | null = aboutMatch ? 'about' : guideMatch ? 'guide' : feedbackMatch ? 'feedback' : requestsMatch ? 'requests' : null;
 
   const routeCapsuleId = tabMatch?.params.capsuleId ?? capsuleOnlyMatch?.params.capsuleId;
   const parsedId = routeCapsuleId ? Number(routeCapsuleId) : NaN;
@@ -211,6 +214,8 @@ export function AdminApp() {
       setPendingCounts(Object.fromEntries(Object.entries(counts).map(([id, n]) => [Number(id), n])));
       const requests = await adminFetch<{ waiting: number }>('/api/admin/filmmaker-requests/waiting');
       setWaitingRequests(requests.waiting);
+      const feedback = await adminFetch<{ waiting: number }>('/api/admin/question-feedback/waiting');
+      setWaitingFeedback(feedback.waiting);
     } catch {
       // Badges are a convenience; the Storyboard tab itself still loads.
     }
@@ -558,6 +563,7 @@ export function AdminApp() {
             <SiteNav
               active={sitePage}
               waitingRequests={waitingRequests}
+              waitingFeedback={waitingFeedback}
               onOpen={(page) => {
                 if (sitePage === page) return;
                 runGuarded('Leaving this page will discard them.', () => {
@@ -577,6 +583,10 @@ export function AdminApp() {
             ) : sitePage === 'guide' ? (
               <div className="admin-panel">
                 <GuidePanel />
+              </div>
+            ) : sitePage === 'feedback' ? (
+              <div className="admin-panel">
+                <QuestionFeedbackPanel onReviewed={() => void refreshCounts()} />
               </div>
             ) : sitePage === 'requests' ? (
               <div className="admin-panel">
