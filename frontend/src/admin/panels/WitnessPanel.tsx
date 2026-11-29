@@ -15,11 +15,11 @@ import { SiteTextsForm } from './SiteTextsForm';
 /** The page's eight eras, oldest first (as on the site). */
 const ERAS = [
   'Before The Common Era',
-  '1st-6th Centuries',
+  '1st–6th Centuries',
   'Medieval & Early Renaissance',
-  '17th-18th Centuries (Early Modern)',
+  '17th–18th Centuries',
   '19th Century',
-  'Early-Mid 20th Century',
+  'Early–Mid 20th Century',
   'Late 20th Century',
   '21st Century',
 ];
@@ -32,8 +32,8 @@ const FIELDS: ListFieldSpec<EntryDraft>[] = [
     key: 'recorded',
     label: 'Recorded',
     kind: 'text',
-    placeholder: 'c. 4th c. BCE',
-    help: 'Shown in brackets, e.g. [C. 4th C. BCE]. Leave empty if unknown: it shows as [-].',
+    placeholder: 'c. 4th C. BCE',
+    help: 'Shown as written, in brackets: [c. 4th C. BCE]. Leave empty if unknown: it shows as [-].',
   },
   { key: 'quote', label: 'Witness (the quote)', kind: 'textarea', rows: 3, required: true },
   {

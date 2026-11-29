@@ -585,11 +585,11 @@ class SectionFeedback(BaseModel):
 # "A witness through time" (witness_entries), oldest era first.
 WITNESS_ERAS = (
     "Before The Common Era",
-    "1st-6th Centuries",
+    "1st–6th Centuries",
     "Medieval & Early Renaissance",
-    "17th-18th Centuries (Early Modern)",
+    "17th–18th Centuries",
     "19th Century",
-    "Early-Mid 20th Century",
+    "Early–Mid 20th Century",
     "Late 20th Century",
     "21st Century",
 )
