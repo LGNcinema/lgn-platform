@@ -6,12 +6,23 @@ import { StoryPhoto } from './StoryPhoto';
 import { RichText } from '../RichText';
 import { CastCrewDialog } from './StoryDialogs';
 import { filmFacts, parseCredits } from '../../filmInfo';
+import { guideLinks, useGuideTexts } from './guide';
 
 interface Props {
   capsule: CapsuleDetail;
   /** "< [film]": back to the film's page. */
   onBack: () => void;
+  /** Open on the Cast and crew popup (the admin's preview of it). */
+  castOpenAtStart?: boolean;
 }
+
+/** The written part, in order: the label on the left, the text (and, for
+ *  Intention and Process, the site-wide button) on the right. */
+const SECTIONS = [
+  { field: 'bts_filmmaker', label: 'Filmmaker', button: null },
+  { field: 'bts_intention', label: 'Intention', button: 'bts_intention_button' },
+  { field: 'bts_process', label: 'Process', button: 'bts_process_button' },
+] as const;
 
 
 /** Whether the story has a behind-the-scenes page to offer. */
@@ -22,7 +33,7 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
       capsule.bts_copyright?.trim() ||
       parseCredits(capsule.bts_credits).length ||
       capsule.bts_photos?.length ||
-      capsule.bts_sections?.length,
+      SECTIONS.some((s) => capsule[s.field]?.trim()),
   );
 }
 
@@ -33,19 +44,25 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
  * on the left the title (48 size), the film's year / director / runtime, its
  * description and "+ Cast and Crew" (the credits, in a popup), with the
  * copyright line and logo under them; on the right (the 660 line) "Behind
- * the film" and the written sections as ruled rows, each heading at 660 and
- * its paragraphs at 970. Then a 3-column gallery.
+ * the film" and Filmmaker, Intention and Process as ruled rows, each label at
+ * 660 and its text at 970 -- Intention and Process with a button that's the
+ * same on every film for now. Then the gallery, three to a row.
  *
- * Every part comes from the admin's Behind the Film tab and is left out when
+ * Every part comes from the admin's Behind the film tab and is left out when
  * empty.
  */
-export function StoryBehind({ capsule, onBack }: Props) {
+export function StoryBehind({ capsule, onBack, castOpenAtStart = false }: Props) {
   const photos = capsule.bts_photos ?? [];
-  const sections = capsule.bts_sections ?? [];
+  const texts = useGuideTexts();
+  const sections = SECTIONS.map((s) => ({
+    ...s,
+    text: capsule[s.field]?.trim(),
+    link: s.button ? guideLinks(texts?.[s.button])[0] : undefined,
+  })).filter((s) => s.text);
   const copyright = capsule.bts_copyright?.trim();
   const credits = capsule.bts_credits?.trim();
   const facts = filmFacts(capsule.film);
-  const [castOpen, setCastOpen] = useState(false);
+  const [castOpen, setCastOpen] = useState(castOpenAtStart);
 
   // A section change keeps the scroll position; this page starts at the top.
   useEffect(() => {
@@ -93,9 +110,16 @@ export function StoryBehind({ capsule, onBack }: Props) {
           <div className="story-behind-written">
             <h2 className="story-behind-heading">Behind the film</h2>
             {sections.map((s) => (
-              <section key={s.id} className="story-behind-section">
-                <h3 className="story-behind-section-heading">{s.heading?.trim()}</h3>
-                <RichText text={s.body} className="story-behind-section-body" />
+              <section key={s.field} className="story-behind-section">
+                <h3 className="story-behind-section-heading">{s.label}</h3>
+                <div className="story-behind-section-text">
+                  <RichText text={s.text} className="story-behind-section-body" />
+                  {s.link && (
+                    <a className="lgn-btn story-behind-section-btn" href={s.link.url} target="_blank" rel="noopener noreferrer">
+                      {s.link.label}
+                    </a>
+                  )}
+                </div>
               </section>
             ))}
           </div>

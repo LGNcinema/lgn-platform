@@ -139,6 +139,9 @@ class CapsuleBase(BaseModel):
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None
+    bts_filmmaker: Optional[str] = None
+    bts_intention: Optional[str] = None
+    bts_process: Optional[str] = None
     reflect_tier: GuideTier = "filmmaker"
     practice_tier: GuideTier = "filmmaker"
 
@@ -158,6 +161,9 @@ class CapsuleUpdate(BaseModel):
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None
+    bts_filmmaker: Optional[str] = None
+    bts_intention: Optional[str] = None
+    bts_process: Optional[str] = None
     reflect_tier: Optional[GuideTier] = None
     practice_tier: Optional[GuideTier] = None
 
@@ -197,27 +203,6 @@ class CapsulePhotoCreate(BaseModel):
     kind: PhotoKind = "bts"
 
 
-# A written section of the behind-the-scenes page.
-class BtsSectionBase(BaseModel):
-    heading: Optional[str] = None
-    body: str
-
-class BtsSectionCreate(BtsSectionBase):
-    pass
-
-class BtsSectionUpdate(BaseModel):
-    heading: Optional[str] = None
-    body: Optional[str] = None
-    position: Optional[int] = None
-
-class BtsSection(BtsSectionBase):
-    id: int
-    capsule_id: int
-    position: int = 0
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 class CapsuleDetail(Capsule):
     film: Optional[Film] = None
     reflections: List[Reflection] = []
@@ -226,7 +211,6 @@ class CapsuleDetail(Capsule):
     bts_photos: List[CapsulePhoto] = []
     bts_hero: Optional[CapsulePhoto] = None
     bts_logo: Optional[CapsulePhoto] = None
-    bts_sections: List[BtsSection] = []
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -492,11 +476,13 @@ class AdminAboutContent(AboutContent):
 # Intros: above Self / Neighbor / World on every story, whichever version is
 # shown. reflect_*: one question. practice_*: the instruction, then one example
 # per line. world_links: the buttons in place of "Add to calendar" on every
-# World practice, one "Label | https://..." per line.
+# World practice, one "Label | https://..." per line. bts_*_button: the button
+# under Behind the film's Intention / Process on every film, "Label | URL"
+# (hidden while empty).
 GUIDE_TEXT_KEYS = (
     "reflect_intro", "reflect_self", "reflect_neighbor", "reflect_world",
     "practice_intro", "practice_self", "practice_neighbor", "practice_world",
-    "world_links",
+    "world_links", "bts_intention_button", "bts_process_button",
 )
 
 
@@ -510,6 +496,8 @@ class GuideTexts(BaseModel):
     practice_neighbor: str = Field("", max_length=5000)
     practice_world: str = Field("", max_length=5000)
     world_links: str = Field("", max_length=5000)
+    bts_intention_button: str = Field("", max_length=1000)
+    bts_process_button: str = Field("", max_length=1000)
 
 
 # For Filmmakers: claim a guide, or (cast and crew) share how a film was made.

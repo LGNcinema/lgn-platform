@@ -54,7 +54,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'film', label: 'Watch' },
   { id: 'reflect', label: 'Reflect' },
   { id: 'practice', label: 'Practice' },
-  { id: 'bts', label: 'Behind the Film' },
+  { id: 'bts', label: 'Behind the film' },
   { id: 'details', label: 'Details' },
   { id: 'preview', label: 'Preview' },
   { id: 'storyboard', label: 'Storyboard' },

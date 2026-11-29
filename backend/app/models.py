@@ -44,6 +44,11 @@ class Capsule(Base):
     # are one "Role: Name, Name" per line; a blank line starts a new group.
     bts_copyright = Column(Text, nullable=True)
     bts_credits = Column(Text, nullable=True)
+    # Behind the film's three sections (migrations/20261129120000_bts_film_sections.sql):
+    # the filmmaker, why the film exists, and how it was made.
+    bts_filmmaker = Column(Text, nullable=True)
+    bts_intention = Column(Text, nullable=True)
+    bts_process = Column(Text, nullable=True)
     # Which version the story's own Reflect and Practice are (ai / lgn /
     # filmmaker; migrations/20261128130000_guide_versions.sql). Universal, the
     # site-wide version in guide_texts, is always offered beside them.
@@ -80,7 +85,6 @@ class Capsule(Base):
         "CapsulePhoto", back_populates="capsule", cascade="all, delete-orphan",
         order_by="(CapsulePhoto.position, CapsulePhoto.id)",
     )
-    bts_sections = relationship("BtsSection", back_populates="capsule", cascade="all, delete-orphan", order_by="(BtsSection.position, BtsSection.id)")
 
     def _photo_refs(self, kind):
         return [
@@ -206,22 +210,6 @@ class StoryboardSubmission(Base):
         if self.is_approved:
             return "approved"
         return "pending" if self.reviewed_at is None else "declined"
-
-
-
-class BtsSection(Base):
-    """A written section of the behind-the-scenes page: an optional heading
-    and its paragraphs."""
-    __tablename__ = "bts_sections"
-
-    id = Column(Integer, primary_key=True, index=True)
-    capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="CASCADE"), nullable=False)
-    heading = Column(Text, nullable=True)
-    body = Column(Text, nullable=False)
-    position = Column(Integer, nullable=False, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    capsule = relationship("Capsule", back_populates="bts_sections")
 
 
 class CapsulePhoto(Base):

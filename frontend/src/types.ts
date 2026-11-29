@@ -18,6 +18,10 @@ export interface GuideTexts {
   practice_neighbor: string;
   practice_world: string;
   world_links: string;
+  /** The button under Behind the film's Intention / Process on every film,
+   *  "Label | URL" (hidden while empty). */
+  bts_intention_button: string;
+  bts_process_button: string;
 }
 
 export type VideoProvider = 'vimeo' | 'mux' | 'youtube' | 'file';
@@ -66,14 +70,6 @@ export interface CapsulePhoto {
   position: number;
 }
 
-/** A written section of the behind-the-scenes page. */
-export interface BtsSection {
-  id: number;
-  capsule_id: number;
-  heading?: string | null;
-  body: string;
-}
-
 export interface Practice {
   id: number;
   capsule_id: number;
@@ -108,7 +104,10 @@ export interface CapsuleDetail {
   bts_copyright?: string | null;
   /** One "Role: Name, Name" per line; a blank line starts a new group. */
   bts_credits?: string | null;
-  bts_sections?: BtsSection[];
+  /** Behind the film's three sections. */
+  bts_filmmaker?: string | null;
+  bts_intention?: string | null;
+  bts_process?: string | null;
   /** The version of the story's own Reflect and Practice. */
   reflect_tier?: StoryGuideTier;
   practice_tier?: StoryGuideTier;

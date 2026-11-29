@@ -186,7 +186,7 @@ export function StoryShell({
 interface StoryFootProps {
   capsule: CapsuleDetail;
   section: StorySection;
-  /** "Behind the film >": the story's Behind the Film page. Omit to hide. */
+  /** "Behind the film >": the story's Behind the film page. Omit to hide. */
   onOpenMaking?: () => void;
   onAddToStoryboard: () => void;
 }

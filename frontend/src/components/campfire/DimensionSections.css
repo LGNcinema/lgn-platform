@@ -23,8 +23,8 @@
 }
 
 /* The versions on offer, dots then name, most specific first: the one
-   shown black with its name underlined, the other grey (black and underlined
-   on hover). */
+   shown black and underlined (dots and name), the other grey (black and
+   underlined on hover). */
 .dim-version {
   display: flex;
   flex-wrap: wrap;
@@ -33,6 +33,7 @@
 }
 
 .dim-version-option {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 12px;
@@ -55,11 +56,16 @@ button.dim-version-option:hover {
   color: var(--primary);
 }
 
-.dim-version-option.is-current .dim-version-name,
-button.dim-version-option:hover .dim-version-name {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+/* One line under the dots and the name together. */
+.dim-version-option.is-current::after,
+button.dim-version-option:hover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
 }
 
 button.dim-version-option:focus-visible {

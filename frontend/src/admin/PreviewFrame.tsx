@@ -50,11 +50,13 @@ async function loadAdminPhoto(photo: CapsulePhoto): Promise<Blob | null> {
 
 export function PreviewFrame() {
   const [data, setData] = useState<PreviewMessage | null>(null);
-  // The Preview tab's second window opens on Behind the Film (?section=making).
+  // The Preview tab's other windows open on Behind the film (?section=making),
+  // one of them with its Cast and crew popup open (&popup=credits).
   const [section, setSection] = useState<StorySection>(() =>
     new URLSearchParams(window.location.search).get('section') === 'making' ? 'making' : 'watch',
   );
   const [watching, setWatching] = useState(false);
+  const castOpenAtStart = new URLSearchParams(window.location.search).get('popup') === 'credits';
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -80,7 +82,7 @@ export function PreviewFrame() {
 
   const page =
     section === 'making' ? (
-      <StoryBehind capsule={capsule} onBack={() => setSection('watch')} />
+      <StoryBehind capsule={capsule} onBack={() => setSection('watch')} castOpenAtStart={castOpenAtStart} />
     ) : (
       <StoryShell
         capsule={capsule}

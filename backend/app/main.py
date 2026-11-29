@@ -205,12 +205,6 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
     except Exception as e:
         print(f"Error fetching photos relation: {e}")
 
-    bts_sections = []
-    try:
-        bts_sections = capsule.bts_sections or []
-    except Exception as e:
-        print(f"Error fetching bts_sections relation: {e}")
-
     return schemas.CapsuleDetail(
         id=capsule.id,
         month=capsule.month,
@@ -224,6 +218,11 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         spark_url=capsule.spark_url,
         bts_copyright=capsule.bts_copyright,
         bts_credits=capsule.bts_credits,
+        bts_filmmaker=capsule.bts_filmmaker,
+        bts_intention=capsule.bts_intention,
+        bts_process=capsule.bts_process,
+        reflect_tier=capsule.reflect_tier,
+        practice_tier=capsule.practice_tier,
         created_at=capsule.created_at,
         film=film,
         reflections=reflections,
@@ -231,7 +230,6 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         bts_photos=bts_photos,
         bts_hero=bts_hero,
         bts_logo=bts_logo,
-        bts_sections=bts_sections,
     )
 
 
@@ -944,54 +942,6 @@ def admin_update_capsule_photo(
 @app.delete("/api/admin/capsule-photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_capsule_photo(photo_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
     db.delete(_get_or_404(db, models.CapsulePhoto, photo_id, "Photo"))
-    db.commit()
-    return None
-
-
-# --- Behind-the-scenes sections -------------------------------------------
-
-@app.post(
-    "/api/admin/capsules/{capsule_id}/bts_sections",
-    response_model=schemas.BtsSection,
-    status_code=status.HTTP_201_CREATED,
-)
-def admin_create_bts_section(
-    capsule_id: int,
-    section: schemas.BtsSectionCreate,
-    db: Session = Depends(get_db),
-    _: bool = Depends(require_admin),
-):
-    _get_or_404(db, models.Capsule, capsule_id, "Capsule")
-    last = db.query(func.max(models.BtsSection.position)).filter(models.BtsSection.capsule_id == capsule_id).scalar()
-    item = models.BtsSection(**section.model_dump(), capsule_id=capsule_id, position=(last or 0) + 1)
-    db.add(item)
-    db.commit()
-    db.refresh(item)
-    return item
-
-
-@app.patch("/api/admin/bts_sections/{item_id}", response_model=schemas.BtsSection)
-def admin_update_bts_section(
-    item_id: int,
-    updates: schemas.BtsSectionUpdate,
-    db: Session = Depends(get_db),
-    _: bool = Depends(require_admin),
-):
-    item = _get_or_404(db, models.BtsSection, item_id, "Section")
-    for field, value in updates.model_dump(exclude_unset=True).items():
-        setattr(item, field, value)
-    db.commit()
-    db.refresh(item)
-    return item
-
-
-@app.delete("/api/admin/bts_sections/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete_bts_section(
-    item_id: int,
-    db: Session = Depends(get_db),
-    _: bool = Depends(require_admin),
-):
-    db.delete(_get_or_404(db, models.BtsSection, item_id, "Section"))
     db.commit()
     return None
 

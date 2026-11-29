@@ -90,7 +90,7 @@ licensed font files (see Fonts).
 - Publishing: `capsules.is_active` means published (not exclusive); scheduling
   is derived at read time from `publish_at` (naive UTC). Use the server's
   `is_published`; public GETs serve published stories only.
-- Photos (story Behind the Film photos, storyboard photos) are stored as bytea,
+- Photos (story Behind the film photos, storyboard photos) are stored as bytea,
   shrunk in the browser before upload, and served with CDN caching (`s-maxage`)
   so views don't draw on Neon's 5 GB/month transfer.
 
@@ -126,15 +126,19 @@ licensed font files (see Fonts).
   in `index.html`; edited in Givebutter, not here) under the title.
 - **For Filmmakers:** claim-a-guide requests (`filmmaker_requests`), reviewed
   in the admin's Site pages > Filmmaker requests.
-- **Behind the Film** ("How this film was made", `?section=making`): large
-  picture, credits ("Role: Name, Name" lines), a 3x3 gallery and reorderable
-  written sections; edited on the admin's Behind the Film tab.
+- **Behind the film** (`?section=making`): large picture; the title, facts
+  and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
+  lines, a blank line starts a new ruled group) on the left; Filmmaker,
+  Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)
+  on the right, with a site-wide button under Intention and Process
+  (`guide_texts` `bts_*_button`); the gallery in rows of three. Edited on
+  the admin's Behind the film tab; the Preview tab shows the page and popup.
 - **Storyboard:** open to read; submissions need admin approval; the admin has
   a Storyboard page (sidebar) for every story, with rule-based spam hints.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
-  tabs Watch, Reflect, Practice, Behind the Film, Details, Preview, Storyboard.
+  tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
   Preview renders the real page in a 1920x1080 iframe.
 
 ## Open items
@@ -155,6 +159,13 @@ licensed font files (see Fonts).
   ```
   (Submit a film and Contact are retired -- For Filmmakers replaces them;
   `user_reflections` was never called and contradicts "nothing is saved".)
+- Held migration -- once the three-section Behind the film page is live in
+  production, save anything worth keeping from `bts_sections` (Lightpoles'
+  "Behind the Scenes" text wasn't copied: only sections headed Filmmaker /
+  Intention / Process were), then add:
+  ```sql
+  DROP TABLE IF EXISTS bts_sections;
+  ```
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options
