@@ -7,27 +7,17 @@ import { useGuideTexts } from '../campfire/guide';
 /** The page's eight eras, oldest first (the admin files each quote under one). */
 const ERAS = [
   'Before The Common Era',
-  '1st-6th Centuries',
+  '1st–6th Centuries',
   'Medieval & Early Renaissance',
-  '17th-18th Centuries (Early Modern)',
+  '17th–18th Centuries',
   '19th Century',
-  'Early-Mid 20th Century',
+  'Early–Mid 20th Century',
   'Late 20th Century',
   '21st Century',
 ];
 
-/** "c. 6th–3rd c. BCE" -> "[C. 6th-3rd C. BCE]"; nothing recorded -> "[-]". */
-const formatRecorded = (recorded?: string | null) => {
-  const period = recorded?.trim();
-  if (!period || period === '—') return '[-]';
-  const formatted = period
-    .replace(/c\./gi, 'C.')
-    .replace(/\bc\b/gi, 'C')
-    .replace(/–/g, '-')
-    .replace(/bce/gi, 'BCE')
-    .replace(/ce/gi, 'CE');
-  return `[${formatted}]`;
-};
+/** The date as written, in brackets ("[c. 4th C. BCE]"); nothing recorded -> "[-]". */
+const formatRecorded = (recorded?: string | null) => `[${recorded?.trim() || '-'}]`;
 
 /** "Life > money" -> "Life > Money". */
 const formatTag = (tag: string) => tag.replace(/>\s*([a-z])([a-zA-Z]*)/g, (_, p1, p2) => `> ${p1.toUpperCase()}${p2}`);
