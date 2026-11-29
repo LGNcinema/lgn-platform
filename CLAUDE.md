@@ -158,12 +158,6 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- `20261129140000_drop_retired.sql` drops what the 2026-11 release retired
-  (capsules.reflect_intro / practice_title, reflections.introduction,
-  contact_submissions, film_submissions, user_reflections, bts_sections).
-  Applied on preview/ui-v3 and dev-local; production (snapshotted first to
-  the Neon branch `backup/pre-drops-2026-11-29`) waits for Justin to run
-  `migrate.py up --neon main`, which also applies the section_feedback one.
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options
