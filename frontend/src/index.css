@@ -672,11 +672,13 @@ textarea.lgn-field {
   text-underline-offset: 3px;
 }
 
-.timeline-spacer-row td {
-  padding: 0 0 calc(60 * var(--vdp));
+.era-nav-row td {
+  padding-bottom: calc(76 * var(--vdp));
 }
 
-.era-nav-row td {
+/* The open era's last quote is as far from the next era as the era names are
+   from each other (Figma: no extra gap around the open era). */
+.timeline-table .quote-row:has(+ .era-nav-row) td {
   padding-bottom: calc(76 * var(--vdp));
 }
 

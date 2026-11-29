@@ -77,12 +77,6 @@ export function WitnessPage() {
               </tr>
             ))}
 
-            {erasBefore.length > 0 && (
-              <tr className="timeline-spacer-row">
-                <td colSpan={5}></td>
-              </tr>
-            )}
-
             {activeQuotes.length > 0 ? (
               activeQuotes.map((q, idx) => (
                 <tr key={q.id} className="quote-row">
@@ -107,12 +101,6 @@ export function WitnessPage() {
                 <td colSpan={4} className="col-empty-message">
                   No quotes recorded for this era yet.
                 </td>
-              </tr>
-            )}
-
-            {erasAfter.length > 0 && (
-              <tr className="timeline-spacer-row">
-                <td colSpan={5}></td>
               </tr>
             )}
 
