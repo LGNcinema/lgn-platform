@@ -18,7 +18,7 @@
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 .filmmakers-side-text {
@@ -42,13 +42,22 @@
   min-width: 0;
 }
 
+/* Its first line level with "For" beside it (capital tops aligned), and
+   more room before the first section (UX). */
 .filmmakers-intro {
   max-width: calc(1010 * var(--dp));
+  margin-top: 6px;
 }
 
+.filmmakers-intro + form > .filmmakers-section:first-child,
+.filmmakers-intro + .filmmakers-section {
+  margin-top: calc(48 * var(--vdp));
+}
+
+/* Rule to the heading's capitals: --rule-gap. */
 .filmmakers-section {
   margin-top: 14px;
-  padding-top: 8px;
+  padding-top: calc(var(--rule-gap) - 0.28 * var(--text-48));
   border-top: 1px solid var(--rule);
 }
 
@@ -87,12 +96,6 @@
 
 .filmmakers-send {
   margin-top: calc(28 * var(--vdp));
-  min-width: 120px;
-}
-
-.form-trap {
-  position: absolute;
-  left: -5000px;
 }
 
 @media (max-width: 1024px) {

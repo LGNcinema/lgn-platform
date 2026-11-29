@@ -164,7 +164,7 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; storie
  *
  * Everyone's approved stories, from every film, newest month first, a row
  * of three per month. Filters: a film search, Self / Neighbor / World, and
- * the sort. A card opens the story in a side panel; "Add to the Storyboard"
+ * the sort. A card opens the story in a side panel; "Add to the storyboard"
  * opens the form. Every story waits for the LGN team's approval before it
  * appears; the visitor's own show in the meantime, marked with where they
  * stand.
@@ -333,7 +333,7 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
           onChange={(e) => setQuery(e.target.value)}
         />
         <button type="button" className="lgn-btn storyboard-add" onClick={() => openForm(capsule.id)}>
-          Add to the Storyboard
+          Add to the storyboard
         </button>
 
         <div className="storyboard-filters" role="group" aria-label="Show">
@@ -601,7 +601,7 @@ interface AddProps {
 }
 
 /**
- * "Add to the Storyboard". Figma "STORYBOARD—ADD": a drawer on the right,
+ * "Add to the storyboard". Figma "STORYBOARD—ADD": a drawer on the right,
  * in sections -- the film tag (the story's LGN film, plus any others), the
  * optional engagement and focus tags, the entry itself, and the author's info.
  */
@@ -729,7 +729,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
         open={open}
         onClose={onClose}
         className="storyboard-form-dialog lgn-dialog--drawer"
-        label={<span className="storyboard-form-title">Add to the Storyboard</span>}
+        label={<span className="storyboard-form-title">Add to the storyboard</span>}
       >
         <form
           className="storyboard-form"

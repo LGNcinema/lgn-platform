@@ -23,10 +23,6 @@
   margin-top: 24px;
 }
 
-.story-dialog-buttons .lgn-btn {
-  min-width: 0;
-}
-
 .story-dialog-buttons .is-disabled {
   opacity: 0.5;
   pointer-events: none;
@@ -54,13 +50,16 @@
   overflow-y: auto;
 }
 
-.credits-group + .credits-group {
-  margin-top: 1.1em;
+/* Figma popup 11: a rule over each group (a blank line in the credits
+   starts one), the roles on the left and the names from ~57% across. */
+.credits-group {
+  padding: calc(var(--rule-gap) - 0.316em) 0 14px;
+  border-top: 1px solid var(--rule);
 }
 
 .credits-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
   column-gap: 24px;
 }
 

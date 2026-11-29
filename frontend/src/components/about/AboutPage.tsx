@@ -18,7 +18,7 @@ const MENU: { key: AboutSubView; label: string }[] = [
   { key: 'life-numbers', label: 'Life > Numbers' },
   { key: 'lgn-cinema', label: 'LGN Cinema' },
   { key: 'people', label: 'People' },
-  { key: 'faqs', label: 'FAQs + Credits' },
+  { key: 'faqs', label: 'FAQs' },
 ];
 
 const PEOPLE_GROUPS: { key: PersonCategory; label: string }[] = [
@@ -31,9 +31,13 @@ type Load = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; conte
 
 /**
  * The About pages. Figma "ABOUT—LIFE > NUMBERS", "—LGN CINEMA", "—PEOPLE"
- * and "—FAQ's + Credits": the menu on the left (the current page marked
+ * and "—FAQ's": the menu on the left (the current page marked
  * "> " and in black, the others grey), the text from the 660 line, and a
  * fixed photo -- on the right, or under the menu on People.
+ *
+ * Privacy, Terms & Accessibility (reached from the footer) has its own
+ * layout: the title, contact and small print on the left with a photo, the
+ * intro and the three sections as dropdowns from the 660 line.
  *
  * The text is edited in the admin's About pages (sections and people), so
  * it is fetched; the layout, menu and photos are fixed.
@@ -64,6 +68,38 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
   const sections = (page: AboutPageKey): AboutSection[] =>
     load.state === 'ready' ? load.content.sections.filter((s) => s.page === page) : [];
   const people = load.state === 'ready' ? load.content.people : [];
+
+  if (sub === 'legal') {
+    const legal = sections('legal');
+    const updated = load.state === 'ready' ? load.content.legal_updated_at : null;
+    return (
+      <div className="about about--legal">
+        <aside className="about-legal-side">
+          <h1 className="about-legal-title">
+            Privacy, Terms
+            <br />& Accessibility
+          </h1>
+          {sections('legal-contact').map((s) => (
+            <RichText key={s.id} text={s.body} className="about-body about-legal-contact" />
+          ))}
+          {sections('legal-note').map((s) => (
+            <RichText key={s.id} text={s.body} className="about-body about-legal-note" />
+          ))}
+          {updated && <p className="about-legal-note">Last updated {formatUpdated(updated)}.</p>}
+          <img className="about-photo about-photo--legal" src="/images/legal.jpg" alt="" />
+        </aside>
+        <div className="about-main">
+          {load.state === 'failed' && <p className="about-note">This page couldn’t load. Please try again in a moment.</p>}
+          {legal
+            .filter((s) => !s.heading?.trim())
+            .map((s) => (
+              <RichText key={s.id} text={s.body} className="about-body about-legal-intro" />
+            ))}
+          <Faqs items={legal.filter((s) => s.heading?.trim())} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`about about--${sub}`}>
@@ -128,7 +164,7 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
 
         {sub === 'faqs' && (
           <>
-            <h1 className="visually-hidden">FAQs and Credits</h1>
+            <h1 className="visually-hidden">FAQs</h1>
             <Faqs items={sections('faqs')} />
             {sections('credits').map((s) => (
               <section key={s.id} className="about-credits">
@@ -144,6 +180,12 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
       {sub === 'lgn-cinema' && <img className="about-photo about-photo--wide" src="/images/about-lgn-cinema.jpg" alt="" />}
     </div>
   );
+}
+
+/** "November 28, 2026" from a naive-UTC timestamp. */
+function formatUpdated(value: string): string {
+  const date = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
 function Sections({ items }: { items: AboutSection[] }) {

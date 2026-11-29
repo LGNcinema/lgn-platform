@@ -5,10 +5,14 @@ export type SiteView =
   | 'campfire' | 'capsule' | 'watch' | 'storyboard'
   | 'timeline' | 'about' | 'invest' | 'for-filmmakers';
 
-export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs';
+/** The About menu's four pages, and Privacy, Terms & Accessibility (from the
+ *  footer; not in the menu). */
+export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs' | 'legal';
 
 interface Props {
-  currentView: SiteView;
+  /** The page whose link is underlined; null for none (Privacy, Terms &
+   *  Accessibility lives under About in the URL but isn't an About page). */
+  currentView: SiteView | null;
   theme: 'light' | 'dark';
   onNavigate: (view: SiteView) => void;
 }

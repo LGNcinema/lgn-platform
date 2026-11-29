@@ -138,7 +138,7 @@ const GridOverlay = ({ cols, rows }: { cols: number; rows: number }) => (
 // `capsule` is a single story's page; `campfire` is the hub listing them. The
 // backend still calls stories capsules, and so does this view name.
 const VALID_VIEWS = ['campfire', 'capsule', 'watch', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers'] as const;
-const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs'] as const;
+const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs', 'legal'] as const;
 
 /**
  * Views that open in a theme other than light. Everything absent from this map
@@ -418,7 +418,7 @@ function App() {
           <h2 className="error-title">Unable to load LGN Platform</h2>
           <p className="error-msg">{error || 'No active capsule was found in the database.'}</p>
           <button className="lgn-btn" onClick={() => fetchData()}>
-            Try Again
+            Try again
           </button>
         </div>
       );
@@ -607,7 +607,7 @@ function App() {
       {/* Watch is immersive: no site chrome at all. */}
       {currentView !== 'watch' && (
         <SiteHeader
-          currentView={currentView}
+          currentView={currentView === 'about' && aboutSubView === 'legal' ? null : currentView}
           theme={theme}
           onNavigate={setCurrentView}
         />

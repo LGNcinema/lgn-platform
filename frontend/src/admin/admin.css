@@ -448,6 +448,12 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  /* One scrolling column for Stories, Storyboard and Site pages together, so
+     every card is reachable without first scrolling to the end of the open
+     Stories list. */
+  max-height: calc(100vh - 96px - var(--admin-gap));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .admin-portal .admin-main {
@@ -467,15 +473,8 @@
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--admin-radius);
-  /* Leaves room under it for the Storyboard card. */
-  max-height: calc(100vh - 260px);
-  overflow: auto;
-}
-
-/* The Storyboard card under Stories: one row, sized to its content. */
-.admin-portal .admin-sb-nav {
-  max-height: none;
-  overflow: visible;
+  /* Its own height: the sidebar around it scrolls. */
+  flex-shrink: 0;
 }
 
 .admin-portal .admin-sb-nav-title {
@@ -781,10 +780,8 @@
 
   .admin-portal .admin-sidebar {
     position: static;
-  }
-
-  .admin-portal .admin-picker {
     max-height: none;
+    overflow: visible;
   }
 }
 

@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Film schemas
 class FilmBase(BaseModel):
@@ -120,6 +120,11 @@ class Practice(PracticeBase):
 #                     draft     -> is_published false, publish_at null
 #                     scheduled -> is_published false, publish_at in the future
 #                     published -> is_published true
+# The version of a story's own Reflect or Practice. "universal" (the
+# site-wide version) is never stored on a story: it is always offered.
+GuideTier = Literal["ai", "lgn", "filmmaker"]
+
+
 class CapsuleBase(BaseModel):
     month: str
     title: str
@@ -134,6 +139,11 @@ class CapsuleBase(BaseModel):
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None
+    bts_filmmaker: Optional[str] = None
+    bts_intention: Optional[str] = None
+    bts_process: Optional[str] = None
+    reflect_tier: GuideTier = "filmmaker"
+    practice_tier: GuideTier = "filmmaker"
 
 class CapsuleCreate(CapsuleBase):
     pass
@@ -151,6 +161,11 @@ class CapsuleUpdate(BaseModel):
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None
+    bts_filmmaker: Optional[str] = None
+    bts_intention: Optional[str] = None
+    bts_process: Optional[str] = None
+    reflect_tier: Optional[GuideTier] = None
+    practice_tier: Optional[GuideTier] = None
 
 class Capsule(CapsuleBase):
     id: int
@@ -188,27 +203,6 @@ class CapsulePhotoCreate(BaseModel):
     kind: PhotoKind = "bts"
 
 
-# A written section of the behind-the-scenes page.
-class BtsSectionBase(BaseModel):
-    heading: Optional[str] = None
-    body: str
-
-class BtsSectionCreate(BtsSectionBase):
-    pass
-
-class BtsSectionUpdate(BaseModel):
-    heading: Optional[str] = None
-    body: Optional[str] = None
-    position: Optional[int] = None
-
-class BtsSection(BtsSectionBase):
-    id: int
-    capsule_id: int
-    position: int = 0
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 class CapsuleDetail(Capsule):
     film: Optional[Film] = None
     reflections: List[Reflection] = []
@@ -217,7 +211,6 @@ class CapsuleDetail(Capsule):
     bts_photos: List[CapsulePhoto] = []
     bts_hero: Optional[CapsulePhoto] = None
     bts_logo: Optional[CapsulePhoto] = None
-    bts_sections: List[BtsSection] = []
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -406,8 +399,12 @@ class AdminSessionResponse(BaseModel):
 
 
 # About pages (admin-editable). The four pages of the About menu; FAQs holds
-# question/answer sections and "credits" the small print under them.
-AboutPage = Literal["life-numbers", "lgn-cinema", "faqs", "credits"]
+# question/answer sections and "credits" the small print under them. The
+# Privacy, Terms & Accessibility page: "legal" (a section without a heading is
+# the intro; each headed one a dropdown), "legal-contact" (the left column)
+# and "legal-note" (the grey small print under it).
+AboutPage = Literal["life-numbers", "lgn-cinema", "faqs", "credits", "legal", "legal-contact", "legal-note"]
+LEGAL_PAGES = ("legal", "legal-contact", "legal-note")
 PersonCategory = Literal["team", "board", "advisory"]
 
 
@@ -462,6 +459,9 @@ class Person(PersonBase):
 class AboutContent(BaseModel):
     sections: List[AboutSection] = []
     people: List[Person] = []
+    # The legal page's "Last updated": when a publish last changed its text
+    # (naive UTC). Null until it is first published.
+    legal_updated_at: Optional[datetime] = None
 
 
 class AdminAboutContent(AboutContent):
@@ -470,6 +470,83 @@ class AdminAboutContent(AboutContent):
     published_at: Optional[datetime] = None
     # The working copy differs from the published snapshot.
     has_unpublished_changes: bool = False
+
+
+# The Universal guide and the shared Reflect / Practice text (guide_texts).
+# Intros: above Self / Neighbor / World on every story, whichever version is
+# shown. reflect_*: one question. practice_*: the instruction, then one example
+# per line. world_links: the buttons in place of "Add to calendar" on every
+# World practice, one "Label | https://..." per line. bts_*_button: the button
+# under Behind the film's Intention / Process on every film, "Label | URL"
+# (hidden while empty).
+GUIDE_TEXT_KEYS = (
+    "reflect_intro", "reflect_self", "reflect_neighbor", "reflect_world",
+    "practice_intro", "practice_self", "practice_neighbor", "practice_world",
+    "world_links", "bts_intention_button", "bts_process_button",
+)
+
+
+class GuideTexts(BaseModel):
+    reflect_intro: str = Field("", max_length=5000)
+    reflect_self: str = Field("", max_length=5000)
+    reflect_neighbor: str = Field("", max_length=5000)
+    reflect_world: str = Field("", max_length=5000)
+    practice_intro: str = Field("", max_length=5000)
+    practice_self: str = Field("", max_length=5000)
+    practice_neighbor: str = Field("", max_length=5000)
+    practice_world: str = Field("", max_length=5000)
+    world_links: str = Field("", max_length=5000)
+    bts_intention_button: str = Field("", max_length=1000)
+    bts_process_button: str = Field("", max_length=1000)
+
+
+# "Improve this question" (question_feedback).
+QuestionFeedbackReason = Literal["generic", "confusing", "insensitive", "spoilers", "inaccurate"]
+QuestionFeedbackStatus = Literal["new", "reviewed", "resolved"]
+GuideVersion = Literal["universal", "ai", "lgn", "filmmaker"]
+
+
+class QuestionFeedbackCreate(BaseModel):
+    capsule_id: int
+    section: Literal["reflect", "practice"]
+    dimension: Dimension
+    version: GuideVersion
+    question: str = Field(min_length=1, max_length=5000)
+    reasons: List[QuestionFeedbackReason] = Field(default_factory=list, max_length=5)
+    suggestion: Optional[str] = Field(None, max_length=2000)
+    credit_name: Optional[str] = Field(None, max_length=200)
+    # Bot trap: a hidden field people never fill in.
+    website: Optional[str] = None
+
+
+class QuestionFeedbackUpdate(BaseModel):
+    status: Optional[QuestionFeedbackStatus] = None
+    admin_note: Optional[str] = Field(None, max_length=5000)
+
+
+class QuestionFeedback(BaseModel):
+    id: int
+    capsule_id: Optional[int] = None
+    film_title: Optional[str] = None
+    section: str
+    dimension: str
+    version: str
+    question: str
+    reasons: List[str] = []
+    suggestion: Optional[str] = None
+    credit_name: Optional[str] = None
+    status: QuestionFeedbackStatus = "new"
+    admin_note: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("reasons", mode="before")
+    @classmethod
+    def _split_reasons(cls, value):
+        if isinstance(value, str):
+            return [r for r in value.split(",") if r]
+        return value or []
 
 
 # For Filmmakers: claim a guide, or (cast and crew) share how a film was made.

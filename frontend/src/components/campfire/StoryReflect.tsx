@@ -4,6 +4,10 @@ import type { CapsuleDetail } from '../../types';
 import { DimensionSections } from './DimensionSections';
 import { copyToClipboard } from './clipboard';
 import { byDimension, DIMENSIONS, formatStoryMonth, type Dimension } from './campfire';
+import { universalText, useGuideTexts, useSectionVersion } from './guide';
+import { RichText } from '../RichText';
+import { ImproveQuestion } from './ImproveQuestion';
+import type { GuideVersion } from '../../types';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -61,11 +65,21 @@ export function StoryReflect({ capsule }: Props) {
   const groups = useMemo(() => byDimension(capsule.reflections ?? []), [capsule.reflections]);
   const [answers, setAnswers] = useState<Partial<Record<Dimension, string>>>({});
   useEffect(() => setAnswers({}), [capsule.id]);
+  const texts = useGuideTexts();
+  const { versions, version, setVersion } = useSectionVersion(capsule, 'reflect');
+  const questionsFor = (dimension: Dimension) =>
+    version === 'universal'
+      ? [universalText(texts, 'reflect', dimension).trim()].filter(Boolean)
+      : groups[dimension].map(questionOf).filter(Boolean);
 
   return (
     <DimensionSections
       variant="reflect"
       resetKey={capsule.id}
+      intro={<RichText text={texts?.reflect_intro} />}
+      versions={versions}
+      version={version}
+      onVersion={setVersion}
       renderBody={(dimension) => (
         <ReflectAnswer
           key={`${capsule.id}-${dimension}`}
@@ -74,7 +88,9 @@ export function StoryReflect({ capsule }: Props) {
           title={capsule.title}
           month={capsule.month}
           dimension={dimension}
-          questions={groups[dimension].map(questionOf).filter(Boolean)}
+          questions={questionsFor(dimension)}
+          capsuleId={capsule.id}
+          version={version}
         />
       )}
     />
@@ -88,11 +104,13 @@ interface AnswerProps {
   month: string;
   dimension: Dimension;
   questions: string[];
+  capsuleId: number;
+  version: GuideVersion;
 }
 
 /** One circle's question, the visitor's box, and "Copy" -- which turns into
  *  "Copied! Paste it somewhere safe—" until they type again (Figma popup 9). */
-function ReflectAnswer({ text, onChange, title, month, dimension, questions }: AnswerProps) {
+function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version }: AnswerProps) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const fieldId = useId();
 
@@ -144,6 +162,15 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions }: A
           <span className="reflect-status" role="status">
             It couldn’t be copied automatically. Select your text to copy it.
           </span>
+        )}
+        {questions.length > 0 && (
+          <ImproveQuestion
+            capsuleId={capsuleId}
+            section="reflect"
+            dimension={dimension}
+            version={version}
+            question={questions.join('\n')}
+          />
         )}
       </div>
     </div>

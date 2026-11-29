@@ -2,7 +2,7 @@
  * StoryFieldsForm -- a small editor for a few story-level (capsule) fields,
  * saved on their own. Used where a tab needs one or two of the story's own
  * fields next to its other content: "Before the film" on Watch, the copyright
- * and credits on Behind the Film.
+ * cast and crew and the three sections on Behind the film.
  *
  * It PATCHes only its own keys, so it never overwrites a field another panel
  * owns.
@@ -18,7 +18,10 @@ export type StoryTextKey =
   | 'pre_watch_prompt'
   | 'pre_watch_supporting_text'
   | 'bts_copyright'
-  | 'bts_credits';
+  | 'bts_credits'
+  | 'bts_filmmaker'
+  | 'bts_intention'
+  | 'bts_process';
 
 export interface StoryFieldSpec {
   key: StoryTextKey;

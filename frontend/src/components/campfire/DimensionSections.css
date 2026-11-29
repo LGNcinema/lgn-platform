@@ -1,6 +1,7 @@
 /* Self / Neighbor / World. Figma v3 "Campfire—reflect" / "—practice", at
    1920 (the right column starts at x=660, y=377):
-   - the first rule at the column's top (UX removed the intro copy), x 660..1837;
+   - the intro and the version shown (with its dropdown) above the first rule,
+     the intro's top level with the film title's; rules x 660..1837;
    - each name 48px, its line 2.65px under its rule; a closed row is 115px
      rule to rule;
    - the chevron, 14px like every ">" (UX), at the row's top right;
@@ -11,6 +12,76 @@
   padding-right: 3px;
 }
 
+.dim-intro {
+  /* Wraps where the frame does, after "They're". */
+  max-width: 560px;
+  padding-top: 6px;
+}
+
+.dim-intro p + p {
+  margin-top: 1em;
+}
+
+/* The versions on offer, dots then name, most specific first: the one
+   shown black and underlined (dots and name), the other grey (black and
+   underlined on hover). */
+.dim-version {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+  margin-top: 28px;
+}
+
+.dim-version-option {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  transition: color 0.15s;
+}
+
+button.dim-version-option {
+  cursor: pointer;
+}
+
+.dim-version-option.is-current,
+button.dim-version-option:hover {
+  color: var(--primary);
+}
+
+/* One line under the dots and the name together. */
+.dim-version-option.is-current::after,
+button.dim-version-option:hover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+}
+
+button.dim-version-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.dim-version-dots {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.dim-list {
+  margin-top: calc(40 * var(--vdp));
+}
+
 .dim-row {
   border-top: 1px solid var(--rule);
 }
@@ -19,7 +90,7 @@
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 .dim-toggle {
@@ -27,7 +98,8 @@
   justify-content: space-between;
   align-items: flex-start;
   width: 100%;
-  padding: 2.65px 0 calc(59.55 * var(--vdp));
+  /* Rule to capitals: --rule-gap, as every rule. */
+  padding: calc(var(--rule-gap) - 0.28em) 0 calc(59.55 * var(--vdp));
   border: none;
   background: none;
   color: var(--primary);

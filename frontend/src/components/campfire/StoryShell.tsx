@@ -5,6 +5,7 @@ import type { CapsuleDetail, GemeTuning } from '../../types';
 import { filmFacts } from '../../filmInfo';
 import { GemeChat } from '../GemeChat';
 import { GUIDE_TIERS, GuidesDialog, tierDots } from './GuidesDialog';
+import { storyVersion } from './guide';
 import { CastCrewDialog, ShareDialog, SupportDialog } from './StoryDialogs';
 import { STORY_NAV_SECTIONS, type StorySection } from './campfire';
 
@@ -17,13 +18,10 @@ const SHOW_GEME = false;
 
 interface Props {
   capsule: CapsuleDetail;
-  /** The guide's tier, 1-4 (Universal ... LGN + Filmmaker), shown as dots at
-   *  the panel's top left. LGN Presents stories are all 4. */
-  tier?: number;
   section: StorySection;
   onSelectSection: (section: StorySection) => void;
   onBackToCampfire: () => void;
-  /** "For Filmmakers >" in "How these guides are made". */
+  /** "For filmmakers >" in "How these guides are made". */
   onOpenFilmmakers?: () => void;
   /** Pass-through for the dev-only Geme tuning panel. */
   gemeTuning: GemeTuning | null;
@@ -44,7 +42,7 @@ interface Props {
  * reuses it for any film).
  *
  * "<" over an #EDEDED panel (x 40..1880 at 1920). Across its top: the guide's
- * tier as dots ("●●●● LGN + FILMMAKER") at the left, "HOW THESE GUIDES ARE
+ * most specific version as dots ("●●●● FILMMAKER") at the left, "HOW THESE GUIDES ARE
  * MADE" and "SHARE" from the 660 line, "NEED SUPPORT?" at the right -- each
  * opening its popup. Below: the title, the Watch / Reflect / Practice tabs,
  * the film's details and "+ Cast and Crew" on the left, buttons at its foot;
@@ -52,7 +50,6 @@ interface Props {
  */
 export function StoryShell({
   capsule,
-  tier = 4,
   section,
   onSelectSection,
   onBackToCampfire,
@@ -68,7 +65,8 @@ export function StoryShell({
   const [popup, setPopup] = useState<'guides' | 'share' | 'support' | 'credits' | null>(null);
   const facts = filmFacts(film);
   const credits = capsule.bts_credits?.trim();
-  const tierInfo = GUIDE_TIERS[Math.min(Math.max(tier, 1), 4) - 1];
+  const version = storyVersion(capsule);
+  const tierInfo = GUIDE_TIERS.find((t) => t.key === version) ?? GUIDE_TIERS[0];
   // null = still asking. Geme only appears once the server says it can talk.
   const [gemeEnabled, setGemeEnabled] = useState<boolean | null>(null);
 
@@ -97,7 +95,7 @@ export function StoryShell({
       <div className="story-shell-panel">
         <div className="story-shell-labels lgn-label">
           <span className="story-shell-tier">
-            <span className="story-shell-dots" aria-hidden="true">{tierDots(tier)}</span>
+            <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
             {tierInfo.label}
           </span>
           <span className="story-shell-label-links">
@@ -188,7 +186,7 @@ export function StoryShell({
 interface StoryFootProps {
   capsule: CapsuleDetail;
   section: StorySection;
-  /** "Behind the film >": the story's Behind the Film page. Omit to hide. */
+  /** "Behind the film >": the story's Behind the film page. Omit to hide. */
   onOpenMaking?: () => void;
   onAddToStoryboard: () => void;
 }

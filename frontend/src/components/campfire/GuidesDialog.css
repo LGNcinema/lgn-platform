@@ -27,10 +27,12 @@
   padding: 0;
 }
 
+/* Each title follows its own dots after the same gap (UX: not lined up in a
+   column); a wrapped line stays under the title. */
 .guides-dialog-tiers li {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  display: flex;
   align-items: baseline;
+  gap: 14px;
 }
 
 .guides-dialog-tiers li + li {
@@ -39,6 +41,8 @@
 
 /* The dot glyph draws large in most fonts: sized down to the frame's. */
 .guides-dialog-dots {
+  flex: none;
+  margin-right: -2px; /* the last dot's letter-spacing */
   font-size: 9px;
   letter-spacing: 2px;
 }

@@ -68,6 +68,12 @@
   visibility: visible;
 }
 
+/* On hover it opens only after the pointer rests a moment, so passing over
+   the tagline on the way to the search field doesn't open it. */
+.cf-wrp:hover .cf-wrp-pop {
+  transition-delay: 0.35s;
+}
+
 .cf-wrp-lead {
   margin-top: 18px;
 }
@@ -85,10 +91,12 @@
   font-weight: var(--weight-display);
 }
 
+/* A little more room under the tagline (UX: easy to catch its hover on the
+   way to the field): 32 rather than 24. */
 .cf-search {
   display: flex;
   gap: 12px;
-  margin-top: calc(24 * var(--vdp));
+  margin-top: calc(32 * var(--vdp));
 }
 
 .cf-search-field {
@@ -98,10 +106,6 @@
 /* type=search adds a clear button and rounding in some browsers. */
 .cf-search-field::-webkit-search-cancel-button {
   -webkit-appearance: none;
-}
-
-.cf-search-btn {
-  min-width: 120px;
 }
 
 .cf-hero-note {
@@ -147,7 +151,7 @@
     "text cards";
   align-items: start;
   margin-top: calc(220 * var(--vdp));
-  padding-top: 14px;
+  padding-top: calc(var(--rule-gap) - 0.28 * var(--text-48));
   border-top: 1px solid var(--rule);
 }
 
@@ -164,7 +168,7 @@
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 .cf-presents-text {
@@ -250,9 +254,9 @@
   background: var(--panel);
 }
 
-/* The month's card: padding 22; the labels' baselines 30 from its top, the
-   title's 287, the credit's first 340; the still 595 wide, 22 from the
-   bottom. */
+/* The month's card: padding 22; the month's baseline 211 from its top
+   (just above the title), the title's 287, the credit's first 340; the still
+   595 wide, 22 from the bottom. */
 .cf-card--film {
   position: relative;
   display: flex;
@@ -261,17 +265,16 @@
   cursor: pointer;
 }
 
-.cf-card-labels {
-  display: grid;
-  grid-template-columns: calc(312 * var(--dp)) auto;
+.cf-card-month {
+  margin-top: calc(181 * var(--dp));
 }
 
 .cf-card-title {
-  margin-top: calc(210.6 * var(--dp));
+  margin-top: calc(29.6 * var(--dp));
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 /* The whole card is the button's hit area. */
@@ -422,5 +425,10 @@ button.cf-card--coming {
 
   .cf-search-field {
     width: 100%;
+  }
+
+  /* The button keeps its own width under the field, at its left edge. */
+  .cf-search > .lgn-btn {
+    align-self: flex-start;
   }
 }
