@@ -3,16 +3,13 @@ import './SiteHeader.css';
 
 export type SiteView =
   | 'campfire' | 'capsule' | 'watch' | 'storyboard'
-  | 'timeline' | 'about' | 'invest' | 'for-filmmakers';
+  | 'timeline' | 'about' | 'invest' | 'for-filmmakers' | 'legal';
 
-/** The About menu's four pages, and Privacy, Terms & Accessibility (from the
- *  footer; not in the menu). */
-export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs' | 'legal';
+/** The About menu's four pages. */
+export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs';
 
 interface Props {
-  /** The page whose link is underlined; null for none (Privacy, Terms &
-   *  Accessibility lives under About in the URL but isn't an About page). */
-  currentView: SiteView | null;
+  currentView: SiteView;
   theme: 'light' | 'dark';
   onNavigate: (view: SiteView) => void;
 }

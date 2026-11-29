@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { GemeTuningPanel } from './components/GemeTuningPanel';
 import { SiteHeader, type AboutSubView, type SiteView } from './components/chrome/SiteHeader';
 import { AboutPage } from './components/about/AboutPage';
+import { LegalPage } from './components/about/LegalPage';
+import { WitnessPage } from './components/witness/WitnessPage';
 import { InvestPage } from './components/invest/InvestPage';
 import { FilmmakersPage } from './components/filmmakers/FilmmakersPage';
 import { SiteFooter } from './components/chrome/SiteFooter';
@@ -17,99 +19,6 @@ import { Storyboard } from './components/campfire/Storyboard';
 import { VALID_STORY_SECTIONS, type StorySection } from './components/campfire/campfire';
 import type { CapsuleDetail, CapsuleSummary, GemeTuning } from './types';
 import { API_URL } from './api';
-
-interface TimelineQuote {
-  period: string;
-  source: string;
-  tag: string;
-  quote: string;
-}
-
-// A chronological chorus data representing Figma's "A witness through time"
-const TIMELINE_QUOTES: TimelineQuote[] = [
-  {
-    period: "c. 2000 BCE",
-    source: "Ancient Sumerian Proverb",
-    tag: "Life > odds",
-    quote: "“Although the number of unhappy days is endless, life is better than death.”"
-  },
-  {
-    period: "c. 6th–3rd c. BCE",
-    source: "Katha Upanishad",
-    tag: "Life > tech",
-    quote: "“When the five senses and the mind are still… then begins the highest path.”"
-  },
-  {
-    period: "4th c. BCE",
-    source: "Tao Te Ching",
-    tag: "Life > Data",
-    quote: "“The way that can be told is not the eternal way.”"
-  },
-  {
-    period: "4th c. BCE",
-    source: "Aristotle, Metaphysics I.2",
-    tag: "Life > Quantifiable",
-    quote: "“It is owing to their wonder that men both now begin and at first began to philosophize.”"
-  },
-  {
-    period: "2nd–1st c. BCE",
-    source: "Bhagavad Gita",
-    tag: "Life > Age",
-    quote: "“For the soul there is neither birth nor death at any time.” (2:20)"
-  },
-  {
-    period: "3rd c. BCE",
-    source: "Ecclesiastes",
-    tag: "Life > Speed",
-    quote: "“He has made everything beautiful in its time… He has also set eternity in the human heart…” (3:11)"
-  },
-  {
-    period: "—",
-    source: "Proverbs 3:15",
-    tag: "Life > money",
-    quote: "“She [wisdom] is more precious than rubies; nothing you desire can compare with her.”"
-  },
-  {
-    period: "3rd–1st c. BCE",
-    source: "Dhammapada",
-    tag: "Life > money",
-    quote: "“Health is the greatest gift, contentment the greatest wealth, faithfulness the best relationship.”"
-  },
-  {
-    period: "8th c. BCE",
-    source: "Homer, Iliad",
-    tag: "Life > Scores",
-    quote: "“I would rather be a paid servant in a poor man’s house… than king of kings among the dead.”"
-  }
-];
-
-const TIMELINE_ERAS = [
-  'Before The Common Era',
-  '1st-6th Centuries',
-  'Medieval & Early Renaissance',
-  '17th-18th Centuries (Early Modern)',
-  '19th Century',
-  'Early-Mid 20th Century',
-  'Late 20th Century',
-  '21st Century'
-];
-
-const formatRecorded = (period: string) => {
-  if (period === '—') return '[-]';
-  const formatted = period
-    .replace(/c\./gi, 'C.')
-    .replace(/\bc\b/gi, 'C')
-    .replace(/–/g, '-')
-    .replace(/bce/gi, 'BCE')
-    .replace(/ce/gi, 'CE');
-  return `[${formatted}]`;
-};
-
-const formatTag = (tag: string) => {
-  return tag.replace(/>\s*([a-z])([a-zA-Z]*)/g, (_, p1, p2) => {
-    return `> ${p1.toUpperCase()}${p2}`;
-  });
-};
 
 // Renders inline inset:0 within the current page's own wrapper element (not a separate
 // full-page overlay) so its columns/rows always match that wrapper's real box -- whatever
@@ -137,8 +46,8 @@ const GridOverlay = ({ cols, rows }: { cols: number; rows: number }) => (
 
 // `capsule` is a single story's page; `campfire` is the hub listing them. The
 // backend still calls stories capsules, and so does this view name.
-const VALID_VIEWS = ['campfire', 'capsule', 'watch', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers'] as const;
-const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs', 'legal'] as const;
+const VALID_VIEWS = ['campfire', 'capsule', 'watch', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers', 'legal'] as const;
+const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs'] as const;
 
 /**
  * Views that open in a theme other than light. Everything absent from this map
@@ -183,7 +92,6 @@ function App() {
 
   // Tabbed Navigation state for Capsule view is managed in parent/components
 
-  const [activeTimelineEra, setActiveTimelineEra] = useState<string>('Before The Common Era');
   // Which section of a story page is showing. ?section= sets it for QA; the old
   // ?action= is still read, and its retired values (discuss, gather) fall back
   // to Watch rather than to a section that no longer exists.
@@ -484,113 +392,17 @@ function App() {
           />
         );
 
-      case 'timeline': {
-        const activeEraIdx = TIMELINE_ERAS.indexOf(activeTimelineEra);
-        const erasBefore = activeEraIdx !== -1 ? TIMELINE_ERAS.slice(0, activeEraIdx) : [];
-        const erasAfter = activeEraIdx !== -1 ? TIMELINE_ERAS.slice(activeEraIdx + 1) : TIMELINE_ERAS;
-        const activeQuotes = TIMELINE_QUOTES.filter(q => {
-          if (activeTimelineEra === 'Before The Common Era') {
-            return q.period.includes('BCE') || q.period === '—';
-          }
-          return false;
-        });
-
-        return (
-          <div className="timeline-view-wrapper">
-            <div className="timeline-header-grid">
-              <h1 className="timeline-title-col">
-                A Witness Through Time
-              </h1>
-              <div className="timeline-desc-col">
-                A chronological chorus affirming that<br />
-                Life &gt; Numbers
-              </div>
-            </div>
-
-            <div className="timeline-table-container">
-              <table className="timeline-table">
-                <thead>
-                  <tr>
-                    <th className="col-period">[Period]</th>
-                    <th className="col-source">[Source]</th>
-                    <th className="col-recorded">[Recorded]</th>
-                    <th className="col-witness">[Witness]</th>
-                    <th className="col-tag">[Tag]</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {erasBefore.map(era => (
-                    <tr key={era} className="era-nav-row">
-                      <td className="col-period">
-                        <button className="timeline-era-nav-btn" onClick={() => setActiveTimelineEra(era)}>
-                          {era}
-                        </button>
-                      </td>
-                      <td colSpan={4}></td>
-                    </tr>
-                  ))}
-
-                  {erasBefore.length > 0 && (
-                    <tr className="timeline-spacer-row">
-                      <td colSpan={5}></td>
-                    </tr>
-                  )}
-
-                  {activeQuotes.length > 0 ? (
-                    activeQuotes.map((q, idx) => (
-                      <tr key={idx} className="quote-row">
-                        {idx === 0 ? (
-                          <td className="col-period active-era-cell">
-                            <span className="active-era-name">{activeTimelineEra}</span>
-                          </td>
-                        ) : (
-                          <td className="col-period"></td>
-                        )}
-                        <td className="col-source">{q.source}</td>
-                        <td className="col-recorded">{formatRecorded(q.period)}</td>
-                        <td className="col-witness">{q.quote}</td>
-                        <td className="col-tag">{formatTag(q.tag)}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr className="quote-row empty-era-row">
-                      <td className="col-period active-era-cell">
-                        <span className="active-era-name">{activeTimelineEra}</span>
-                      </td>
-                      <td colSpan={4} className="col-empty-message">
-                        No quotes recorded for this era yet.
-                      </td>
-                    </tr>
-                  )}
-
-                  {erasAfter.length > 0 && (
-                    <tr className="timeline-spacer-row">
-                      <td colSpan={5}></td>
-                    </tr>
-                  )}
-
-                  {erasAfter.map(era => (
-                    <tr key={era} className="era-nav-row">
-                      <td className="col-period">
-                        <button className="timeline-era-nav-btn" onClick={() => setActiveTimelineEra(era)}>
-                          {era}
-                        </button>
-                      </td>
-                      <td colSpan={4}></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      }
+      case 'timeline':
+        return <WitnessPage />;
 
       case 'for-filmmakers':
         return <FilmmakersPage films={allCapsules} />;
 
       case 'about':
         return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} theme={theme} />;
+
+      case 'legal':
+        return <LegalPage />;
 
       case 'invest':
         return (
@@ -602,33 +414,26 @@ function App() {
     }
   };
 
-  // The header and footer links. Privacy, Terms & Accessibility sits under
-  // About in the URL but isn't in its menu, so "About" never lands on it:
-  // from the legal page itself, or after leaving it and coming back.
-  const navigateTo = (view: SiteView) => {
-    if (view === 'about' && aboutSubView === 'legal') setAboutSubView('life-numbers');
-    setCurrentView(view);
-  };
 
   return (
     <>
       {/* Watch is immersive: no site chrome at all. */}
       {currentView !== 'watch' && (
         <SiteHeader
-          currentView={currentView === 'about' && aboutSubView === 'legal' ? null : currentView}
+          currentView={currentView}
           theme={theme}
-          onNavigate={navigateTo}
+          onNavigate={setCurrentView}
         />
       )}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
-      <main className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers'].includes(currentView) ? '' : 'container'}>
+      <main className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers', 'legal'].includes(currentView) ? '' : 'container'}>
         {renderActiveView()}
       </main>
 
       <SiteFooter
         theme={theme}
-        onNavigate={navigateTo}
+        onNavigate={setCurrentView}
         onOpenAbout={(sub) => {
           setAboutSubView(sub);
           setCurrentView('about');

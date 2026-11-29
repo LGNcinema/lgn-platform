@@ -329,6 +329,23 @@ class SectionFeedback(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class WitnessEntry(Base):
+    """One quote on "A witness through time": its era (one of the page's eight,
+    see WITNESS_ERAS in schemas.py), when it was recorded, its source, the
+    quote and its tag ("Life > Money"), in `position` order within the era.
+    Edited in the admin's Site pages > A witness through time."""
+    __tablename__ = "witness_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    era = Column(String(64), nullable=False)
+    recorded = Column(Text, nullable=True)
+    source = Column(Text, nullable=False)
+    quote = Column(Text, nullable=False)
+    tag = Column(Text, nullable=True)
+    position = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class GuideText(Base):
     """The Universal guide and the text every story's Reflect and Practice
     share, edited in the admin's Site pages > Universal guide. One row per key

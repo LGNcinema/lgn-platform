@@ -32,7 +32,8 @@ type PersonDraft = {
 const FORMAT_HELP = (
   <>
     Leave a blank line between paragraphs. <code>**The Library.**</code> sets a bold lead-in;{' '}
-    <code>[Charliebird](https://...)</code> makes a link; <code>[For filmmakers](/?view=for-filmmakers)</code> links to a page here.
+    <code>[Charliebird](https://...)</code> makes a link; <code>[For filmmakers](/?view=for-filmmakers)</code> links to
+    a page here.
   </>
 );
 
@@ -54,7 +55,13 @@ const FAQ_FIELDS: ListFieldSpec<SectionDraft>[] = [
 
 const LEGAL_FIELDS: ListFieldSpec<SectionDraft>[] = [
   { key: 'heading', label: 'Heading', kind: 'text', help: 'Leave empty for the intro.' },
-  { key: 'body', label: 'Text', kind: 'textarea', rows: 10, help: <>Lines starting with "- " make a bulleted list. {FORMAT_HELP}</> },
+  {
+    key: 'body',
+    label: 'Text',
+    kind: 'textarea',
+    rows: 10,
+    help: <>Lines starting with "- " make a bulleted list. {FORMAT_HELP}</>,
+  },
 ];
 
 const TEXT_ONLY_FIELDS: ListFieldSpec<SectionDraft>[] = [
@@ -83,7 +90,15 @@ const toPersonDraft = (p: Person): PersonDraft => ({
 });
 
 const BLANK_SECTION: SectionDraft = { heading: '', body: '' };
-const BLANK_PERSON: PersonDraft = { name: '', role: '', bio: '', film_lead: '', film_title: '', film_year: '', film_url: '' };
+const BLANK_PERSON: PersonDraft = {
+  name: '',
+  role: '',
+  bio: '',
+  film_lead: '',
+  film_title: '',
+  film_year: '',
+  film_url: '',
+};
 
 type Tab = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs' | 'legal';
 const TABS: { id: Tab; label: string }[] = [
@@ -99,10 +114,14 @@ const GROUPS: { key: PersonCategory; label: string; singular: string }[] = [
   { key: 'advisory', label: 'Advisory Council', singular: 'council member' },
 ];
 
-export function AboutPanel() {
+/** `about`: the four About pages, as tabs. `legal`: Privacy, Terms &
+ *  Accessibility alone (a page of its own on the site, but its text shares the
+ *  About pages' draft and Publish). */
+export function AboutPanel({ pages }: { pages: 'about' | 'legal' }) {
   const [content, setContent] = useState<AdminAboutContent | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('life-numbers');
+  const [tab, setTab] = useState<Tab>(pages === 'legal' ? 'legal' : 'life-numbers');
+  const tabs = TABS.filter((t) => (pages === 'legal' ? t.id === 'legal' : t.id !== 'legal'));
   const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState<'publish' | 'discard' | null>(null);
 
@@ -121,7 +140,11 @@ export function AboutPanel() {
       setContent(await adminFetch<AdminAboutContent>(`/api/admin/about/${action}`, { method: 'POST' }));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : `The About pages could not be ${action === 'publish' ? 'published' : 'reset'}.`);
+      setError(
+        err instanceof Error
+          ? err.message
+          : `The About pages could not be ${action === 'publish' ? 'published' : 'reset'}.`,
+      );
     } finally {
       setBusy(null);
     }
@@ -169,12 +192,16 @@ export function AboutPanel() {
   return (
     <div className="apnl">
       <PanelHead
-        title="About pages"
+        title={pages === 'legal' ? 'Privacy, terms, accessibility' : 'About pages'}
         description={
           <>
-            The text of the About pages and the Privacy, Terms &amp; Accessibility page, in the order it appears. Your edits are saved as a draft:
-            preview them on the real page, then publish to update the site.{' '}
-            <a href={`/?view=about&sub=${tab}`} target="_blank" rel="noreferrer">
+            {pages === 'legal'
+              ? 'The Privacy, Terms & Accessibility page, from the site\u2019s footer.'
+              : 'The text of the four About pages, in the order it appears.'}{' '}
+            Your edits are saved as a draft: preview them on the real page, then publish to update the site. This page
+            and the About pages publish together, so Publish here also publishes any About
+            {pages === 'legal' ? '' : ' or Privacy'} edits waiting.{' '}
+            <a href={tab === 'legal' ? '/?view=legal' : `/?view=about&sub=${tab}`} target="_blank" rel="noreferrer">
               View the live page
             </a>
           </>
@@ -220,21 +247,22 @@ export function AboutPanel() {
         </div>
       )}
 
-
-      <div className="admin-tabs" role="tablist" aria-label="About pages">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={`admin-tab${tab === t.id ? ' is-active' : ''}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {tabs.length > 1 && (
+        <div className="admin-tabs" role="tablist" aria-label="About pages">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`admin-tab${tab === t.id ? ' is-active' : ''}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {previewing && previewMessage && (
         <PreviewWindow
@@ -261,7 +289,8 @@ export function AboutPanel() {
 
       {content && tab === 'lgn-cinema' && <Section title="Sections">{sectionList('lgn-cinema', 'section')}</Section>}
 
-      {content && tab === 'people' &&
+      {content &&
+        tab === 'people' &&
         GROUPS.map((g) => (
           <Section key={g.key} title={g.label}>
             <ListPanel<Person, PersonDraft>

@@ -1147,6 +1147,58 @@ def admin_delete_section_feedback(item_id: int, db: Session = Depends(get_db), _
     return None
 
 
+# --- A witness through time --------------------------------------------------
+
+def _witness_entries(db: Session) -> List[models.WitnessEntry]:
+    order = {era: i for i, era in enumerate(schemas.WITNESS_ERAS)}
+    rows = db.query(models.WitnessEntry).order_by(models.WitnessEntry.position, models.WitnessEntry.id).all()
+    return sorted(rows, key=lambda r: order.get(r.era, len(order)))
+
+
+@app.get("/api/witness", response_model=List[schemas.WitnessEntry])
+def get_witness(response: Response, db: Session = Depends(get_db)):
+    """The quotes on "A witness through time", era by era."""
+    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    return _witness_entries(db)
+
+
+@app.get("/api/admin/witness", response_model=List[schemas.WitnessEntry])
+def admin_get_witness(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return _witness_entries(db)
+
+
+@app.post("/api/admin/witness_entries", response_model=schemas.WitnessEntry, status_code=status.HTTP_201_CREATED)
+def admin_create_witness_entry(entry: schemas.WitnessEntryCreate, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    last = db.query(func.max(models.WitnessEntry.position)).filter(models.WitnessEntry.era == entry.era).scalar()
+    item = models.WitnessEntry(**entry.model_dump(), position=(last or 0) + 1)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.patch("/api/admin/witness_entries/{item_id}", response_model=schemas.WitnessEntry)
+def admin_update_witness_entry(
+    item_id: int,
+    updates: schemas.WitnessEntryUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    item = _get_or_404(db, models.WitnessEntry, item_id, "Quote")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.delete("/api/admin/witness_entries/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_witness_entry(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.WitnessEntry, item_id, "Quote"))
+    db.commit()
+    return None
+
+
 # --- Universal guide --------------------------------------------------------
 
 def _guide_texts(db: Session) -> schemas.GuideTexts:

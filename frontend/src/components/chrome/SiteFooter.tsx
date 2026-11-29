@@ -88,7 +88,7 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
             Anaheim, CA 92801
           </address>
           <p className="footer-text">
-            <button type="button" className="lgn-link" onClick={() => onOpenAbout('legal')}>
+            <button type="button" className="lgn-link" onClick={() => onNavigate('legal')}>
               Privacy, terms, accessibility
             </button>
           </p>

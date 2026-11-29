@@ -14,7 +14,9 @@ import {
 import { AdminLogin } from './AdminLogin';
 import { CapsulePicker } from './CapsulePicker';
 import { StoryboardNav } from './StoryboardNav';
-import { SiteNav, type SitePage } from './SiteNav';
+import { SITE_PAGES, SiteNav, type SitePage } from './SiteNav';
+import { FilmmakersPagePanel } from './panels/FilmmakersPagePanel';
+import { WitnessPanel } from './panels/WitnessPanel';
 import { AboutPanel } from './panels/AboutPanel';
 import { GuidePanel } from './panels/GuidePanel';
 import { SaveAllBar } from './panels/Fields';
@@ -140,11 +142,11 @@ export function AdminApp() {
   /** Every story's storyboard submissions in one place. */
   const reviewAll = useMatch('/admin/storyboard') !== null;
   /** A site page (not a story): the About pages or filmmaker requests. */
-  const aboutMatch = useMatch('/admin/about');
-  const guideMatch = useMatch('/admin/guide');
-  const feedbackMatch = useMatch('/admin/feedback');
-  const requestsMatch = useMatch('/admin/requests');
-  const sitePage: SitePage | null = aboutMatch ? 'about' : guideMatch ? 'guide' : feedbackMatch ? 'feedback' : requestsMatch ? 'requests' : null;
+  const pageMatch = useMatch('/admin/:page');
+  const sitePage: SitePage | null =
+    pageMatch && (SITE_PAGES as readonly string[]).includes(pageMatch.params.page ?? '')
+      ? (pageMatch.params.page as SitePage)
+      : null;
 
   const routeCapsuleId = tabMatch?.params.capsuleId ?? capsuleOnlyMatch?.params.capsuleId;
   const parsedId = routeCapsuleId ? Number(routeCapsuleId) : NaN;
@@ -580,7 +582,22 @@ export function AdminApp() {
             ) : sitePage === 'about' ? (
               <div className="admin-panel">
                 <SaveAllBar />
-                <AboutPanel />
+                <AboutPanel pages="about" />
+              </div>
+            ) : sitePage === 'legal' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <AboutPanel pages="legal" />
+              </div>
+            ) : sitePage === 'filmmakers' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <FilmmakersPagePanel />
+              </div>
+            ) : sitePage === 'witness' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <WitnessPanel />
               </div>
             ) : sitePage === 'guide' ? (
               <div className="admin-panel">
