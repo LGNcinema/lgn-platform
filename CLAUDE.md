@@ -158,23 +158,12 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- Held migration -- add it to `backend/migrations/` only once the 2026-11
-  design update is live in production (old code still reads these), and
-  export anything worth keeping from the three tables first:
-  ```sql
-  ALTER TABLE capsules DROP COLUMN IF EXISTS reflect_intro, DROP COLUMN IF EXISTS practice_title;
-  ALTER TABLE reflections DROP COLUMN IF EXISTS introduction;
-  DROP TABLE IF EXISTS contact_submissions, film_submissions, user_reflections;
-  ```
-  (Submit a film and Contact are retired -- For Filmmakers replaces them;
-  `user_reflections` was never called and contradicts "nothing is saved".)
-- Held migration -- once the three-section Behind the film page is live in
-  production, save anything worth keeping from `bts_sections` (Lightpoles'
-  "Behind the Scenes" text wasn't copied: only sections headed Filmmaker /
-  Intention / Process were), then add:
-  ```sql
-  DROP TABLE IF EXISTS bts_sections;
-  ```
+- `20261129140000_drop_retired.sql` drops what the 2026-11 release retired
+  (capsules.reflect_intro / practice_title, reflections.introduction,
+  contact_submissions, film_submissions, user_reflections, bts_sections).
+  Applied on preview/ui-v3 and dev-local; production (snapshotted first to
+  the Neon branch `backup/pre-drops-2026-11-29`) waits for Justin to run
+  `migrate.py up --neon main`, which also applies the section_feedback one.
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options
