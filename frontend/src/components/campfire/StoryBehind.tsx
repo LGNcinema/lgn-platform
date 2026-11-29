@@ -7,21 +7,20 @@ import { RichText } from '../RichText';
 import { CastCrewDialog } from './StoryDialogs';
 import { filmFacts, parseCredits } from '../../filmInfo';
 import { guideLinks, useGuideTexts } from './guide';
+import { ImproveSection } from './ImproveSection';
 
 interface Props {
   capsule: CapsuleDetail;
   /** "< [film]": back to the film's page. */
   onBack: () => void;
-  /** Open on the Cast and crew popup (the admin's preview of it). */
-  castOpenAtStart?: boolean;
 }
 
 /** The written part, in order: the label on the left, the text (and, for
  *  Intention and Process, the site-wide button) on the right. */
 const SECTIONS = [
-  { field: 'bts_filmmaker', label: 'Filmmaker', button: null },
-  { field: 'bts_intention', label: 'Intention', button: 'bts_intention_button' },
-  { field: 'bts_process', label: 'Process', button: 'bts_process_button' },
+  { field: 'bts_filmmaker', key: 'filmmaker', label: 'Filmmaker', button: null },
+  { field: 'bts_intention', key: 'intention', label: 'Intention', button: 'bts_intention_button' },
+  { field: 'bts_process', key: 'process', label: 'Process', button: 'bts_process_button' },
 ] as const;
 
 
@@ -51,7 +50,7 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
  * Every part comes from the admin's Behind the film tab and is left out when
  * empty.
  */
-export function StoryBehind({ capsule, onBack, castOpenAtStart = false }: Props) {
+export function StoryBehind({ capsule, onBack }: Props) {
   const photos = capsule.bts_photos ?? [];
   const texts = useGuideTexts();
   const sections = SECTIONS.map((s) => ({
@@ -62,7 +61,7 @@ export function StoryBehind({ capsule, onBack, castOpenAtStart = false }: Props)
   const copyright = capsule.bts_copyright?.trim();
   const credits = capsule.bts_credits?.trim();
   const facts = filmFacts(capsule.film);
-  const [castOpen, setCastOpen] = useState(castOpenAtStart);
+  const [castOpen, setCastOpen] = useState(false);
 
   // A section change keeps the scroll position; this page starts at the top.
   useEffect(() => {
@@ -119,6 +118,7 @@ export function StoryBehind({ capsule, onBack, castOpenAtStart = false }: Props)
                       {s.link.label}
                     </a>
                   )}
+                  <ImproveSection capsuleId={capsule.id} section={s.key} />
                 </div>
               </section>
             ))}

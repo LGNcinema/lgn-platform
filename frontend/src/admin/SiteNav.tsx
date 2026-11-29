@@ -17,7 +17,7 @@ interface SiteNavProps {
 const PAGES: { id: SitePage; title: string; sub: string }[] = [
   { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
   { id: 'guide', title: 'Universal guide', sub: 'Reflect and Practice for every story' },
-  { id: 'feedback', title: 'Question feedback', sub: 'From "Improve this question."' },
+  { id: 'feedback', title: 'Feedback', sub: 'Improve this question / section' },
   { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For filmmakers page' },
 ];
 

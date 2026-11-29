@@ -549,6 +549,33 @@ class QuestionFeedback(BaseModel):
         return value or []
 
 
+# "Improve this section" on Behind the film (section_feedback).
+BtsSectionKey = Literal["filmmaker", "intention", "process"]
+
+
+class SectionFeedbackCreate(BaseModel):
+    capsule_id: int
+    section: BtsSectionKey
+    message: str = Field(min_length=1, max_length=3000)
+    email: Optional[str] = Field(None, max_length=320)
+    # Bot trap: a hidden field people never fill in.
+    website: Optional[str] = None
+
+
+class SectionFeedback(BaseModel):
+    id: int
+    capsule_id: Optional[int] = None
+    film_title: Optional[str] = None
+    section: str
+    message: str
+    email: Optional[str] = None
+    status: QuestionFeedbackStatus = "new"
+    admin_note: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # For Filmmakers: claim a guide, or (cast and crew) share how a film was made.
 FilmmakerRole = Literal["director", "writer", "producer", "cast-crew"]
 FilmmakerRequestStatus = Literal["new", "replied", "closed"]

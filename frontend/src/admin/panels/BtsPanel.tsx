@@ -103,7 +103,7 @@ function BtsButtons() {
     (join(draft.intention) !== texts.bts_intention_button || join(draft.process) !== texts.bts_process_button);
 
   const onSave = () =>
-    void save.run(async () => {
+    save.run(async () => {
       if (!texts || !draft) return;
       for (const b of [draft.intention, draft.process]) {
         if (b.url.trim() && !/^https?:\/\//.test(b.url.trim())) throw new Error('Links start with https:// (or http://).');
@@ -153,7 +153,7 @@ export function BtsPanel({ capsule, onSaved }: PanelProps) {
     <div className="apnl">
       <PanelHead
         title="Behind the film"
-        description='The Behind the film page, opened from a button on Watch. The button appears once anything below has content; empty parts are left out of the page. See it, and the Cast and crew popup, on the Preview tab.'
+        description='The Behind the film page, opened from a button on Watch. The button appears once anything below has content; empty parts are left out of the page. See it on the Preview tab, where “+ Cast and Crew” opens the popup.'
       />
 
       <BtsPhotos {...props} kind="hero" />

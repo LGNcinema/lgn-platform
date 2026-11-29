@@ -73,7 +73,7 @@ export function GuidePanel() {
   const dirty = saved !== null && draft !== null && (Object.keys(saved) as Key[]).some((k) => saved[k] !== draft[k]);
 
   const onSave = () =>
-    void save.run(async () => {
+    save.run(async () => {
       const texts = await adminFetch<GuideTexts>('/api/admin/guide', { method: 'PUT', body: draft });
       setSaved(texts);
       setDraft(texts);

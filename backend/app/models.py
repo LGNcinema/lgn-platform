@@ -310,6 +310,25 @@ class QuestionFeedback(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class SectionFeedback(Base):
+    """"Improve this section" on a story's Behind the film page: a note on the
+    accuracy of one section (Filmmaker, Intention or Process) and, optionally,
+    an email for a reply. Reviewed with question feedback in the admin's Site
+    pages > Feedback."""
+    __tablename__ = "section_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    film_title = Column(Text, nullable=True)
+    section = Column(String(16), nullable=False)  # filmmaker / intention / process
+    message = Column(Text, nullable=False)
+    email = Column(Text, nullable=True)
+    # new -> reviewed -> resolved
+    status = Column(String(16), nullable=False, default="new")
+    admin_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class GuideText(Base):
     """The Universal guide and the text every story's Reflect and Practice
     share, edited in the admin's Site pages > Universal guide. One row per key

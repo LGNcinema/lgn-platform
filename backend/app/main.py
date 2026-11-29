@@ -1064,8 +1064,9 @@ def admin_list_question_feedback(db: Session = Depends(get_db), _: bool = Depend
 
 @app.get("/api/admin/question-feedback/waiting")
 def admin_question_feedback_waiting(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    waiting = db.query(func.count(models.QuestionFeedback.id)).filter(models.QuestionFeedback.status == "new").scalar()
-    return {"waiting": waiting or 0}
+    questions = db.query(func.count(models.QuestionFeedback.id)).filter(models.QuestionFeedback.status == "new").scalar()
+    sections = db.query(func.count(models.SectionFeedback.id)).filter(models.SectionFeedback.status == "new").scalar()
+    return {"waiting": (questions or 0) + (sections or 0)}
 
 
 @app.patch("/api/admin/question-feedback/{item_id}", response_model=schemas.QuestionFeedback)
@@ -1086,6 +1087,62 @@ def admin_update_question_feedback(
 @app.delete("/api/admin/question-feedback/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_question_feedback(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
     db.delete(_get_or_404(db, models.QuestionFeedback, item_id, "Feedback"))
+    db.commit()
+    return None
+
+
+# --- "Improve this section" (Behind the film) -------------------------------
+
+@app.post("/api/submissions/section-feedback", status_code=status.HTTP_201_CREATED)
+def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session = Depends(get_db)):
+    """A note on one Behind the film section of a published story, with an
+    optional email for a reply. Nothing is public; it waits in the admin."""
+    if _clean(feedback.website):
+        # The bot trap was filled in: look successful, store nothing.
+        return {"ok": True}
+    message = _clean(feedback.message)
+    if not message:
+        raise HTTPException(status_code=422, detail="Tell us what we could improve.")
+    email = _clean(feedback.email)
+    if email and not _EMAIL_RE.fullmatch(email):
+        raise HTTPException(status_code=422, detail="That email address doesn't look right.")
+    capsule = db.query(models.Capsule).filter(
+        models.Capsule.id == feedback.capsule_id, _published_filter()
+    ).first()
+    if capsule is None:
+        raise HTTPException(status_code=404, detail="That story isn't available.")
+    db.add(models.SectionFeedback(
+        capsule_id=capsule.id, film_title=capsule.title, section=feedback.section, message=message, email=email,
+    ))
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/admin/section-feedback", response_model=List[schemas.SectionFeedback])
+def admin_list_section_feedback(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return db.query(models.SectionFeedback).order_by(
+        models.SectionFeedback.created_at.desc(), models.SectionFeedback.id.desc()
+    ).all()
+
+
+@app.patch("/api/admin/section-feedback/{item_id}", response_model=schemas.SectionFeedback)
+def admin_update_section_feedback(
+    item_id: int,
+    updates: schemas.QuestionFeedbackUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    item = _get_or_404(db, models.SectionFeedback, item_id, "Feedback")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.delete("/api/admin/section-feedback/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_section_feedback(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.SectionFeedback, item_id, "Feedback"))
     db.commit()
     return None
 

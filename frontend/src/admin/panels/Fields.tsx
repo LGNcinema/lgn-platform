@@ -10,7 +10,7 @@
 import type { ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CapsuleDetail } from '../../types';
-import { adminFetch } from '../adminClient';
+import { adminFetch, pendingSaves, registerSaver, saveAll, subscribeSavers } from '../adminClient';
 import { orNull, str, useDirtyRegistration, useEditState, useSaveState } from './formState';
 import type { EditState, SaveState } from './formState';
 import './panels.css';
@@ -352,7 +352,8 @@ export function Alert({ children, id }: { children: ReactNode; id?: string }) {
 export interface SaveBarProps {
   dirty: boolean;
   save: SaveState;
-  onSave: () => void;
+  /** Return the save's promise, so "Save all changes" can wait for it. */
+  onSave: () => void | Promise<unknown>;
   onReset?: () => void;
   saveLabel?: string;
   savingLabel?: string;
@@ -375,6 +376,18 @@ export function SaveBar({
   sticky,
   errorId,
 }: SaveBarProps) {
+  // Offer this bar's save to "Save all changes" while it has changes, and warn
+  // before leaving with them unsaved.
+  const key = useId();
+  const latestSave = useRef(onSave);
+  latestSave.current = onSave;
+  const pending = dirty && !save.saving;
+  useEffect(() => {
+    registerSaver(key, pending ? () => latestSave.current() : null);
+  }, [key, pending]);
+  useEffect(() => () => registerSaver(key, null), [key]);
+  useDirtyRegistration(dirty);
+
   const content = (
     <>
       {save.error ? <Alert id={errorId}>{save.error}</Alert> : null}
@@ -383,7 +396,7 @@ export function SaveBar({
           type="button"
           className="apnl-btn apnl-btn--primary"
           disabled={!dirty || save.saving}
-          onClick={onSave}
+          onClick={() => void onSave()}
         >
           {save.saving ? savingLabel : saveLabel}
         </button>
@@ -416,6 +429,53 @@ export function SaveBar({
   // The dock carries the error with the buttons, so a validation message is
   // never stranded above the fold while the bar itself is pinned to the bottom.
   return sticky ? <div className="apnl-savedock">{content}</div> : content;
+}
+
+/**
+ * "Save all changes": at the top of a panel, saves every section on screen
+ * that has unsaved changes, one after another, so each needn't be saved on its
+ * own. A section that fails keeps its changes and shows why in its own bar.
+ */
+export function SaveAllBar() {
+  const [count, setCount] = useState(pendingSaves);
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'partial'>('idle');
+  useEffect(() => {
+    const update = () => setCount(pendingSaves());
+    update();
+    return subscribeSavers(update);
+  }, []);
+  // A new edit after "Saved" clears the note.
+  useEffect(() => {
+    if (count > 0 && state === 'saved') setState('idle');
+  }, [count, state]);
+
+  const run = async () => {
+    setState('saving');
+    const left = await saveAll();
+    setState(left > 0 ? 'partial' : 'saved');
+  };
+
+  return (
+    <div className="apnl-saveall" role="region" aria-label="Save all changes">
+      <button
+        type="button"
+        className="apnl-btn apnl-btn--primary"
+        disabled={count === 0 || state === 'saving'}
+        onClick={() => void run()}
+      >
+        {state === 'saving' ? 'Saving...' : count > 0 ? `Save all changes (${count})` : 'Save all changes'}
+      </button>
+      <span className="apnl-status" role="status">
+        {state === 'partial' && count > 0
+          ? `${count} section${count === 1 ? '' : 's'} couldn’t be saved; see the message there.`
+          : state === 'saved'
+            ? 'All changes saved.'
+            : count > 0
+              ? `${count} section${count === 1 ? ' has' : 's have'} unsaved changes.`
+              : 'Nothing to save.'}
+      </span>
+    </div>
+  );
 }
 
 /** Two-step delete: no `window.confirm`, the confirmation is inline. */
@@ -632,7 +692,7 @@ function ItemCard<T extends { id: number }, D extends Record<string, string>>({
       save.fail(problem);
       return;
     }
-    void save.run(async () => {
+    return save.run(async () => {
       await adminFetch(`/api/admin/${collection}/${item.id}`, {
         method: 'PATCH',
         body: toBody(fields, draft),
