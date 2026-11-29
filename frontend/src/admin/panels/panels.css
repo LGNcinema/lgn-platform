@@ -982,16 +982,10 @@
   margin-bottom: 18px;
 }
 
-/* "Save all changes", pinned under the portal header while the panel scrolls. */
+/* "Save all changes" at the top of the panel: the button and its status line,
+   no box. */
 .apnl-saveall {
-  position: sticky;
-  top: 88px;
-  z-index: 10;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--admin-radius);
 }

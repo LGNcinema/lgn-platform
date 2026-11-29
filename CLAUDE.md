@@ -119,7 +119,7 @@ licensed font files (see Fonts).
   (a `/...` url links within the site). Edits are a draft: the admin
   previews them on the real page and presses Publish; the public pages serve
   the snapshot in `about_published` (Discard resets the draft to it).
-- **Privacy, Terms & Accessibility** (`?view=about&sub=legal`, from the
+- **Privacy, Terms & Accessibility** (`?view=legal`, its own page like For Filmmakers, from the
   footer): edited on the admin's About pages tab like the rest (pages
   `legal`, `legal-contact`, `legal-note`; a heading-less `legal` section is
   the intro, each headed one a dropdown; `- ` lines make a list). "Last
@@ -127,8 +127,17 @@ licensed font files (see Fonts).
   changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
   in `index.html`; edited in Givebutter, not here) under the title.
-- **For Filmmakers:** claim-a-guide requests (`filmmaker_requests`), reviewed
-  in the admin's Site pages > Filmmaker requests.
+- **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
+  `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
+  requests (`filmmaker_requests`) are reviewed in Feedback and requests >
+  Filmmaker requests.
+- **A witness through time** (`?view=timeline`, `WitnessPage.tsx`): the
+  intro (`guide_texts` `witness_intro`) and quotes (`witness_entries`: era,
+  recorded, source, quote, tag) by era, edited in Site pages > A witness
+  through time. The Tag column is hidden on the page.
+- **Admin sidebar:** Stories, Storyboard, Feedback and requests (Feedback,
+  Filmmaker requests), then Site pages (About pages, A witness through time,
+  Privacy / terms / accessibility, For filmmakers, Universal guide).
 - **Behind the film** (`?section=making`): large picture; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
@@ -158,12 +167,6 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- `20261129140000_drop_retired.sql` drops what the 2026-11 release retired
-  (capsules.reflect_intro / practice_title, reflections.introduction,
-  contact_submissions, film_submissions, user_reflections, bts_sections).
-  Applied on preview/ui-v3 and dev-local; production (snapshotted first to
-  the Neon branch `backup/pre-drops-2026-11-29`) waits for Justin to run
-  `migrate.py up --neon main`, which also applies the section_feedback one.
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options

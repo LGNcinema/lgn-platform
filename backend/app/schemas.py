@@ -483,6 +483,7 @@ GUIDE_TEXT_KEYS = (
     "reflect_intro", "reflect_self", "reflect_neighbor", "reflect_world",
     "practice_intro", "practice_self", "practice_neighbor", "practice_world",
     "world_links", "bts_intention_button", "bts_process_button",
+    "filmmakers_intro", "filmmakers_side", "witness_intro",
 )
 
 
@@ -498,6 +499,11 @@ class GuideTexts(BaseModel):
     world_links: str = Field("", max_length=5000)
     bts_intention_button: str = Field("", max_length=1000)
     bts_process_button: str = Field("", max_length=1000)
+    # For filmmakers: the paragraph above the form, and the left column under
+    # the title. A witness through time: the line beside the title.
+    filmmakers_intro: str = Field("", max_length=5000)
+    filmmakers_side: str = Field("", max_length=5000)
+    witness_intro: str = Field("", max_length=2000)
 
 
 # "Improve this question" (question_feedback).
@@ -572,6 +578,48 @@ class SectionFeedback(BaseModel):
     status: QuestionFeedbackStatus = "new"
     admin_note: Optional[str] = None
     created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# "A witness through time" (witness_entries), oldest era first.
+WITNESS_ERAS = (
+    "Before The Common Era",
+    "1st-6th Centuries",
+    "Medieval & Early Renaissance",
+    "17th-18th Centuries (Early Modern)",
+    "19th Century",
+    "Early-Mid 20th Century",
+    "Late 20th Century",
+    "21st Century",
+)
+WitnessEra = Literal[WITNESS_ERAS]
+
+
+class WitnessEntryBase(BaseModel):
+    recorded: Optional[str] = Field(None, max_length=100)
+    source: str = Field(min_length=1, max_length=300)
+    quote: str = Field(min_length=1, max_length=3000)
+    tag: Optional[str] = Field(None, max_length=100)
+
+
+class WitnessEntryCreate(WitnessEntryBase):
+    era: WitnessEra
+
+
+class WitnessEntryUpdate(BaseModel):
+    era: Optional[WitnessEra] = None
+    recorded: Optional[str] = Field(None, max_length=100)
+    source: Optional[str] = Field(None, min_length=1, max_length=300)
+    quote: Optional[str] = Field(None, min_length=1, max_length=3000)
+    tag: Optional[str] = Field(None, max_length=100)
+    position: Optional[int] = None
+
+
+class WitnessEntry(WitnessEntryBase):
+    id: int
+    era: str
+    position: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 

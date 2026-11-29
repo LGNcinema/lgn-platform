@@ -3,6 +3,8 @@ import './FilmmakersPage.css';
 import { API_URL } from '../../api';
 import type { CapsuleSummary } from '../../types';
 import { FilmPicker, type PickedFilm } from '../forms/FilmPicker';
+import { RichText } from '../RichText';
+import { useGuideTexts } from '../campfire/guide';
 
 interface Props {
   /** Published stories, for the film search. */
@@ -31,6 +33,8 @@ export function FilmmakersPage({ films }: Props) {
   const [role, setRole] = useState<Role | null>(null);
   const [send, setSend] = useState<Send>({ kind: 'idle' });
   const castCrew = role === 'cast-crew';
+  // The page's text, edited in the admin's Site pages > For filmmakers.
+  const texts = useGuideTexts();
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -73,23 +77,12 @@ export function FilmmakersPage({ films }: Props) {
           <br />
           filmmakers
         </h1>
-        <div className="filmmakers-side-text">
-          <p>LGN Presents is chosen by our team, and we aren’t taking formal submissions yet.</p>
-          <p>
-            If you’d like us to know about your short film, email{' '}
-            <a className="rich-link" href="mailto:films@lgncinema.org">films@lgncinema.org</a>.
-          </p>
-          <p>We watch what we can, though we can’t promise a reply to everyone.</p>
-        </div>
+        <RichText text={texts?.filmmakers_side} className="filmmakers-side-text" />
         <img className="filmmakers-photo" src="/images/for-filmmakers.jpg" alt="" />
       </aside>
 
       <div className="filmmakers-main">
-        <p className="filmmakers-intro">
-          Every film in the Library has a guide for reflection and practice. If you made one of these films, we would
-          love for you to claim its guide and shape it with us. A guide shaped with its makers is the truest one we can
-          offer.
-        </p>
+        <RichText text={texts?.filmmakers_intro} className="filmmakers-intro" />
 
         {send.kind === 'sent' ? (
           <section className="filmmakers-section">

@@ -22,6 +22,22 @@ export interface GuideTexts {
    *  "Label | URL" (hidden while empty). */
   bts_intention_button: string;
   bts_process_button: string;
+  /** For filmmakers: above the form, and the left column under the title. */
+  filmmakers_intro: string;
+  filmmakers_side: string;
+  /** A witness through time: the line beside the title. */
+  witness_intro: string;
+}
+
+/** One quote on "A witness through time" (GET /api/witness). */
+export interface WitnessEntry {
+  id: number;
+  era: string;
+  recorded?: string | null;
+  source: string;
+  quote: string;
+  tag?: string | null;
+  position: number;
 }
 
 export type VideoProvider = 'vimeo' | 'mux' | 'youtube' | 'file';
