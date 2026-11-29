@@ -1,10 +1,10 @@
 /**
  * The sidebar's cards under Storyboard, for what isn't a story:
+ * - Feedback and requests (first, as it is what needs answering): notes from
+ *   "Improve this question / section" and filmmakers' requests to claim a guide;
  * - Site pages: the About pages, the three pages of their own (A witness
  *   through time, Privacy / terms / accessibility, For filmmakers) and the
- *   Universal guide every story's Reflect and Practice share;
- * - Feedback and requests: notes from "Improve this question / section" and
- *   filmmakers' requests to claim a guide.
+ *   Universal guide every story's Reflect and Practice share.
  */
 export const SITE_PAGES = ['about', 'witness', 'legal', 'filmmakers', 'guide', 'feedback', 'requests'] as const;
 export type SitePage = (typeof SITE_PAGES)[number];
@@ -20,6 +20,13 @@ interface SiteNavProps {
 
 const GROUPS: { title: string; pages: { id: SitePage; title: string; sub: string }[] }[] = [
   {
+    title: 'Feedback and requests',
+    pages: [
+      { id: 'feedback', title: 'Feedback', sub: 'Improve this question / section' },
+      { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For filmmakers page' },
+    ],
+  },
+  {
     title: 'Site pages',
     pages: [
       { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
@@ -27,13 +34,6 @@ const GROUPS: { title: string; pages: { id: SitePage; title: string; sub: string
       { id: 'legal', title: 'Privacy, terms, accessibility', sub: 'From the footer' },
       { id: 'filmmakers', title: 'For filmmakers', sub: 'The page’s text' },
       { id: 'guide', title: 'Universal guide', sub: 'Reflect and Practice for every story' },
-    ],
-  },
-  {
-    title: 'Feedback and requests',
-    pages: [
-      { id: 'feedback', title: 'Feedback', sub: 'Improve this question / section' },
-      { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For filmmakers page' },
     ],
   },
 ];

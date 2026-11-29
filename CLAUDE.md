@@ -135,9 +135,9 @@ licensed font files (see Fonts).
   intro (`guide_texts` `witness_intro`) and quotes (`witness_entries`: era,
   recorded, source, quote, tag) by era, edited in Site pages > A witness
   through time. The Tag column is hidden on the page.
-- **Admin sidebar:** Stories, Storyboard, Site pages (About pages, A witness
-  through time, Privacy / terms / accessibility, For filmmakers, Universal
-  guide) and Feedback and requests (Feedback, Filmmaker requests).
+- **Admin sidebar:** Stories, Storyboard, Feedback and requests (Feedback,
+  Filmmaker requests), then Site pages (About pages, A witness through time,
+  Privacy / terms / accessibility, For filmmakers, Universal guide).
 - **Behind the film** (`?section=making`): large picture; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
