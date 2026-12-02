@@ -20,6 +20,11 @@
   margin-top: 14px;
 }
 
+/* Under a section label's rule: --rule-gap to the capitals. */
+.form-section-label + .form-prompt {
+  margin-top: calc(var(--rule-gap) - 0.316em);
+}
+
 .form-hint {
   margin-top: 8px;
   color: var(--text-grey);
@@ -52,13 +57,16 @@
   gap: 12px;
 }
 
-.film-picker-btn {
-  min-width: 112px;
-}
 
 .film-picker-results {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
   margin-top: 12px;
+}
+
+/* Bot trap: a field off screen that people never fill in. */
+.form-trap {
+  position: absolute;
+  left: -5000px;
 }

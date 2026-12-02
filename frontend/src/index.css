@@ -137,7 +137,15 @@
   --text-20: 14px;
   --text-36: 24px;
   --text-48: 36px;
-  --leading: 1.1;
+  /* Leading: paragraph copy 14/16.4 (UX, 2026-11: one value more than the
+     frames' 14/15.4); the 24 and 36px display sizes keep the frames' 1.1. */
+  --leading: 1.172;
+  --leading-display: 1.1;
+  /* Rules (horizontal lines): the text below every rule starts this far
+     under it, measured to the top of its capitals -- the dropdowns'
+     spacing, used everywhere (UX). Each place subtracts its own leading and
+     cap offset: 0.28em for display type, 0.316em for copy. */
+  --rule-gap: 13px;
   /* Tracking: -4% on every size (UX). Declared once as an em value and
      applied per element by the universal rule below, so each element
      resolves it against its own font-size. The per-size names remain as
@@ -155,7 +163,7 @@
   --weight-12: 500;
   /* Boxed buttons and fields (frames: 37px tall, buttons 202 wide). */
   --control-height: 28px;
-  --btn-min-width: 152px;
+  --btn-caret-gap: 30px;
 }
 
 [data-theme="dark"] {
@@ -296,16 +304,16 @@ select {
 
 /* ---- V3 shared controls ----
    The outlined button: a 1px box with its label on the left and a ">" on the
-   right, both 14px (UX: every boxed button and every ">" at 14pt). The
-   frames drew it 202x37 around 20px text; the box is scaled with the type
-   (x0.75 rather than x0.7, so it stays an easy target). A fixed size, like
-   all text and buttons -- it never scales with the window. */
+   right, both 14px (UX: every boxed button and every ">" at 14pt). Sized to
+   its label, with the same gap from the last letter to the ">" on every
+   button (UX): the frames' ~44px at 20px type, scaled with the type. A
+   fixed size, like all text and buttons -- it never scales with the window. */
 .lgn-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: var(--btn-min-width);
+  justify-content: flex-start;
+  justify-self: start;
+  gap: var(--btn-caret-gap);
   height: var(--control-height);
   padding: 0 9px 0 8px;
   border: 1px solid var(--rule);
@@ -698,11 +706,13 @@ textarea.lgn-field {
   text-underline-offset: 3px;
 }
 
-.timeline-spacer-row td {
-  padding: 0 0 calc(60 * var(--vdp));
+.era-nav-row td {
+  padding-bottom: calc(76 * var(--vdp));
 }
 
-.era-nav-row td {
+/* The open era's last quote is as far from the next era as the era names are
+   from each other (Figma: no extra gap around the open era). */
+.timeline-table .quote-row:has(+ .era-nav-row) td {
   padding-bottom: calc(76 * var(--vdp));
 }
 

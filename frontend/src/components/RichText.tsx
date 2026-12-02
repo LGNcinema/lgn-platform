@@ -4,7 +4,8 @@ import { Fragment, type ReactNode } from 'react';
  * Admin-written text: paragraphs separated by a blank line, single line breaks
  * kept, `**bold**` for a lead-in ("**The Library.** A growing...") and
  * `[text](https://...)` for a link -- or `[text](/?view=for-filmmakers)` for a
- * page on this site. Nothing else is interpreted, and no HTML is ever
+ * page on this site. A paragraph whose every line starts "- " is a list
+ * (square bullets, as on Invest). Nothing else is interpreted, and no HTML is ever
  * injected: everything renders as React text.
  */
 export function RichText({ text, className }: { text: string | null | undefined; className?: string }) {
@@ -12,9 +13,18 @@ export function RichText({ text, className }: { text: string | null | undefined;
   if (paragraphs.length === 0) return null;
   return (
     <div className={className}>
-      {paragraphs.map((p, i) => (
-        <p key={i}>{inline(p)}</p>
-      ))}
+      {paragraphs.map((p, i) => {
+        const lines = p.split('\n').map((l) => l.trim());
+        return lines.every((l) => l.startsWith('- ')) ? (
+          <ul key={i} className="rich-list">
+            {lines.map((l, j) => (
+              <li key={j}>{inline(l.slice(2))}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>{inline(p)}</p>
+        );
+      })}
     </div>
   );
 }

@@ -205,12 +205,6 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
     except Exception as e:
         print(f"Error fetching photos relation: {e}")
 
-    bts_sections = []
-    try:
-        bts_sections = capsule.bts_sections or []
-    except Exception as e:
-        print(f"Error fetching bts_sections relation: {e}")
-
     return schemas.CapsuleDetail(
         id=capsule.id,
         month=capsule.month,
@@ -224,6 +218,11 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         spark_url=capsule.spark_url,
         bts_copyright=capsule.bts_copyright,
         bts_credits=capsule.bts_credits,
+        bts_filmmaker=capsule.bts_filmmaker,
+        bts_intention=capsule.bts_intention,
+        bts_process=capsule.bts_process,
+        reflect_tier=capsule.reflect_tier,
+        practice_tier=capsule.practice_tier,
         created_at=capsule.created_at,
         film=film,
         reflections=reflections,
@@ -231,7 +230,6 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         bts_photos=bts_photos,
         bts_hero=bts_hero,
         bts_logo=bts_logo,
-        bts_sections=bts_sections,
     )
 
 
@@ -948,54 +946,6 @@ def admin_delete_capsule_photo(photo_id: int, db: Session = Depends(get_db), _: 
     return None
 
 
-# --- Behind-the-scenes sections -------------------------------------------
-
-@app.post(
-    "/api/admin/capsules/{capsule_id}/bts_sections",
-    response_model=schemas.BtsSection,
-    status_code=status.HTTP_201_CREATED,
-)
-def admin_create_bts_section(
-    capsule_id: int,
-    section: schemas.BtsSectionCreate,
-    db: Session = Depends(get_db),
-    _: bool = Depends(require_admin),
-):
-    _get_or_404(db, models.Capsule, capsule_id, "Capsule")
-    last = db.query(func.max(models.BtsSection.position)).filter(models.BtsSection.capsule_id == capsule_id).scalar()
-    item = models.BtsSection(**section.model_dump(), capsule_id=capsule_id, position=(last or 0) + 1)
-    db.add(item)
-    db.commit()
-    db.refresh(item)
-    return item
-
-
-@app.patch("/api/admin/bts_sections/{item_id}", response_model=schemas.BtsSection)
-def admin_update_bts_section(
-    item_id: int,
-    updates: schemas.BtsSectionUpdate,
-    db: Session = Depends(get_db),
-    _: bool = Depends(require_admin),
-):
-    item = _get_or_404(db, models.BtsSection, item_id, "Section")
-    for field, value in updates.model_dump(exclude_unset=True).items():
-        setattr(item, field, value)
-    db.commit()
-    db.refresh(item)
-    return item
-
-
-@app.delete("/api/admin/bts_sections/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def admin_delete_bts_section(
-    item_id: int,
-    db: Session = Depends(get_db),
-    _: bool = Depends(require_admin),
-):
-    db.delete(_get_or_404(db, models.BtsSection, item_id, "Section"))
-    db.commit()
-    return None
-
-
 # --- For Filmmakers: claim requests -------------------------------------------
 
 _EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -1072,16 +1022,245 @@ def admin_delete_filmmaker_request(item_id: int, db: Session = Depends(get_db), 
     return None
 
 
+# --- "Improve this question" ------------------------------------------------
+
+@app.post("/api/submissions/question-feedback", status_code=status.HTTP_201_CREATED)
+def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Session = Depends(get_db)):
+    """Feedback on one Reflect or Practice question of a published story: one
+    or more reasons, and/or a better question (with a name to credit). Nothing
+    is public; it waits in the admin's Question feedback."""
+    if _clean(feedback.website):
+        # The bot trap was filled in: look successful, store nothing.
+        return {"ok": True}
+    suggestion = _clean(feedback.suggestion)
+    if not feedback.reasons and not suggestion:
+        raise HTTPException(status_code=422, detail="Choose what feels off, or suggest a better question.")
+    capsule = db.query(models.Capsule).filter(
+        models.Capsule.id == feedback.capsule_id, _published_filter()
+    ).first()
+    if capsule is None:
+        raise HTTPException(status_code=404, detail="That story isn't available.")
+    db.add(models.QuestionFeedback(
+        capsule_id=capsule.id,
+        film_title=capsule.title,
+        section=feedback.section,
+        dimension=feedback.dimension,
+        version=feedback.version,
+        question=feedback.question.strip(),
+        reasons=",".join(dict.fromkeys(feedback.reasons)) or None,
+        suggestion=suggestion,
+        credit_name=_clean(feedback.credit_name),
+    ))
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/admin/question-feedback", response_model=List[schemas.QuestionFeedback])
+def admin_list_question_feedback(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return db.query(models.QuestionFeedback).order_by(
+        models.QuestionFeedback.created_at.desc(), models.QuestionFeedback.id.desc()
+    ).all()
+
+
+@app.get("/api/admin/question-feedback/waiting")
+def admin_question_feedback_waiting(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    questions = db.query(func.count(models.QuestionFeedback.id)).filter(models.QuestionFeedback.status == "new").scalar()
+    sections = db.query(func.count(models.SectionFeedback.id)).filter(models.SectionFeedback.status == "new").scalar()
+    return {"waiting": (questions or 0) + (sections or 0)}
+
+
+@app.patch("/api/admin/question-feedback/{item_id}", response_model=schemas.QuestionFeedback)
+def admin_update_question_feedback(
+    item_id: int,
+    updates: schemas.QuestionFeedbackUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    item = _get_or_404(db, models.QuestionFeedback, item_id, "Feedback")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.delete("/api/admin/question-feedback/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_question_feedback(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.QuestionFeedback, item_id, "Feedback"))
+    db.commit()
+    return None
+
+
+# --- "Improve this section" (Behind the film) -------------------------------
+
+@app.post("/api/submissions/section-feedback", status_code=status.HTTP_201_CREATED)
+def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session = Depends(get_db)):
+    """A note on one Behind the film section of a published story, with an
+    optional email for a reply. Nothing is public; it waits in the admin."""
+    if _clean(feedback.website):
+        # The bot trap was filled in: look successful, store nothing.
+        return {"ok": True}
+    message = _clean(feedback.message)
+    if not message:
+        raise HTTPException(status_code=422, detail="Tell us what we could improve.")
+    email = _clean(feedback.email)
+    if email and not _EMAIL_RE.fullmatch(email):
+        raise HTTPException(status_code=422, detail="That email address doesn't look right.")
+    capsule = db.query(models.Capsule).filter(
+        models.Capsule.id == feedback.capsule_id, _published_filter()
+    ).first()
+    if capsule is None:
+        raise HTTPException(status_code=404, detail="That story isn't available.")
+    db.add(models.SectionFeedback(
+        capsule_id=capsule.id, film_title=capsule.title, section=feedback.section, message=message, email=email,
+    ))
+    db.commit()
+    return {"ok": True}
+
+
+@app.get("/api/admin/section-feedback", response_model=List[schemas.SectionFeedback])
+def admin_list_section_feedback(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return db.query(models.SectionFeedback).order_by(
+        models.SectionFeedback.created_at.desc(), models.SectionFeedback.id.desc()
+    ).all()
+
+
+@app.patch("/api/admin/section-feedback/{item_id}", response_model=schemas.SectionFeedback)
+def admin_update_section_feedback(
+    item_id: int,
+    updates: schemas.QuestionFeedbackUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    item = _get_or_404(db, models.SectionFeedback, item_id, "Feedback")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.delete("/api/admin/section-feedback/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_section_feedback(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.SectionFeedback, item_id, "Feedback"))
+    db.commit()
+    return None
+
+
+# --- A witness through time --------------------------------------------------
+
+def _witness_entries(db: Session) -> List[models.WitnessEntry]:
+    order = {era: i for i, era in enumerate(schemas.WITNESS_ERAS)}
+    rows = db.query(models.WitnessEntry).order_by(models.WitnessEntry.position, models.WitnessEntry.id).all()
+    return sorted(rows, key=lambda r: order.get(r.era, len(order)))
+
+
+@app.get("/api/witness", response_model=List[schemas.WitnessEntry])
+def get_witness(response: Response, db: Session = Depends(get_db)):
+    """The quotes on "A witness through time", era by era."""
+    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    return _witness_entries(db)
+
+
+@app.get("/api/admin/witness", response_model=List[schemas.WitnessEntry])
+def admin_get_witness(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return _witness_entries(db)
+
+
+@app.post("/api/admin/witness_entries", response_model=schemas.WitnessEntry, status_code=status.HTTP_201_CREATED)
+def admin_create_witness_entry(entry: schemas.WitnessEntryCreate, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    last = db.query(func.max(models.WitnessEntry.position)).filter(models.WitnessEntry.era == entry.era).scalar()
+    item = models.WitnessEntry(**entry.model_dump(), position=(last or 0) + 1)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.patch("/api/admin/witness_entries/{item_id}", response_model=schemas.WitnessEntry)
+def admin_update_witness_entry(
+    item_id: int,
+    updates: schemas.WitnessEntryUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    item = _get_or_404(db, models.WitnessEntry, item_id, "Quote")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@app.delete("/api/admin/witness_entries/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_witness_entry(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.WitnessEntry, item_id, "Quote"))
+    db.commit()
+    return None
+
+
+# --- Universal guide --------------------------------------------------------
+
+def _guide_texts(db: Session) -> schemas.GuideTexts:
+    rows = {r.key: r.value for r in db.query(models.GuideText).all()}
+    return schemas.GuideTexts(**{k: rows.get(k, "") for k in schemas.GUIDE_TEXT_KEYS})
+
+
+@app.get("/api/guide", response_model=schemas.GuideTexts)
+def get_guide(response: Response, db: Session = Depends(get_db)):
+    """The Universal guide and the intros every story's Reflect and Practice
+    share. Short CDN cache: an edit shows within a minute."""
+    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    return _guide_texts(db)
+
+
+@app.get("/api/admin/guide", response_model=schemas.GuideTexts)
+def admin_get_guide(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    return _guide_texts(db)
+
+
+@app.put("/api/admin/guide", response_model=schemas.GuideTexts)
+def admin_put_guide(texts: schemas.GuideTexts, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """Replace the Universal guide's text (live at once)."""
+    for key, value in texts.model_dump().items():
+        row = db.get(models.GuideText, key)
+        if row is None:
+            db.add(models.GuideText(key=key, value=value))
+        elif row.value != value:
+            row.value = value
+    db.commit()
+    return _guide_texts(db)
+
+
 # --- About pages -----------------------------------------------------------
 
+def _legal_text(content: schemas.AboutContent) -> list:
+    """The legal page's text, in order, to tell whether a publish changes it."""
+    return [(s.page, s.heading, s.body) for s in content.sections if s.page in schemas.LEGAL_PAGES]
+
+
+def _published_about(db: Session) -> Optional[schemas.AboutContent]:
+    published = db.get(models.AboutPublished, 1)
+    return schemas.AboutContent.model_validate_json(published.content) if published else None
+
+
 def _about_content(db: Session) -> schemas.AboutContent:
+    """The working copy. Its legal "Last updated" is the published one while
+    the legal text is unchanged, and now once it has been edited -- what a
+    publish would set."""
     sections = db.query(models.AboutSection).order_by(
         models.AboutSection.page, models.AboutSection.position, models.AboutSection.id
     ).all()
     people = db.query(models.Person).order_by(
         models.Person.category, models.Person.position, models.Person.id
     ).all()
-    return schemas.AboutContent(sections=sections, people=people)
+    content = schemas.AboutContent(sections=sections, people=people)
+    published = _published_about(db)
+    if published is not None and _legal_text(published) == _legal_text(content):
+        content.legal_updated_at = published.legal_updated_at
+    elif _legal_text(content):
+        content.legal_updated_at = datetime.utcnow()
+    return content
 
 
 def _about_snapshot_json(content: schemas.AboutContent) -> str:
@@ -1092,11 +1271,11 @@ def _about_snapshot_json(content: schemas.AboutContent) -> str:
 def _about_admin(db: Session) -> schemas.AdminAboutContent:
     working = _about_content(db)
     published = db.get(models.AboutPublished, 1)
+    snapshot = _published_about(db)
     return schemas.AdminAboutContent(
         **working.model_dump(),
         published_at=published.published_at if published else None,
-        has_unpublished_changes=published is None
-        or schemas.AboutContent.model_validate_json(published.content).model_dump() != working.model_dump(),
+        has_unpublished_changes=snapshot is None or snapshot.model_dump() != working.model_dump(),
     )
 
 

@@ -19,7 +19,7 @@
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
   font-weight: var(--weight-display);
-  line-height: var(--leading);
+  line-height: var(--leading-display);
 }
 
 /* Its top just above the bottom of "Build" to the right (Justin, after
@@ -55,8 +55,15 @@
   border-top: 1px solid var(--rule);
 }
 
+/* The intro: its first line level with "Invest" beside it (capital tops
+   aligned), as wide as For Filmmakers', and more room before Build (UX). */
+.invest-intro {
+  max-width: calc(1010 * var(--dp));
+  margin-top: 6px;
+}
+
 .invest-intro + .invest-row {
-  margin-top: 14px;
+  margin-top: calc(48 * var(--vdp));
 }
 
 .invest-row-toggle {
@@ -64,7 +71,7 @@
   justify-content: space-between;
   align-items: flex-start;
   width: 100%;
-  padding: 2px 0 calc(40 * var(--vdp));
+  padding: calc(var(--rule-gap) - 0.28em) 0 calc(40 * var(--vdp));
   border: none;
   background: none;
   color: var(--primary);

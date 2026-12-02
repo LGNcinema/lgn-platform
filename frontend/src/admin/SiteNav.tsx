@@ -1,47 +1,73 @@
 /**
- * The sidebar's Site pages card, under Storyboard: the pages that aren't a
- * story -- the About pages' text and filmmakers' requests to claim a guide.
+ * The sidebar's cards under Storyboard, for what isn't a story:
+ * - Feedback and requests (first, as it is what needs answering): notes from
+ *   "Improve this question / section" and filmmakers' requests to claim a guide;
+ * - Site pages: the About pages, the three pages of their own (A witness
+ *   through time, Privacy / terms / accessibility, For filmmakers) and the
+ *   Universal guide every story's Reflect and Practice share.
  */
-export type SitePage = 'about' | 'requests';
+export const SITE_PAGES = ['about', 'witness', 'legal', 'filmmakers', 'guide', 'feedback', 'requests'] as const;
+export type SitePage = (typeof SITE_PAGES)[number];
 
 interface SiteNavProps {
   active: SitePage | null;
   /** Claim requests waiting for a reply. */
   waitingRequests: number;
+  /** "Improve this question / section" notes not yet reviewed. */
+  waitingFeedback: number;
   onOpen: (page: SitePage) => void;
 }
 
-const PAGES: { id: SitePage; title: string; sub: string }[] = [
-  { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
-  { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For Filmmakers page' },
+const GROUPS: { title: string; pages: { id: SitePage; title: string; sub: string }[] }[] = [
+  {
+    title: 'Feedback and requests',
+    pages: [
+      { id: 'feedback', title: 'Feedback', sub: 'Improve this question / section' },
+      { id: 'requests', title: 'Filmmaker requests', sub: 'Claims from the For filmmakers page' },
+    ],
+  },
+  {
+    title: 'Site pages',
+    pages: [
+      { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
+      { id: 'witness', title: 'A witness through time', sub: 'The intro and the quotes, by era' },
+      { id: 'legal', title: 'Privacy, terms, accessibility', sub: 'From the footer' },
+      { id: 'filmmakers', title: 'For filmmakers', sub: 'The page’s text' },
+      { id: 'guide', title: 'Universal guide', sub: 'Reflect and Practice for every story' },
+    ],
+  },
 ];
 
-export function SiteNav({ active, waitingRequests, onOpen }: SiteNavProps) {
+export function SiteNav({ active, waitingRequests, waitingFeedback, onOpen }: SiteNavProps) {
   return (
-    <section className="admin-picker admin-sb-nav" aria-label="Site pages">
-      <h2 className="admin-section-title">Site pages</h2>
-      {PAGES.map((p) => {
-        const count = p.id === 'requests' ? waitingRequests : 0;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            className={`admin-capsule-row admin-sb-nav-row${active === p.id ? ' is-selected' : ''}`}
-            aria-current={active === p.id ? 'page' : undefined}
-            onClick={() => onOpen(p.id)}
-          >
-            <span>
-              <span className="admin-sb-nav-title">{p.title}</span>
-              <span className="admin-sb-nav-sub">{count > 0 ? `${count} waiting` : p.sub}</span>
-            </span>
-            {count > 0 && (
-              <span className="admin-count" aria-hidden="true">
-                {count}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </section>
+    <>
+      {GROUPS.map((group) => (
+        <section key={group.title} className="admin-picker admin-sb-nav" aria-label={group.title}>
+          <h2 className="admin-section-title">{group.title}</h2>
+          {group.pages.map((p) => {
+            const count = p.id === 'requests' ? waitingRequests : p.id === 'feedback' ? waitingFeedback : 0;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className={`admin-capsule-row admin-sb-nav-row${active === p.id ? ' is-selected' : ''}`}
+                aria-current={active === p.id ? 'page' : undefined}
+                onClick={() => onOpen(p.id)}
+              >
+                <span>
+                  <span className="admin-sb-nav-title">{p.title}</span>
+                  <span className="admin-sb-nav-sub">{count > 0 ? `${count} waiting` : p.sub}</span>
+                </span>
+                {count > 0 && (
+                  <span className="admin-count" aria-hidden="true">
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </section>
+      ))}
+    </>
   );
 }

@@ -14,8 +14,13 @@ import {
 import { AdminLogin } from './AdminLogin';
 import { CapsulePicker } from './CapsulePicker';
 import { StoryboardNav } from './StoryboardNav';
-import { SiteNav, type SitePage } from './SiteNav';
+import { SITE_PAGES, SiteNav, type SitePage } from './SiteNav';
+import { FilmmakersPagePanel } from './panels/FilmmakersPagePanel';
+import { WitnessPanel } from './panels/WitnessPanel';
 import { AboutPanel } from './panels/AboutPanel';
+import { GuidePanel } from './panels/GuidePanel';
+import { SaveAllBar } from './panels/Fields';
+import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
@@ -53,7 +58,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'film', label: 'Watch' },
   { id: 'reflect', label: 'Reflect' },
   { id: 'practice', label: 'Practice' },
-  { id: 'bts', label: 'Behind the Film' },
+  { id: 'bts', label: 'Behind the film' },
   { id: 'details', label: 'Details' },
   { id: 'preview', label: 'Preview' },
   { id: 'storyboard', label: 'Storyboard' },
@@ -120,6 +125,7 @@ export function AdminApp() {
   const [pendingCounts, setPendingCounts] = useState<Record<number, number>>({});
   /** Filmmaker claim requests not yet answered. */
   const [waitingRequests, setWaitingRequests] = useState(0);
+  const [waitingFeedback, setWaitingFeedback] = useState(0);
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stayRef = useRef<HTMLButtonElement | null>(null);
@@ -136,9 +142,11 @@ export function AdminApp() {
   /** Every story's storyboard submissions in one place. */
   const reviewAll = useMatch('/admin/storyboard') !== null;
   /** A site page (not a story): the About pages or filmmaker requests. */
-  const aboutMatch = useMatch('/admin/about');
-  const requestsMatch = useMatch('/admin/requests');
-  const sitePage: SitePage | null = aboutMatch ? 'about' : requestsMatch ? 'requests' : null;
+  const pageMatch = useMatch('/admin/:page');
+  const sitePage: SitePage | null =
+    pageMatch && (SITE_PAGES as readonly string[]).includes(pageMatch.params.page ?? '')
+      ? (pageMatch.params.page as SitePage)
+      : null;
 
   const routeCapsuleId = tabMatch?.params.capsuleId ?? capsuleOnlyMatch?.params.capsuleId;
   const parsedId = routeCapsuleId ? Number(routeCapsuleId) : NaN;
@@ -209,6 +217,8 @@ export function AdminApp() {
       setPendingCounts(Object.fromEntries(Object.entries(counts).map(([id, n]) => [Number(id), n])));
       const requests = await adminFetch<{ waiting: number }>('/api/admin/filmmaker-requests/waiting');
       setWaitingRequests(requests.waiting);
+      const feedback = await adminFetch<{ waiting: number }>('/api/admin/question-feedback/waiting');
+      setWaitingFeedback(feedback.waiting);
     } catch {
       // Badges are a convenience; the Storyboard tab itself still loads.
     }
@@ -556,6 +566,7 @@ export function AdminApp() {
             <SiteNav
               active={sitePage}
               waitingRequests={waitingRequests}
+              waitingFeedback={waitingFeedback}
               onOpen={(page) => {
                 if (sitePage === page) return;
                 runGuarded('Leaving this page will discard them.', () => {
@@ -570,7 +581,32 @@ export function AdminApp() {
               <StoryboardPanel capsuleId={null} pendingCounts={pendingCounts} onReviewed={() => void refreshCounts()} />
             ) : sitePage === 'about' ? (
               <div className="admin-panel">
-                <AboutPanel />
+                <SaveAllBar />
+                <AboutPanel pages="about" />
+              </div>
+            ) : sitePage === 'legal' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <AboutPanel pages="legal" />
+              </div>
+            ) : sitePage === 'filmmakers' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <FilmmakersPagePanel />
+              </div>
+            ) : sitePage === 'witness' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <WitnessPanel />
+              </div>
+            ) : sitePage === 'guide' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <GuidePanel />
+              </div>
+            ) : sitePage === 'feedback' ? (
+              <div className="admin-panel">
+                <QuestionFeedbackPanel onReviewed={() => void refreshCounts()} />
               </div>
             ) : sitePage === 'requests' ? (
               <div className="admin-panel">
@@ -638,6 +674,8 @@ export function AdminApp() {
                     </button>
                   ))}
                 </div>
+
+                {capsule && activeTab !== 'preview' && activeTab !== 'storyboard' && <SaveAllBar />}
 
                 <div
                   className="admin-panel"

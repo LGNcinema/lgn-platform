@@ -4,8 +4,9 @@ import './SiteHeader.css';
 
 export type SiteView =
   | 'campfire' | 'capsule' | 'watch' | 'storyboard'
-  | 'timeline' | 'about' | 'invest' | 'for-filmmakers';
+  | 'timeline' | 'about' | 'invest' | 'for-filmmakers' | 'legal';
 
+/** The About menu's four pages. */
 export type AboutSubView = 'life-numbers' | 'lgn-cinema' | 'people' | 'faqs';
 
 interface Props {

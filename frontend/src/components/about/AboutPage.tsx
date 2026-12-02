@@ -19,7 +19,7 @@ const MENU: { key: AboutSubView; label: string }[] = [
   { key: 'life-numbers', label: 'Life > Numbers' },
   { key: 'lgn-cinema', label: 'LGN Cinema' },
   { key: 'people', label: 'People' },
-  { key: 'faqs', label: 'FAQs + Credits' },
+  { key: 'faqs', label: 'FAQs' },
 ];
 
 const PEOPLE_GROUPS: { key: PersonCategory; label: string }[] = [
@@ -28,21 +28,12 @@ const PEOPLE_GROUPS: { key: PersonCategory; label: string }[] = [
   { key: 'advisory', label: 'Advisory Council' },
 ];
 
-type Load = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; content: AboutContent };
+export type AboutLoad = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; content: AboutContent };
 
-/**
- * The About pages. Figma "ABOUT—LIFE > NUMBERS", "—LGN CINEMA", "—PEOPLE"
- * and "—FAQ's + Credits": the menu on the left (the current page marked
- * "> " and in black, the others grey), the text from the 660 line, and a
- * fixed photo -- on the right, or under the menu on People.
- *
- * The text is edited in the admin's About pages (sections and people), so
- * it is fetched; the layout, menu and photos are fixed.
- */
-export function AboutPage({ sub, onSelect, theme, content }: Props) {
-  const [fetched, setFetched] = useState<Load>({ state: 'loading' });
-  const mobile = useClient() === 'mobile';
-
+/** The published About content (sections, people, the legal page), or the
+ *  admin preview's working copy when it is passed in. */
+export function useAboutContent(content?: AboutContent): AboutLoad {
+  const [fetched, setFetched] = useState<AboutLoad>({ state: 'loading' });
   useEffect(() => {
     if (content) return;
     const controller = new AbortController();
@@ -57,7 +48,21 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
       });
     return () => controller.abort();
   }, [content]);
-  const load: Load = content ? { state: 'ready', content } : fetched;
+  return content ? { state: 'ready', content } : fetched;
+}
+
+/**
+ * The About pages. Figma "ABOUT—LIFE > NUMBERS", "—LGN CINEMA", "—PEOPLE"
+ * and "—FAQ's": the menu on the left (the current page marked
+ * "> " and in black, the others grey), the text from the 660 line, and a
+ * fixed photo -- on the right, or under the menu on People.
+ *
+ * The text is edited in the admin's About pages (sections and people), so
+ * it is fetched; the layout, menu and photos are fixed.
+ */
+export function AboutPage({ sub, onSelect, theme, content }: Props) {
+  const load = useAboutContent(content);
+  const mobile = useClient() === 'mobile';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -153,7 +158,7 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
 
         {sub === 'faqs' && (
           <>
-            <h1 className="visually-hidden">FAQs and Credits</h1>
+            <h1 className="visually-hidden">FAQs</h1>
             <Faqs items={sections('faqs')} />
             {sections('credits').map((s) => (
               <section key={s.id} className="about-credits">
@@ -225,7 +230,7 @@ function PersonRow({ person }: { person: Person }) {
 
 /** Questions as ruled rows, all closed to start; one open at a time. A
  *  question without an answer yet is shown but can't open. */
-function Faqs({ items }: { items: AboutSection[] }) {
+export function Faqs({ items }: { items: AboutSection[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const ids = useId();
   return (

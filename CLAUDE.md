@@ -90,39 +90,74 @@ licensed font files (see Fonts).
 - Publishing: `capsules.is_active` means published (not exclusive); scheduling
   is derived at read time from `publish_at` (naive UTC). Use the server's
   `is_published`; public GETs serve published stories only.
-- Photos (story Behind the Film photos, storyboard photos) are stored as bytea,
+- Photos (story Behind the film photos, storyboard photos) are stored as bytea,
   shrunk in the browser before upload, and served with CDN caching (`s-maxage`)
   so views don't draw on Neon's 5 GB/month transfer.
 
 ## Features at a glance
 
 - **Story page:** Watch / Reflect / Practice tabs; Reflect and Practice are
-  organised as Self / Neighbor / World. The panel's labels: tier dots
-  (LGN Presents stories are 4, LGN + Filmmaker), and popups for How these
+  organised as Self / Neighbor / World. Guide versions: Universal (1 dot),
+  AI-started, LGN, Filmmaker (4; was "LGN + Filmmaker"). A story's own
+  Reflect / Practice has a version (`capsules.reflect_tier` /
+  `practice_tier`); the site-wide Universal one (`guide_texts`, admin Site
+  pages > Universal guide, which also holds the intros every version shares
+  and World practice's buttons) is always offered beside it. Each tab shows
+  the most specific first, with a caret to the other; the panel's top-left
+  label is the story's most specific. Popups: How these
   guides are made, Share, Need support? and + Cast and Crew. Reflect answers
   are never stored or sent (the copy promises "nothing you write is saved"):
   memory only, and "Copy" puts one on the clipboard. Practice has Add to
-  Calendar (.ics / Google, nothing sent to LGN).
-- **About pages** (Life > Numbers, LGN Cinema, People, FAQs + Credits): text
+  Calendar (.ics / Google, nothing sent to LGN); World practice has the
+  Universal guide's link buttons (Idealist, Meetup) instead. Each open
+  question has "Improve this question." (popup: reasons, a better question,
+  a name to credit) -> `question_feedback`, the admin's Site pages >
+  Feedback; the visitor's own reflection is never sent.
+- **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
   (a `/...` url links within the site). Edits are a draft: the admin
   previews them on the real page and presses Publish; the public pages serve
   the snapshot in `about_published` (Discard resets the draft to it).
+- **Privacy, Terms & Accessibility** (`?view=legal`, its own page like For Filmmakers, from the
+  footer): edited on the admin's About pages tab like the rest (pages
+  `legal`, `legal-contact`, `legal-note`; a heading-less `legal` section is
+  the intro, each headed one a dropdown; `- ` lines make a list). "Last
+  updated" is `legal_updated_at` in the snapshot: set by a publish that
+  changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
   in `index.html`; edited in Givebutter, not here) under the title.
-- **For Filmmakers:** claim-a-guide requests (`filmmaker_requests`), reviewed
-  in the admin's Site pages > Filmmaker requests.
-- **Behind the Film** ("How this film was made", `?section=making`): large
-  picture, credits ("Role: Name, Name" lines), a 3x3 gallery and reorderable
-  written sections; edited on the admin's Behind the Film tab.
+- **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
+  `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
+  requests (`filmmaker_requests`) are reviewed in Feedback and requests >
+  Filmmaker requests.
+- **A witness through time** (`?view=timeline`, `WitnessPage.tsx`): the
+  intro (`guide_texts` `witness_intro`) and quotes (`witness_entries`: era,
+  recorded, source, quote, tag) by era, edited in Site pages > A witness
+  through time. The Tag column is hidden on the page.
+- **Admin sidebar:** Stories, Storyboard, Feedback and requests (Feedback,
+  Filmmaker requests), then Site pages (About pages, A witness through time,
+  Privacy / terms / accessibility, For filmmakers, Universal guide).
+- **Behind the film** (`?section=making`): large picture; the title, facts
+  and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
+  lines, a blank line starts a new ruled group) on the left; Filmmaker,
+  Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)
+  on the right, with a site-wide button under Intention and Process
+  (`guide_texts` `bts_*_button`); the gallery in rows of three. Each
+  section has "Improve this section" (a note and an optional email ->
+  `section_feedback`, in Site pages > Feedback with question feedback).
+  Edited on the admin's Behind the film tab; preview it on the Preview tab.
 - **Storyboard:** open to read; submissions need admin approval; the admin has
   a Storyboard page (sidebar) for every story, with rule-based spam hints.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
-  tabs Watch, Reflect, Practice, Behind the Film, Details, Preview, Storyboard.
-  Preview renders the real page in a 1920x1080 iframe.
+  tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
+  Preview renders the real page in a 1920x1080 iframe. "Save all changes"
+  at the top of each editing tab (and About pages / Universal guide) runs
+  every section's pending save: each `SaveBar` registers its save while it
+  has changes (`registerSaver` in adminClient.ts), so a new form gets it by
+  using `SaveBar` and returning its save's promise from `onSave`.
 
 ## Open items
 
@@ -132,24 +167,18 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- Held migration -- add it to `backend/migrations/` only once the 2026-11
-  design update is live in production (old code still reads these), and
-  export anything worth keeping from the three tables first:
-  ```sql
-  ALTER TABLE capsules DROP COLUMN IF EXISTS reflect_intro, DROP COLUMN IF EXISTS practice_title;
-  ALTER TABLE reflections DROP COLUMN IF EXISTS introduction;
-  DROP TABLE IF EXISTS contact_submissions, film_submissions, user_reflections;
-  ```
-  (Submit a film and Contact are retired -- For Filmmakers replaces them;
-  `user_reflections` was never called and contradicts "nothing is saved".)
 - Placeholders on screen until real copy: two Invest Give lines (in code),
   People bios and one FAQ answer (admin-editable).
-- Practice: displayed as the instruction (first line, black) and "For
-  example:" options (the rest, grey, lettered) until UX settles the model --
-  per Karson, every film gets a universal option plus one at its tier.
+- Practice: the instruction (first line, black) and "For example:" options
+  (the rest, grey, bulleted). AI-started versions may later be generated
+  automatically; for now the admin picks the version by hand.
 - Waiting on `beyond-the-screen` (Cooper): the searched-film popups and entry
-  points (Improve this page / this question / this section, the contribute
-  form, Where to watch, "Not the right film?"). No Privacy / terms /
-  accessibility page yet (footer text only).
+  points (Improve this page / this section, the contribute form, Where to
+  watch, "Not the right film?"). "Improve this question" is built for LGN
+  stories (`question_feedback`); Cooper's `film_feedback` covers searched
+  films, so the two inboxes may want merging once his branch lands.
+- Privacy, Terms & Accessibility: the full documents (Karson / JoJo) and
+  their "Read full ..." buttons are still to come; "[accessibility contact
+  email]" is a placeholder in the admin text.
 - Deferred: film submissions section, desktop/mobile preview toggle, poster
   upload, Spark link placement, Geme's return.

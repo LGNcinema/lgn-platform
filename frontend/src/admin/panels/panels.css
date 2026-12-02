@@ -981,3 +981,11 @@
 .admin-portal .apnl-publish + .apnl-preview-frame {
   margin-bottom: 18px;
 }
+
+/* "Save all changes" at the top of the panel: the button and its status line,
+   no box. */
+.apnl-saveall {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}

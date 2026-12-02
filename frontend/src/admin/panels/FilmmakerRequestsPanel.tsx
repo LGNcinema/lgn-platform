@@ -1,5 +1,5 @@
 /**
- * FilmmakerRequestsPanel -- requests from the For Filmmakers page: makers
+ * FilmmakerRequestsPanel -- requests from the For filmmakers page: makers
  * claiming a film's guide (with a link to their work) and cast or crew sharing
  * how it was made. Nothing is public; each request is followed up by hand and
  * marked replied, then closed.
@@ -72,7 +72,7 @@ export function FilmmakerRequestsPanel({ onReviewed }: Props) {
     <div className="apnl">
       <PanelHead
         title="Filmmaker requests"
-        description="From the For Filmmakers page. Confirm who sent each one (usually through a public contact for them or the film) before changing a guide."
+        description="From the For filmmakers page. Confirm who sent each one (usually through a public contact for them or the film) before changing a guide."
       />
       <div className="admin-tabs" role="tablist" aria-label="Show">
         {[...STATUSES, { id: 'all' as const, label: 'All' }].map((s) => (

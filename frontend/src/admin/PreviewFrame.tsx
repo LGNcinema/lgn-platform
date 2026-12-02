@@ -26,6 +26,7 @@ import { SiteFooter } from '../components/chrome/SiteFooter';
 import { SiteHeader } from '../components/chrome/SiteHeader';
 import type { AboutContent, CapsuleDetail, CapsulePhoto } from '../types';
 import { AboutPage } from '../components/about/AboutPage';
+import { LegalPage } from '../components/about/LegalPage';
 import type { AboutSubView } from '../components/chrome/SiteHeader';
 import { API_URL, getToken } from './adminClient';
 
@@ -33,7 +34,11 @@ import { API_URL, getToken } from './adminClient';
  *  working copy (About pages > Preview). */
 export type PreviewMessage =
   | { type: 'lgn-preview'; capsule: CapsuleDetail }
-  | { type: 'lgn-preview-about'; content: AboutContent; sub: AboutSubView };
+  | { type: 'lgn-preview-about'; content: AboutContent; sub: AboutPreviewPage };
+
+/** An About page, or Privacy, Terms & Accessibility (its text is edited with
+ *  the About pages', though on the site it is a page of its own). */
+export type AboutPreviewPage = AboutSubView | 'legal';
 
 /** What this page sends once it is listening, so the tab knows to post. */
 export const PREVIEW_READY = 'lgn-preview-ready';
@@ -50,7 +55,7 @@ async function loadAdminPhoto(photo: CapsulePhoto): Promise<Blob | null> {
 
 export function PreviewFrame() {
   const [data, setData] = useState<PreviewMessage | null>(null);
-  // The Preview tab's second window opens on Behind the Film (?section=making).
+  // The Preview tab's second window opens on Behind the film (?section=making).
   const [section, setSection] = useState<StorySection>(() =>
     new URLSearchParams(window.location.search).get('section') === 'making' ? 'making' : 'watch',
   );
@@ -119,19 +124,28 @@ export function PreviewFrame() {
   );
 }
 
-/** An About page as the site renders it, from the working copy. The menu
- *  works inside the frame; the admin's page tabs choose where it starts. */
-function AboutPreview({ content, sub }: { content: AboutContent; sub: AboutSubView }) {
-  const [page, setPage] = useState(sub);
+/** An About page (or the legal page) as the site renders it, from the working
+ *  copy. The menu and footer work inside the frame; the admin's page tabs
+ *  choose where it starts. */
+function AboutPreview({ content, sub }: { content: AboutContent; sub: AboutPreviewPage }) {
+  const [page, setPage] = useState<AboutPreviewPage>(sub);
   useEffect(() => setPage(sub), [sub]);
   return (
     <>
-      <SiteHeader currentView="about" theme="light" onNavigate={noop} />
+      <SiteHeader currentView={page === 'legal' ? 'legal' : 'about'} theme="light" onNavigate={noop} />
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
         <main>
-          <AboutPage sub={page} onSelect={setPage} theme="light" content={content} />
+          {page === 'legal' ? (
+            <LegalPage content={content} />
+          ) : (
+            <AboutPage sub={page} onSelect={setPage} theme="light" content={content} />
+          )}
         </main>
-        <SiteFooter theme="light" onNavigate={noop} onOpenAbout={setPage} />
+        <SiteFooter
+          theme="light"
+          onNavigate={(view) => view === 'legal' && setPage('legal')}
+          onOpenAbout={setPage}
+        />
       </div>
     </>
   );

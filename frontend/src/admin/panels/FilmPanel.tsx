@@ -201,7 +201,7 @@ export function FilmPanel({ capsule, onSaved }: PanelProps) {
       return;
     }
 
-    void save.run(async () => {
+    return save.run(async () => {
       // PUT is an upsert: it creates the film row when the capsule has none.
       const saved = await adminFetch<Film>(`/api/admin/capsules/${capsule.id}/film`, {
         method: 'PUT',

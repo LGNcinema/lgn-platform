@@ -44,6 +44,16 @@ class Capsule(Base):
     # are one "Role: Name, Name" per line; a blank line starts a new group.
     bts_copyright = Column(Text, nullable=True)
     bts_credits = Column(Text, nullable=True)
+    # Behind the film's three sections (migrations/20261129120000_bts_film_sections.sql):
+    # the filmmaker, why the film exists, and how it was made.
+    bts_filmmaker = Column(Text, nullable=True)
+    bts_intention = Column(Text, nullable=True)
+    bts_process = Column(Text, nullable=True)
+    # Which version the story's own Reflect and Practice are (ai / lgn /
+    # filmmaker; migrations/20261128130000_guide_versions.sql). Universal, the
+    # site-wide version in guide_texts, is always offered beside them.
+    reflect_tier = Column(String(16), nullable=False, default="filmmaker")
+    practice_tier = Column(String(16), nullable=False, default="filmmaker")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     @hybrid_property
@@ -75,7 +85,6 @@ class Capsule(Base):
         "CapsulePhoto", back_populates="capsule", cascade="all, delete-orphan",
         order_by="(CapsulePhoto.position, CapsulePhoto.id)",
     )
-    bts_sections = relationship("BtsSection", back_populates="capsule", cascade="all, delete-orphan", order_by="(BtsSection.position, BtsSection.id)")
 
     def _photo_refs(self, kind):
         return [
@@ -203,22 +212,6 @@ class StoryboardSubmission(Base):
         return "pending" if self.reviewed_at is None else "declined"
 
 
-
-class BtsSection(Base):
-    """A written section of the behind-the-scenes page: an optional heading
-    and its paragraphs."""
-    __tablename__ = "bts_sections"
-
-    id = Column(Integer, primary_key=True, index=True)
-    capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="CASCADE"), nullable=False)
-    heading = Column(Text, nullable=True)
-    body = Column(Text, nullable=False)
-    position = Column(Integer, nullable=False, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    capsule = relationship("Capsule", back_populates="bts_sections")
-
-
 class CapsulePhoto(Base):
     """A story's behind-the-scenes photo. The admin's browser shrinks it before
     upload, so the image lives in the row (deferred: list reads never load it)
@@ -238,7 +231,7 @@ class CapsulePhoto(Base):
 
 class AboutSection(Base):
     """One section of an About page: a heading and its paragraphs, edited in
-    the admin's About pages. `page` is one of ABOUT_PAGES (schemas.py); on
+    the admin's About pages. `page` is one of AboutPage (schemas.py); on
     FAQs the heading is the question and the body its answer."""
     __tablename__ = "about_sections"
 
@@ -291,6 +284,77 @@ class FilmmakerRequest(Base):
     status = Column(String, nullable=False, default="new")
     admin_note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class QuestionFeedback(Base):
+    """"Improve this question" on a story's Reflect or Practice: what a visitor
+    found wrong with one question (reasons) and, optionally, a better one and a
+    name to credit. Reviewed in the admin's Site pages > Question feedback.
+    The question is kept as it read then, since the guide can change."""
+    __tablename__ = "question_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    film_title = Column(Text, nullable=True)
+    section = Column(String(16), nullable=False)    # reflect / practice
+    dimension = Column(String(16), nullable=False)  # self / neighbor / world
+    version = Column(String(16), nullable=False)    # universal / ai / lgn / filmmaker
+    question = Column(Text, nullable=False)
+    # Comma-separated: generic, confusing, insensitive, spoilers, inaccurate.
+    reasons = Column(Text, nullable=True)
+    suggestion = Column(Text, nullable=True)
+    credit_name = Column(Text, nullable=True)
+    # new -> reviewed -> resolved
+    status = Column(String(16), nullable=False, default="new")
+    admin_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SectionFeedback(Base):
+    """"Improve this section" on a story's Behind the film page: a note on the
+    accuracy of one section (Filmmaker, Intention or Process) and, optionally,
+    an email for a reply. Reviewed with question feedback in the admin's Site
+    pages > Feedback."""
+    __tablename__ = "section_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    film_title = Column(Text, nullable=True)
+    section = Column(String(16), nullable=False)  # filmmaker / intention / process
+    message = Column(Text, nullable=False)
+    email = Column(Text, nullable=True)
+    # new -> reviewed -> resolved
+    status = Column(String(16), nullable=False, default="new")
+    admin_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class WitnessEntry(Base):
+    """One quote on "A witness through time": its era (one of the page's eight,
+    see WITNESS_ERAS in schemas.py), when it was recorded, its source, the
+    quote and its tag ("Life > Money"), in `position` order within the era.
+    Edited in the admin's Site pages > A witness through time."""
+    __tablename__ = "witness_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    era = Column(String(64), nullable=False)
+    recorded = Column(Text, nullable=True)
+    source = Column(Text, nullable=False)
+    quote = Column(Text, nullable=False)
+    tag = Column(Text, nullable=True)
+    position = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class GuideText(Base):
+    """The Universal guide and the text every story's Reflect and Practice
+    share, edited in the admin's Site pages > Universal guide. One row per key
+    in schemas.GUIDE_TEXT_KEYS."""
+    __tablename__ = "guide_texts"
+
+    key = Column(String(32), primary_key=True)
+    value = Column(Text, nullable=False, default="")
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 class AboutPublished(Base):

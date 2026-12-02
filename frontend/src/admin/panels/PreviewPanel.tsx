@@ -13,7 +13,7 @@
  * and came out wrong. In its own 1920-wide window it lays out exactly as on a
  * 1920 x 1080 screen; the scale only shrinks the picture. Expand fills the
  * screen with it for a closer look. Below it, a second window opens on the
- * story's Behind the Film page.
+ * story's Behind the film page.
  *
  * The story is posted into the frame rather than fetched there, so it is the
  * draft this tab already holds. Nothing here is a public route: the frame shows
@@ -38,7 +38,7 @@ const FRAME_H = 1080;
 interface WindowProps {
   /** What the frame should render (see PreviewFrame), re-sent when it changes. */
   message: PreviewMessage;
-  /** The frame's URL: /admin/preview-frame, with ?section=making for Behind the Film. */
+  /** The frame's URL: /admin/preview-frame, with ?section=making for Behind the film. */
   src: string;
   label: string;
   /** Left of the status text: e.g. the story's publication pill. */
@@ -160,7 +160,7 @@ export function PreviewPanel({ capsule }: PanelProps) {
     <div className="apnl apnl--wide">
       <PanelHead
         title="Preview"
-        description="How this story will look on the public site, rendered with the site's own components: the story page, then its Behind the Film page. Nothing here is visible to anyone else until the story is published."
+        description="How this story will look on the public site, rendered with the site's own components: the story page, then its Behind the film page (its “+ Cast and Crew” opens the popup). Nothing here is visible to anyone else until the story is published."
       />
 
       <Note>
@@ -187,16 +187,17 @@ export function PreviewPanel({ capsule }: PanelProps) {
         <PreviewWindow
           message={message}
           src="/admin/preview-frame?section=making"
-          label="Behind the Film"
+          label="Behind the film"
           status={<StatusPill state={state} />}
           stateLine={stateLine}
         />
       ) : (
         <Note>
-          This story has no Behind the Film page yet, so Watch shows no &ldquo;How this film was made&rdquo;
-          button. Add content on the <strong>Behind the Film</strong> tab.
+          This story has no Behind the film page yet, so Watch shows no &ldquo;Behind the film&rdquo; button.
+          Add content on the <strong>Behind the film</strong> tab.
         </Note>
       )}
+
     </div>
   );
 }

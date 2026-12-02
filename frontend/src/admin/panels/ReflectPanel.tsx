@@ -1,6 +1,7 @@
 /**
- * ReflectPanel -- the story's Reflect tab, in V3's shape: Self / Neighbor /
- * World, each holding as many questions as you add. The first question in each is the featured one. Visitors write
+ * ReflectPanel -- the story's Reflect tab: its version (AI-started, LGN or
+ * Filmmaker), then Self / Neighbor / World, each holding as many questions as
+ * you add; Universal (Site pages) is always offered beside it. The first question in each is the featured one. Visitors write
  * their answers privately on the site.
  */
 import type { Dimension, Reflection } from '../../types';
@@ -8,6 +9,7 @@ import { DIMENSIONS } from '../../components/campfire/campfire';
 import { ListPanel, Note, PanelHead, Section } from './Fields';
 import type { ListFieldSpec, PanelProps } from './Fields';
 import { str } from './formState';
+import { GuideVersionField } from './GuideVersionField';
 
 type QuestionDraft = { content: string };
 
@@ -37,6 +39,10 @@ export function ReflectPanel({ capsule, onSaved }: PanelProps) {
         title="Reflect"
         description="What visitors are asked after the film. Their answers stay private, on their own device."
       />
+
+      <Section>
+        <GuideVersionField capsule={capsule} section="reflect" onSaved={onSaved} />
+      </Section>
 
       {DIMENSIONS.map(({ key, label }) => (
         <Section key={key} title={label}>

@@ -1,5 +1,45 @@
 export type Dimension = 'self' | 'neighbor' | 'world';
 
+/** A guide's version, least to most curated. A story's own Reflect and
+ *  Practice are one of the last three; Universal is site-wide. */
+export type GuideVersion = 'universal' | 'ai' | 'lgn' | 'filmmaker';
+export type StoryGuideTier = Exclude<GuideVersion, 'universal'>;
+
+/** The Universal guide and the text every story's Reflect and Practice share
+ *  (GET /api/guide). practice_*: the instruction, then one example per line;
+ *  world_links: "Label | URL" per line. */
+export interface GuideTexts {
+  reflect_intro: string;
+  reflect_self: string;
+  reflect_neighbor: string;
+  reflect_world: string;
+  practice_intro: string;
+  practice_self: string;
+  practice_neighbor: string;
+  practice_world: string;
+  world_links: string;
+  /** The button under Behind the film's Intention / Process on every film,
+   *  "Label | URL" (hidden while empty). */
+  bts_intention_button: string;
+  bts_process_button: string;
+  /** For filmmakers: above the form, and the left column under the title. */
+  filmmakers_intro: string;
+  filmmakers_side: string;
+  /** A witness through time: the line beside the title. */
+  witness_intro: string;
+}
+
+/** One quote on "A witness through time" (GET /api/witness). */
+export interface WitnessEntry {
+  id: number;
+  era: string;
+  recorded?: string | null;
+  source: string;
+  quote: string;
+  tag?: string | null;
+  position: number;
+}
+
 export type VideoProvider = 'vimeo' | 'mux' | 'youtube' | 'file';
 
 export interface Film {
@@ -46,14 +86,6 @@ export interface CapsulePhoto {
   position: number;
 }
 
-/** A written section of the behind-the-scenes page. */
-export interface BtsSection {
-  id: number;
-  capsule_id: number;
-  heading?: string | null;
-  body: string;
-}
-
 export interface Practice {
   id: number;
   capsule_id: number;
@@ -88,7 +120,13 @@ export interface CapsuleDetail {
   bts_copyright?: string | null;
   /** One "Role: Name, Name" per line; a blank line starts a new group. */
   bts_credits?: string | null;
-  bts_sections?: BtsSection[];
+  /** Behind the film's three sections. */
+  bts_filmmaker?: string | null;
+  bts_intention?: string | null;
+  bts_process?: string | null;
+  /** The version of the story's own Reflect and Practice. */
+  reflect_tier?: StoryGuideTier;
+  practice_tier?: StoryGuideTier;
   film?: Film;
   reflections: Reflection[];
   practices: Practice[];
@@ -139,7 +177,7 @@ export interface CapsuleSummary {
 }
 
 /** About pages (admin-editable). */
-export type AboutPageKey = 'life-numbers' | 'lgn-cinema' | 'faqs' | 'credits';
+export type AboutPageKey = 'life-numbers' | 'lgn-cinema' | 'faqs' | 'credits' | 'legal' | 'legal-contact' | 'legal-note';
 export type PersonCategory = 'team' | 'board' | 'advisory';
 
 export interface AboutSection {
@@ -167,6 +205,9 @@ export interface Person {
 export interface AboutContent {
   sections: AboutSection[];
   people: Person[];
+  /** The legal page's "Last updated": when a publish last changed its text
+   *  (naive UTC). */
+  legal_updated_at?: string | null;
 }
 
 /** The About pages' working copy in the admin, and how it stands against
