@@ -33,7 +33,26 @@ licensed font files (see Fonts).
 - **No hard-coded leftovers:** when something is retired, delete the data,
   schema and code rather than keeping it with explanatory notes or fallbacks.
 - Test at **1920x1080** (what Justin views at), and 1920x950 for a real
-  browser window. Mobile layout is Justin's separate work.
+  browser window; phone work at 402x874 (see Mobile).
+
+## Mobile (branch `mobile`; plan and status in `docs/mobile-plan.md`)
+
+- Phones get their own layout by window width: 767px and narrower (tablets
+  stay desktop). `src/client.ts` sets `<html data-client>` and `useClient()`;
+  `?client=mobile` forces it for review. The admin is always desktop.
+- One codebase: mobile styles are `:root[data-client='mobile']` blocks at
+  the end of each component's CSS, so desktop can't change; components fork
+  structure with `useClient()` only where CSS can't. Mobile-only pieces are
+  in `src/mobile/` (header and menu, `useSwipe`, `SlideRow`). Every popup is
+  the full-screen sheet on phones (`LgnDialog.css`), with the desktop copy.
+- Frames are 402 wide: 28px margins, 16 / 20 / 32px type, 36px controls.
+  Links with a caret never change when tapped; small text links go grey
+  while pressed; no underlines on press, no focus boxes on phones.
+- Workflow: before a round, merge `ui-v3` into `mobile`, then check
+  `preview/mobile` (Neon) for pending migrations -- the preview breaks
+  ("Failed to fetch capsule detail") until they run. When a round is ready,
+  merge `mobile` into `ui-v3` (`--no-ff`). Desktop must stay pixel-identical
+  unless a change is meant for it: diff 1920 / 1024 renders against `ui-v3`.
 
 ## Design (Figma "LGN Web" V3)
 
