@@ -338,9 +338,11 @@
 
 /* Reflect / Practice: one gap, --dim-gap (DimensionSections.css), between
    the film's details and the intro, the intro and the versions, and the
-   versions and Self (UX). */
+   versions and Self (UX). 4px less above the intro: "+ Cast and Crew" is
+   grey with nothing below its baseline, so an equal gap there looks wider
+   than the one under the intro's last line. */
 :root[data-client='mobile'] .story-shell-facts + .story-shell-right {
-  margin-top: var(--dim-gap);
+  margin-top: calc(var(--dim-gap) - 4px);
 }
 
 :root[data-client='mobile'] .story-shell-foot {
