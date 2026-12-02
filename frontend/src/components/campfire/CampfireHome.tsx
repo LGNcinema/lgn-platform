@@ -16,8 +16,10 @@ interface Props {
   theme: 'light' | 'dark';
   /** "For filmmakers >" in How these guides are made. */
   onOpenFilmmakers: () => void;
-  /** "Read more about how it works >": About, LGN Cinema. */
-  onOpenAboutCinema: () => void;
+  /** "Read more about how it works >" (Watch. Reflect. Practice.): About,
+   *  LGN Cinema. "How we choose our films >" (How LGN Presents works): About,
+   *  FAQs. */
+  onOpenAbout: (sub: 'lgn-cinema' | 'faqs') => void;
 }
 
 /** Per-story detail state. A missing key means the fetch is still in flight. */
@@ -65,7 +67,7 @@ type Slide =
  *   centred card opens that film. After the newest film, a "Coming Soon"
  *   card for the next month.
  */
-export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, onOpenAboutCinema }: Props) {
+export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, onOpenAbout }: Props) {
   const ordered = useMemo(() => storiesInOrder(stories), [stories]);
   const [details, setDetails] = useState<Record<number, DetailState>>({});
   const [selected, setSelected] = useState<number | null>(null);
@@ -135,7 +137,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
             />
           </button>
         </h1>
-        <WatchReflectPractice onReadMore={onOpenAboutCinema} />
+        <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
         <form className="cf-search" role="search" onSubmit={onSearch}>
           <input
             className="lgn-field cf-search-field"
@@ -187,9 +189,9 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
       <PresentsDialog
         open={presentsOpen}
         onClose={() => setPresentsOpen(false)}
-        onReadMore={() => {
+        onChooseFilms={() => {
           setPresentsOpen(false);
-          onOpenAboutCinema();
+          onOpenAbout('faqs');
         }}
       />
     </div>
@@ -425,9 +427,12 @@ function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
       <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
         Watch. Reflect. Practice.
       </p>
-      <div className="cf-wrp-pop" id={id} role="tooltip">
+      <div className="cf-wrp-pop" id={id} role="group" aria-label="Watch. Reflect. Practice.">
         <p className="lgn-label">Watch. Reflect. Practice.</p>
         <WatchReflectPracticeText />
+        <button type="button" className="lgn-btn cf-wrp-more" onClick={onReadMore}>
+          Read more about how it works
+        </button>
       </div>
     </div>
   );
@@ -457,7 +462,7 @@ function WatchReflectPracticeText() {
 }
 
 /** "How “LGN Presents” works". Figma popup 3. */
-function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose: () => void; onReadMore: () => void }) {
+function PresentsDialog({ open, onClose, onChooseFilms }: { open: boolean; onClose: () => void; onChooseFilms: () => void }) {
   return (
     <LgnDialog open={open} onClose={onClose} className="presents-dialog" label="How “LGN Presents” works">
       <div className="presents-dialog-body">
@@ -472,7 +477,7 @@ function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose:
         </p>
         <p>
           <strong>Shaped with the filmmaker.</strong> Every question and practice is written with the people who made the
-          film. It’s the fullest kind of guide we offer (<span aria-hidden="true">●●●●</span> Filmmaker), and the
+          film. It’s the fullest kind of guide we offer (<span className="presents-dialog-dots" aria-hidden="true">●●●●</span> Filmmaker), and the
           standard we hope every film in the Library reaches.
         </p>
         <p>
@@ -483,8 +488,8 @@ function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose:
           </a>
         </p>
         <p>Watch whenever you’re ready. Then reflect, practice, and share on the Storyboard if you’d like.</p>
-        <button type="button" className="lgn-btn presents-dialog-more" onClick={onReadMore}>
-          Read more about how it works
+        <button type="button" className="lgn-btn presents-dialog-more" onClick={onChooseFilms}>
+          How we choose our films
         </button>
       </div>
     </LgnDialog>

@@ -369,8 +369,8 @@ function App() {
             theme={theme}
             onOpenStory={(id) => openStory(id)}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
-            onOpenAboutCinema={() => {
-              setAboutSubView('lgn-cinema');
+            onOpenAbout={(sub) => {
+              setAboutSubView(sub);
               setCurrentView('about');
             }}
           />

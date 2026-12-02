@@ -110,7 +110,8 @@ export interface CapsuleDetail {
   is_published?: boolean;
   pre_watch_prompt?: string;
   pre_watch_supporting_text?: string;
-  /** The story's LGN Spark: its YouTube interview. Public placement TBD. */
+  /** The story's Beyond the Screen link: the filmmaker's YouTube interview,
+   *  shown as the "Beyond the Screen" button on Watch. */
   spark_url?: string | null;
   /** The behind-the-scenes page ("How this film was made"). Photo `url`s are
    *  API-relative. */

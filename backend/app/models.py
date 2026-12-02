@@ -37,8 +37,9 @@ class Capsule(Base):
     publish_at = Column(DateTime, nullable=True)
     pre_watch_prompt = Column(String, nullable=True)
     pre_watch_supporting_text = Column(Text, nullable=True)
-    # V3 (migrations/20261027120000_v3_stories_admin.sql): the story's LGN
-    # Spark link.
+    # The story's Beyond the Screen link: the filmmaker's interview in LGN's
+    # YouTube series (the "Beyond the Screen" button on Watch). The column keeps
+    # its earlier name.
     spark_url = Column(Text, nullable=True)
     # Behind-the-scenes page (migrations/20261028130000_bts_page.sql). Credits
     # are one "Role: Name, Name" per line; a blank line starts a new group.

@@ -1,7 +1,8 @@
 /* The landing page. Figma "HOME", at 1920, with UX's smaller type:
    - the Life > Numbers wordmark centred, its top ~313px down;
-   - "Watch. Reflect. Practice." under it, then the search row (a ~430px
-     field and the "Search" button) centred, and a grey line under that;
+   - "Watch. Reflect. Practice." under it (its popup on hover / focus), then
+     the search row ("Film title" and "Search") centred,
+     and a grey line under that;
    - "LGN Presents" under a full-width rule: the heading and its two lines
      on the left, the film carousel from the 660 line to the right margin.
    Panel sizes and gaps scale with --dp (vertical ones with --vdp); text and
@@ -55,6 +56,14 @@
 
 .cf-hero-tagline {
   cursor: default;
+  transition: color 0.15s;
+}
+
+/* Lighter on hover, like "How it works." (and while its popup is open from
+   the keyboard). */
+.cf-wrp:hover .cf-hero-tagline,
+.cf-hero-tagline:focus {
+  color: var(--text-grey);
 }
 
 .cf-hero-tagline:focus-visible {
@@ -67,7 +76,7 @@
   top: calc(100% + 12px);
   left: 50%;
   z-index: 20;
-  width: 560px;
+  width: 630px;
   padding: 22px 24px 24px;
   background: var(--panel);
   text-align: left;
@@ -77,16 +86,30 @@
   transition: opacity 0.15s, visibility 0.15s;
 }
 
+/* Open while hovered, or while the tagline or the popup's button has keyboard
+   focus, so the button can be reached by pointer and by Tab. */
 .cf-wrp:hover .cf-wrp-pop,
-.cf-hero-tagline:focus-visible + .cf-wrp-pop {
+.cf-hero-tagline:focus + .cf-wrp-pop,
+.cf-wrp-pop:focus-within {
   opacity: 1;
   visibility: visible;
+}
+
+/* Bridges the 12px gap above the popup, so moving down to its button doesn't
+   leave the hover area and close it. */
+.cf-wrp-pop::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 12px;
 }
 
 /* On hover it opens only after the pointer rests a moment, so passing over
    the tagline on the way to the search field doesn't open it. */
 .cf-wrp:hover .cf-wrp-pop {
-  transition-delay: 0.35s;
+  transition-delay: 0.25s;
 }
 
 .cf-wrp-lead {
@@ -100,6 +123,10 @@
 
 .cf-wrp-steps li + li {
   margin-top: 1.1em;
+}
+
+.cf-wrp-more {
+  margin-top: 28px;
 }
 
 .cf-wrp-pop strong {
@@ -412,6 +439,12 @@ button.cf-card--coming {
 
 .presents-dialog-lead {
   margin-bottom: 1.6em;
+}
+
+/* The dot glyph draws large in most fonts: sized down as in the guides popup. */
+.presents-dialog-dots {
+  font-size: 9px;
+  letter-spacing: 2px;
 }
 
 .presents-dialog-more {

@@ -270,12 +270,12 @@ export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }:
       </button>
     );
   }
-  const spark = capsule.spark_url?.trim();
-  if (!spark && !onOpenMaking) return null;
+  const interview = capsule.spark_url?.trim();
+  if (!interview && !onOpenMaking) return null;
   return (
     <>
-      {spark && (
-        <a className="lgn-btn" href={spark} target="_blank" rel="noopener noreferrer">
+      {interview && (
+        <a className="lgn-btn" href={interview} target="_blank" rel="noopener noreferrer">
           Beyond the Screen
         </a>
       )}

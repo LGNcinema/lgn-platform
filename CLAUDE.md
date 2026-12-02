@@ -96,6 +96,11 @@ licensed font files (see Fonts).
 
 ## Features at a glance
 
+- **Landing page popups** (Figma "HOME" popups 1-3): Watch. Reflect.
+  Practice. (hover or focus; "Read more about how it works >" -> About >
+  LGN Cinema), How these guides are made ("How guides work."; "For
+  filmmakers >") and How "LGN Presents" works ("How it works."; "How we
+  choose our films >" -> About > FAQs), as UX confirmed.
 - **Story page:** Watch / Reflect / Practice tabs; Reflect and Practice are
   organised as Self / Neighbor / World. Guide versions: Universal (1 dot),
   AI-started, LGN, Filmmaker (4; was "LGN + Filmmaker"). A story's own
@@ -181,4 +186,4 @@ licensed font files (see Fonts).
   their "Read full ..." buttons are still to come; "[accessibility contact
   email]" is a placeholder in the admin text.
 - Deferred: film submissions section, desktop/mobile preview toggle, poster
-  upload, Spark link placement, Geme's return.
+  upload, Geme's return.
