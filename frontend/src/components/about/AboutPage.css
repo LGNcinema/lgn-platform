@@ -379,15 +379,17 @@
 
 /* The page's name, in black on its own line under the links. */
 :root[data-client='mobile'] .about-step-current {
-  margin-top: 84px;
+  margin-top: 65px;
 }
 
 :root[data-client='mobile'] .about-steps--foot {
   margin-top: 80px;
 }
 
+/* The mock: ~74px of space from the links to the page's name, ~52px from
+   the name to the first heading. */
 :root[data-client='mobile'] .about-main {
-  margin-top: 56px;
+  margin-top: 44px;
 }
 
 :root[data-client='mobile'] .about-wordmark img {
