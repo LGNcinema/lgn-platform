@@ -68,3 +68,37 @@
   margin: 0;
   overflow-y: auto;
 }
+
+/* ---- Mobile: the pop-up template (Figma mobile "TITLE GOES HERE") ----
+   Every pop-up, and the drawers, become one full-screen #EDEDED sheet: the
+   label in 12px caps at the top left, "[x]" at the top right, both 30px
+   down; the content ~64px under them, in the 346 column. The content is
+   each desktop pop-up's own, so the text is never written twice. */
+:root[data-client='mobile'] .lgn-dialog,
+:root[data-client='mobile'] .lgn-dialog.lgn-dialog--drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:root[data-client='mobile'] .lgn-dialog-inner {
+  min-height: 100%;
+  padding: 30px var(--grid-margin) calc(48px + env(safe-area-inset-bottom));
+}
+
+:root[data-client='mobile'] .lgn-dialog-bar + * {
+  margin-top: 64px;
+}
+
+/* A bigger target for "[x]", without moving it. */
+:root[data-client='mobile'] .lgn-dialog-close {
+  margin: -10px -10px 0 0;
+  padding: 10px;
+}

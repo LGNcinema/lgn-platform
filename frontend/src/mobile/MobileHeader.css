@@ -1,0 +1,85 @@
+/* The phone header. Figma mobile, at 402: the icon 27x28 at (30, 30);
+   "Menu" (16px) at the right margin, its caps level with the icon's top. */
+.m-header {
+  position: absolute;
+  top: var(--header-top);
+  left: var(--grid-margin);
+  right: var(--grid-margin);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: var(--header-pill-height);
+  z-index: 100;
+}
+
+.m-header-logo {
+  display: block;
+  margin: 2px 0 0 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.m-header-logo img {
+  display: block;
+  width: 27px;
+  height: 28px;
+}
+
+.m-header-logo:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.m-header-menu {
+  margin-top: -6px;
+  padding: 4px 0 4px 12px;
+}
+
+/* The menu: the full-screen pop-up (see LgnDialog.css), with the icon where
+   the label goes, lined up with the header's; the links from y=170, 32px on
+   a 38px step. */
+.m-menu .lgn-dialog-label {
+  text-transform: none;
+}
+
+.m-menu .lgn-dialog-close {
+  font-size: var(--text-20);
+  font-weight: 400;
+}
+
+.m-menu .lgn-dialog-inner {
+  padding-top: 30px;
+}
+
+:root[data-client='mobile'] .m-menu .m-menu-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 104px;
+}
+
+.m-menu-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-size: var(--text-48);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--track-48);
+  line-height: 50px;
+  text-align: left;
+  cursor: pointer;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.m-menu-link.active {
+  text-decoration-line: underline;
+}
+
+.m-menu-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -271,3 +271,106 @@
     margin-top: 32px;
   }
 }
+
+/* ---- Mobile (Figma mobile "LGN PRESENTS—FEATURED", "REFLECT", at 402) ----
+   The "<" (16px) 151px down; the #EDEDED panel across the column (30..371),
+   24px under it, padded 14px. In it, one column (StoryShell.tsx orders it):
+   - the tier's dots over its name at the left, "SHARE" at the right;
+   - the title (32px) ~84px under them, the tabs 22px under the title;
+   - Watch: the still and the details, each 30px apart. Reflect / Practice:
+     the details, then the tabs and the section;
+   - the buttons, then "HOW THESE GUIDES ARE MADE" and "NEED SUPPORT?" at
+     the foot, each wrapping onto two lines as drawn. */
+:root[data-client='mobile'] .story-shell {
+  padding: 120px var(--grid-margin) 78px;
+}
+
+:root[data-client='mobile'] .story-shell-back {
+  font-size: var(--text-20);
+  font-weight: 400;
+  padding: 4px 12px 4px 2px;
+  margin-left: -2px;
+}
+
+:root[data-client='mobile'] .story-shell-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+  gap: 0;
+  margin-top: 20px;
+  padding: 11px 15px 11px 14px;
+}
+
+:root[data-client='mobile'] .story-shell-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+:root[data-client='mobile'] .story-shell-tier {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+:root[data-client='mobile'] .story-shell-intro {
+  min-height: 0;
+  margin: 84px 0 0;
+  padding: 0;
+}
+
+:root[data-client='mobile'] .story-shell-nav {
+  margin-top: 22px;
+}
+
+:root[data-client='mobile'] .story-shell-tab {
+  font-size: var(--text-20);
+}
+
+:root[data-client='mobile'] .story-shell-right,
+:root[data-client='mobile'] .story-shell-facts {
+  max-width: none;
+  margin-top: 30px;
+  padding: 0;
+}
+
+/* Reflect / Practice: one gap, --dim-gap (DimensionSections.css), between
+   the film's details and the intro, the intro and the versions, and the
+   versions and Self (UX). */
+:root[data-client='mobile'] .story-shell-facts + .story-shell-right {
+  margin-top: var(--dim-gap);
+}
+
+:root[data-client='mobile'] .story-shell-foot {
+  margin-top: 48px;
+  padding: 0;
+}
+
+:root[data-client='mobile'] .story-shell-labels--foot {
+  margin-top: 60px;
+}
+
+:root[data-client='mobile'] .story-shell-labels--foot .story-shell-label-btn {
+  max-width: 9em;
+  text-align: left;
+}
+
+/* The still across the panel, its play mark small like the frame's. */
+:root[data-client='mobile'] .story-watch {
+  max-width: 100%;
+}
+
+:root[data-client='mobile'] .story-watch-play {
+  width: 32px;
+  height: 32px;
+}
+
+:root[data-client='mobile'] .story-shell-right:has(.dim) + .story-shell-foot {
+  margin-top: 84px;
+}
+
+:root[data-client='mobile'] .story-shell-labels--foot .story-shell-support {
+  max-width: 5em;
+}

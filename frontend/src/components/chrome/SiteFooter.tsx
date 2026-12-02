@@ -133,11 +133,13 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
           </form>
         </div>
 
-        <img
-          className="footer-logo"
-          src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
-          alt="Life is Greater than Numbers"
-        />
+        {/* Every LGN logo leads home (UX). */}
+        <button type="button" className="footer-logo" onClick={() => onNavigate('campfire')}>
+          <img
+            src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
+            alt="Life is Greater than Numbers: home"
+          />
+        </button>
         <p className="footer-bottom">501(c)(3) EIN: 33-2376438</p>
         <p className="footer-bottom">&copy;{new Date().getFullYear()} Life is Greater than Numbers, Inc.</p>
       </div>

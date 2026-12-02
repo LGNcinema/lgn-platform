@@ -6,6 +6,8 @@ import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
 import { LgnDialog } from '../LgnDialog';
 import { comingSoonMonths, storiesInOrder } from './campfire';
+import { useClient } from '../../client';
+import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
   /** Published stories only (the public API never returns drafts). */
@@ -120,11 +122,20 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
   return (
     <div className="campfire-home">
       <section className="cf-hero" aria-label="Life is Greater than Numbers">
+        {/* Every LGN logo leads home (UX); here that is the top of this page. */}
         <h1 className="cf-hero-logo">
-          <img
-            src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
-            alt="Life is Greater than Numbers"
-          />
+          <button
+            type="button"
+            className="cf-hero-logo-link"
+            onClick={() =>
+              window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+            }
+          >
+            <img
+              src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
+              alt="Life is Greater than Numbers"
+            />
+          </button>
         </h1>
         <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
         <form className="cf-search" role="search" onSubmit={onSearch}>
@@ -233,8 +244,20 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
   const prev = active > 0 ? active - 1 : null;
   const next = active < slides.length - 1 ? active + 1 : null;
 
+  // Touch: a sideways swipe moves the row (phones show one card at a time).
+  const swipe = useSwipe(
+    prev !== null ? () => onSelect(prev) : undefined,
+    next !== null ? () => onSelect(next) : undefined,
+  );
+
   return (
-    <div className="cf-carousel" aria-roledescription="carousel" aria-label="Monthly films" onPointerLeave={clearDwell}>
+    <div
+      className="cf-carousel"
+      aria-roledescription="carousel"
+      aria-label="Monthly films"
+      onPointerLeave={clearDwell}
+      {...swipe}
+    >
       <div className="cf-carousel-track">
         {slides.map((slide, i) => {
           const offset = i - active;
@@ -358,9 +381,47 @@ function ComingSoonCard({ number, month, onClick }: { number: number; month?: st
 /**
  * "Watch. Reflect. Practice." under the wordmark, with its explanation on
  * hover or keyboard focus (Figma popup 1, "watch reflect practice—hover").
+ * Phones have no hover: there the line opens the same text as a pop-up, the
+ * mobile template's own example, with "Read more about how it works".
  */
 function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
   const id = useId();
+  const mobile = useClient() === 'mobile';
+  const [open, setOpen] = useState(false);
+
+  if (mobile) {
+    return (
+      <div className="cf-wrp">
+        <button
+          type="button"
+          className="cf-text-btn cf-hero-tagline"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          // iOS Safari shows :active (the grey press) only on elements with
+          // a touch listener.
+          onTouchStart={() => {}}
+        >
+          Watch. Reflect. Practice.
+        </button>
+        <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
+          <div>
+            <WatchReflectPracticeText />
+            <button
+              type="button"
+              className="lgn-btn cf-wrp-more"
+              onClick={() => {
+                setOpen(false);
+                onReadMore();
+              }}
+            >
+              Read more about how it works
+            </button>
+          </div>
+        </LgnDialog>
+      </div>
+    );
+  }
+
   return (
     <div className="cf-wrp">
       <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
@@ -368,27 +429,35 @@ function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
       </p>
       <div className="cf-wrp-pop" id={id} role="group" aria-label="Watch. Reflect. Practice.">
         <p className="lgn-label">Watch. Reflect. Practice.</p>
-        <p className="cf-wrp-lead">
-          What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
-        </p>
-        <ol className="cf-wrp-steps">
-          <li>
-            <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
-          </li>
-          <li>
-            <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
-            one about the world we share.
-          </li>
-          <li>
-            <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
-            for the world.
-          </li>
-        </ol>
+        <WatchReflectPracticeText />
         <button type="button" className="lgn-btn cf-wrp-more" onClick={onReadMore}>
           Read more about how it works
         </button>
       </div>
     </div>
+  );
+}
+
+function WatchReflectPracticeText() {
+  return (
+    <>
+      <p className="cf-wrp-lead">
+        What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
+      </p>
+      <ol className="cf-wrp-steps">
+        <li>
+          <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
+        </li>
+        <li>
+          <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
+          one about the world we share.
+        </li>
+        <li>
+          <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
+          for the world.
+        </li>
+      </ol>
+    </>
   );
 }
 

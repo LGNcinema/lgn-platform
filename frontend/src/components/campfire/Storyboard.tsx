@@ -17,6 +17,8 @@ import {
   type StoryboardStory,
   type StoryStatus,
 } from './campfire';
+import { useClient } from '../../client';
+import { SlideRow } from '../../mobile/SlideRow';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -32,8 +34,10 @@ interface Props {
 /** The form's limit ("UP TO 500 WORDS"); the server's own cap is 5,000 characters. */
 const MAX_WORDS = 500;
 const MAX_STORY_LENGTH = 5000;
-/** One row of cards per month, paged. Figma: three cards and "1 2 3 >". */
+/** One row of cards per month, paged. Figma: three cards and "1 2 3 >";
+ *  on phones one card, with "< Previous" and "Next >" under it. */
 const PAGE_SIZE = 3;
+const MOBILE_PAGE_SIZE = 1;
 
 /** `?modal=1` opens the form on load (QA). */
 const OPEN_FORM_ON_LOAD = (() => {
@@ -184,6 +188,8 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
   const [formOpen, setFormOpen] = useState(OPEN_FORM_ON_LOAD || startWithForm);
   const [formFilm, setFormFilm] = useState(capsule.id);
   const [thanks, setThanks] = useState(false);
+  const mobile = useClient() === 'mobile';
+  const pageSize = mobile ? MOBILE_PAGE_SIZE : PAGE_SIZE;
 
   // Everyone's approved stories, for every film.
   useEffect(() => {
@@ -369,15 +375,24 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
       )}
 
       {groups.map(({ month, stories }) => {
-        const pageCount = Math.ceil(stories.length / PAGE_SIZE);
+        const pageCount = Math.ceil(stories.length / pageSize);
         const page = Math.min(pages[month] ?? 0, pageCount - 1);
-        const shown = stories.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+        // Phones render the whole month in one row and slide it to the page
+        // (see CardRow); desktop shows just the page's three.
+        const shown = mobile ? stories : stories.slice(page * pageSize, page * pageSize + pageSize);
         const setPage = (p: number) => setPages((prev) => ({ ...prev, [month]: p }));
+        const card = (s: BoardStory) => (
+          <StoryCard
+            story={s}
+            onOpen={() => setReading(s.key)}
+            onRemove={s.status === 'declined' ? () => removeMine(s.capsuleId, s.id) : undefined}
+          />
+        );
         return (
           <section key={month || 'undated'} className="storyboard-month" aria-label={monthName(month)}>
             <div className="storyboard-month-bar">
               <h2 className="storyboard-month-name">{monthName(month)}</h2>
-              {pageCount > 1 && (
+              {pageCount > 1 && !mobile && (
                 <nav className="storyboard-pager" aria-label={`${monthName(month)} pages`}>
                   {Array.from({ length: pageCount }, (_, i) => (
                     <button
@@ -402,17 +417,21 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                 </nav>
               )}
             </div>
-            <ul className="storyboard-cards">
-              {shown.map((s) => (
-                <li key={s.key}>
-                  <StoryCard
-                    story={s}
-                    onOpen={() => setReading(s.key)}
-                    onRemove={s.status === 'declined' ? () => removeMine(s.capsuleId, s.id) : undefined}
-                  />
-                </li>
-              ))}
-            </ul>
+            {mobile ? (
+              <SlideRow page={page} count={pageCount} onPage={setPage} label={`${monthName(month)} posts`} className="storyboard-cards">
+                {shown.map((s, i) => (
+                  <li key={s.key} inert={i !== page}>
+                    {card(s)}
+                  </li>
+                ))}
+              </SlideRow>
+            ) : (
+              <ul className="storyboard-cards">
+                {shown.map((s) => (
+                  <li key={s.key}>{card(s)}</li>
+                ))}
+              </ul>
+            )}
           </section>
         );
       })}
@@ -477,7 +496,7 @@ function StoryCard({ story, onOpen, onRemove }: { story: BoardStory; onOpen: () 
         <button type="button" className="storyboard-card-more" onClick={onOpen}>
           Read more &gt;
         </button>
-        <span>{tagLine(story)}</span>
+        <span className="storyboard-card-tag">{tagLine(story)}</span>
       </div>
     </article>
   );
@@ -526,43 +545,47 @@ function StoryReader({
     >
       {story && (
         <div className="storyboard-reader-inner">
-          <div className="storyboard-reader-nav">
-            <button type="button" className="lgn-link" disabled={!onNext} onClick={onNext}>
-              &lt; Next
-            </button>
-            <button type="button" className="lgn-link" disabled={!onPrevious} onClick={onPrevious}>
-              Previous &gt;
-            </button>
-            <button type="button" className="lgn-link storyboard-reader-close" aria-label="Close" onClick={onClose}>
-              [x]
-            </button>
-          </div>
+          {/* The story itself. On phones it fills at least the first screen,
+              so "Want to contribute?" waits below the fold (UX). */}
+          <div className="storyboard-reader-story">
+            <div className="storyboard-reader-nav">
+              <button type="button" className="lgn-link" disabled={!onNext} onClick={onNext}>
+                &lt; Next
+              </button>
+              <button type="button" className="lgn-link" disabled={!onPrevious} onClick={onPrevious}>
+                Previous &gt;
+              </button>
+              <button type="button" className="lgn-link storyboard-reader-close" aria-label="Close" onClick={onClose}>
+                [x]
+              </button>
+            </div>
 
-          {story.photo ? (
-            <img className="storyboard-reader-photo" src={story.photo} alt="" />
-          ) : (
-            <div className="storyboard-reader-photo" aria-hidden="true" />
-          )}
-          <a
-            className="storyboard-reader-report lgn-label"
-            href={`mailto:info@lgncinema.org?subject=${encodeURIComponent(`Report a storyboard story (#${story.id})`)}`}
-          >
-            Report this story
-          </a>
-
-          <p className="storyboard-reader-text">{story.content}</p>
-          <p className="storyboard-reader-byline lgn-label">
-            {byline(story)}
-            <br />
-            {dotDate(story.created_at)}
-            {story.status && (
-              <>
-                <br />
-                {STATUS_LABEL[story.status]}
-              </>
+            {story.photo ? (
+              <img className="storyboard-reader-photo" src={story.photo} alt="" />
+            ) : (
+              <div className="storyboard-reader-photo" aria-hidden="true" />
             )}
-          </p>
-          <p className="storyboard-reader-tag lgn-label">{tagLine(story)}</p>
+            <a
+              className="storyboard-reader-report lgn-label"
+              href={`mailto:info@lgncinema.org?subject=${encodeURIComponent(`Report a storyboard story (#${story.id})`)}`}
+            >
+              Report this story
+            </a>
+
+            <p className="storyboard-reader-text">{story.content}</p>
+            <p className="storyboard-reader-byline lgn-label">
+              {byline(story)}
+              <br />
+              {dotDate(story.created_at)}
+              {story.status && (
+                <>
+                  <br />
+                  {STATUS_LABEL[story.status]}
+                </>
+              )}
+            </p>
+            <p className="storyboard-reader-tag lgn-label">{tagLine(story)}</p>
+          </div>
 
           <section className="storyboard-reader-block">
             <p className="form-section-label lgn-label">Want to contribute?</p>

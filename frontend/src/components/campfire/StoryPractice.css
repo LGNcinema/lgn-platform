@@ -38,3 +38,23 @@
 .practice-actions {
   margin-top: 24px;
 }
+
+/* ---- Mobile: no frame yet, so Practice takes Reflect's format (Justin,
+   2026-11): the same rows, the instruction in place of the question, the
+   grey options under it, and "Add to Calendar" where "Copy" sits. */
+:root[data-client='mobile'] .practice-examples {
+  margin-top: 28px;
+}
+
+:root[data-client='mobile'] .practice-examples ol {
+  padding-left: 22px;
+}
+
+:root[data-client='mobile'] .practice-tips {
+  margin-top: 28px;
+  padding-left: 0;
+}
+
+:root[data-client='mobile'] .practice-calendar {
+  margin-top: 19px;
+}
