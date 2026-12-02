@@ -106,11 +106,11 @@
 }
 
 /* ---- Mobile (no frame yet: a POC in the mobile frames' type and
-   spacing). One column: the title, its notes, the photo across the column,
-   then the claim form, its fields one per row. */
+   spacing). One column: the title, its notes, then the claim form, its
+   fields one per row. */
 :root[data-client='mobile'] .filmmakers {
   display: block;
-  padding: 150px var(--grid-margin) 80px;
+  padding: 150px var(--grid-margin) 120px;
 }
 
 :root[data-client='mobile'] .filmmakers-side-text {
@@ -118,9 +118,15 @@
   margin-top: 40px;
 }
 
+/* No photo on phones (UX). */
 :root[data-client='mobile'] .filmmakers-photo {
-  width: 100%;
-  margin-top: 40px;
+  display: none;
+}
+
+/* A clear break between the intro and the form's first section (UX). */
+:root[data-client='mobile'] .filmmakers-intro + form > .filmmakers-section:first-child,
+:root[data-client='mobile'] .filmmakers-intro + .filmmakers-section {
+  margin-top: 56px;
 }
 
 :root[data-client='mobile'] .filmmakers-main {

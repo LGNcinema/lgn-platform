@@ -174,8 +174,17 @@ function App() {
   // Scoped to `currentView` on purpose: the About sub-views and the capsule
   // sections are tabs within a page, and yanking the page to the top when
   // someone switches tab is its own annoyance.
+  // Phones: a film page's "<" goes back to the LGN Presents section of the
+  // landing page, not its top (UX). Set just before the view changes.
+  const scrollToPresents = useRef(false);
+
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (currentView === 'campfire' && scrollToPresents.current) {
+      scrollToPresents.current = false;
+      const section = document.querySelector('.cf-presents');
+      if (section) window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY - 40);
+    }
   }, [currentView]);
 
   // Toggle Grid Overlay keyboard shortcut (Ctrl+G or Alt+G)
@@ -313,6 +322,13 @@ function App() {
 
 
 
+  /** The header's (and the phone menu's) links. About always opens on its
+   *  first page, Life > Numbers, wherever the visitor left it (UX). */
+  const navigateFromHeader = (view: SiteView) => {
+    if (view === 'about') setAboutSubView('life-numbers');
+    setCurrentView(view);
+  };
+
   const renderActiveView = () => {
     if (loading) {
       return (
@@ -359,7 +375,10 @@ function App() {
             capsule={activeCapsule}
             section={storySection}
             onSelectSection={setStorySection}
-            onBackToCampfire={() => setCurrentView('campfire')}
+            onBackToCampfire={() => {
+              scrollToPresents.current = client === 'mobile';
+              setCurrentView('campfire');
+            }}
             gemeTuning={gemeTuning}
             gemeTuningVersion={gemeTuningVersion}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
@@ -423,9 +442,9 @@ function App() {
       {/* Watch is immersive: no site chrome at all. */}
       {currentView !== 'watch' &&
         (client === 'mobile' ? (
-          <MobileHeader currentView={currentView} theme={theme} onNavigate={setCurrentView} />
+          <MobileHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
         ) : (
-          <SiteHeader currentView={currentView} theme={theme} onNavigate={setCurrentView} />
+          <SiteHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
         ))}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>

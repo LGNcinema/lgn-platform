@@ -496,6 +496,24 @@ textarea.lgn-field {
   padding: 0 10px;
 }
 
+/* No focus boxes on phones (UX): a tap, or a pop-up opening, focuses a
+   control, and the keyboard ring around it reads as a stray black box.
+   Phones are used by touch, so the ring has nothing to show there. The
+   grey tap flash goes too; pressed states are styled per control. */
+:root[data-client='mobile'] * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-client='mobile'] *:focus,
+:root[data-client='mobile'] *:focus-visible,
+:root[data-client='mobile'] *:has(:focus-visible) {
+  outline: none !important;
+}
+
+:root[data-client='mobile'] .story-watch:focus-visible::after {
+  box-shadow: none;
+}
+
 .screen-video {
   width: 100%;
   height: 100%;
@@ -741,7 +759,7 @@ textarea.lgn-field {
    the title over its description; no column heads; each entry stacked --
    the era (on its first entry), the source, the date in grey, the words. */
 :root[data-client='mobile'] .timeline-view-wrapper {
-  padding: 150px var(--grid-margin) 80px;
+  padding: 150px var(--grid-margin) 120px;
   line-height: 18px;
 }
 

@@ -248,6 +248,11 @@
   padding: 40px 40px 48px;
 }
 
+/* A wrapper for the phones' first screen; on desktop it isn't a box. */
+.storyboard-reader-story {
+  display: contents;
+}
+
 .storyboard-reader-nav {
   display: flex;
   gap: 24px;
@@ -523,7 +528,7 @@
    The reader and the form: full-screen sheets (LgnDialog.css), the reader's
    tag above the story, and each foot block's button under its text. */
 :root[data-client='mobile'] .storyboard {
-  padding: 150px var(--grid-margin) 80px;
+  padding: 150px var(--grid-margin) 120px;
 }
 
 :root[data-client='mobile'] .storyboard-heading {
@@ -583,26 +588,9 @@
   overflow-x: clip;
 }
 
-/* The month's cards in one row, a margin apart, slid to the current page
-   (--page, set in Storyboard.tsx) with the home carousel's motion. The next
-   card waits just past the screen's edge. */
+/* The month's cards slide one at a time (SlideRow). */
 :root[data-client='mobile'] .storyboard-cards {
-  display: flex;
-  gap: var(--grid-margin);
   margin-top: 10px;
-  transform: translateX(calc(var(--page, 0) * -1 * (100% + var(--grid-margin))));
-  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-:root[data-client='mobile'] .storyboard-cards > li {
-  flex: 0 0 100%;
-  min-width: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-client='mobile'] .storyboard-cards {
-    transition: none;
-  }
 }
 
 :root[data-client='mobile'] .storyboard-card {
@@ -636,12 +624,6 @@
   align-self: flex-start;
   margin-top: auto;
   color: var(--text-grey);
-}
-
-:root[data-client='mobile'] .storyboard-pager--steps {
-  justify-content: space-between;
-  margin-top: 12px;
-  font-size: var(--text-12);
 }
 
 /* Reader. */
@@ -682,9 +664,17 @@
   margin-top: 56px;
 }
 
+/* The story fills the first screen at least (the sheet's 26px top padding
+   aside), so the blocks below start under the fold. */
+:root[data-client='mobile'] .storyboard-reader-story {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 26px);
+}
+
 :root[data-client='mobile'] .storyboard-reader-block:first-of-type {
-  margin-top: auto;
-  padding-top: 100px;
+  margin-top: 0;
+  padding-top: 48px;
 }
 
 :root[data-client='mobile'] .storyboard-reader-row {
@@ -731,6 +721,10 @@
 
 :root[data-client='mobile'] .storyboard-form-title {
   font-size: var(--text-48);
+}
+
+:root[data-client='mobile'] .storyboard-form .form-section + .form-section {
+  margin-top: 64px;
 }
 
 :root[data-client='mobile'] .storyboard-form .form-row,

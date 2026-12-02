@@ -132,12 +132,12 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
             className="lgn-field cf-search-field"
             type="search"
             name="film"
-            placeholder="Search film"
-            aria-label="Search film"
+            placeholder="Film title"
+            aria-label="Film title"
             autoComplete="off"
             onChange={() => setSearchNote(null)}
           />
-          <button type="submit" className="lgn-btn cf-search-btn">Go beyond</button>
+          <button type="submit" className="lgn-btn cf-search-btn">Search</button>
         </form>
         <p className="cf-hero-note cf-grey" role="status">
           {searchNote ?? (
@@ -381,7 +381,15 @@ function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
   if (mobile) {
     return (
       <div className="cf-wrp">
-        <button type="button" className="cf-text-btn cf-hero-tagline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="cf-text-btn cf-hero-tagline"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          // iOS Safari shows :active (the grey press) only on elements with
+          // a touch listener.
+          onTouchStart={() => {}}
+        >
           Watch. Reflect. Practice.
         </button>
         <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">

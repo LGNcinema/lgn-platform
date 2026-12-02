@@ -155,9 +155,9 @@ export function StoryShell({
   );
 
   // Phones (Figma mobile "LGN PRESENTS—FEATURED" / "REFLECT"): one column in
-  // the panel. The tier and "Share" across its top; the title; then Watch
-  // shows the tabs, the still and the film's details, while Reflect and
-  // Practice show the details first, then the tabs and the section. The
+  // the panel. The tier and "Share" across its top; the title and the tabs;
+  // then Watch shows the still and the film's details, while Reflect and
+  // Practice show the details first, then the section. The
   // buttons, then "How these guides are made" and "Need support?" across the
   // foot. Geme stays desktop-only while it is off.
   if (mobile) {
@@ -173,16 +173,17 @@ export function StoryShell({
             <h1 className="story-shell-title">{capsule.title}</h1>
             {intro}
           </div>
+          {/* The tabs stay under the title on every section (UX), so they
+              don't move when you switch. */}
+          {nav}
           {section === 'watch' ? (
             <>
-              {nav}
               <div className="story-shell-right">{children}</div>
               {factsBlock}
             </>
           ) : (
             <>
               {factsBlock}
-              {nav}
               <div className="story-shell-right">{children}</div>
             </>
           )}

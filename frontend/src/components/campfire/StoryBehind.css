@@ -150,9 +150,9 @@
 /* ---- Mobile (no frame yet: a POC in the story page's mobile spacing).
    The "<" and the large picture, then one column: the film's title and
    details, "Behind the film" with each written section stacked (heading
-   over body), and the gallery two across. */
+   over body), and the gallery one photo at a time. */
 :root[data-client='mobile'] .story-behind {
-  padding: 150px var(--grid-margin) 80px;
+  padding: 150px var(--grid-margin) 120px;
 }
 
 :root[data-client='mobile'] .story-behind-hero {
@@ -180,7 +180,12 @@
   padding-bottom: 40px;
 }
 
+/* The gallery: one photo at a time (SlideRow), across the column. */
+:root[data-client='mobile'] .story-behind {
+  overflow-x: clip;
+}
+
 :root[data-client='mobile'] .story-behind-gallery {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: block;
   margin-top: 64px;
 }

@@ -442,7 +442,7 @@ button.cf-card--coming {
      across the column (342 x 440), "<" / ">" in the margins either side.
      Swipe or tap the carets to move; tap the card to open the film. */
 :root[data-client='mobile'] .campfire-home {
-  padding: 208px var(--grid-margin) 85px;
+  padding: 208px var(--grid-margin) 128px;
   overflow-x: clip;
 }
 
@@ -451,12 +451,17 @@ button.cf-card--coming {
 }
 
 :root[data-client='mobile'] .cf-wrp {
-  margin-top: 84px;
+  margin-top: 40px;
 }
 
 :root[data-client='mobile'] .cf-hero-tagline {
   text-align: center;
   color: var(--primary);
+}
+
+/* Pressed with a finger: grey, as the desktop hover turns it. */
+:root[data-client='mobile'] .cf-hero-tagline:active {
+  color: var(--text-grey);
 }
 
 :root[data-client='mobile'] .cf-wrp-lead {
@@ -508,7 +513,9 @@ button.cf-card--coming {
   width: 100%;
 }
 
-:root[data-client='mobile'] .cf-search-btn {
+:root[data-client='mobile'] .cf-search-btn,
+:root[data-client='mobile'] .cf-search > .lgn-btn {
+  align-self: center;
   min-width: 141px;
 }
 
@@ -549,8 +556,9 @@ button.cf-card--coming {
   padding: 16px 16px 16px 18px;
 }
 
-:root[data-client='mobile'] .cf-card-labels {
-  grid-template-columns: 1fr auto;
+/* The month at the card's top (the frame), the title just under it. */
+:root[data-client='mobile'] .cf-card-month {
+  margin-top: 0;
 }
 
 :root[data-client='mobile'] .cf-card-title {

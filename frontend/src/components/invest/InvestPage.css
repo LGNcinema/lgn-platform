@@ -118,13 +118,13 @@
 }
 
 /* ---- Mobile (no frame yet: a POC in the mobile frames' type and
-   spacing). One column: the title, the Givebutter widget under it (as on
-   desktop), the intro and the Build / Share / Give rows, then the gift and
+   spacing). One column: the title, the intro and the Build / Share / Give
+   rows, then the Givebutter widget (UX: after the rows), then the gift and
    tax lines at the foot. */
 :root[data-client='mobile'] .invest {
   display: flex;
   flex-direction: column;
-  padding: 150px var(--grid-margin) 80px;
+  padding: 150px var(--grid-margin) 120px;
 }
 
 :root[data-client='mobile'] .invest-side {
@@ -136,10 +136,10 @@
 }
 
 :root[data-client='mobile'] .invest-widget {
-  order: 1;
+  order: 3;
   width: 100%;
   min-width: 0;
-  margin-top: 40px;
+  margin-top: 56px;
 }
 
 :root[data-client='mobile'] .invest-main {
@@ -147,14 +147,26 @@
   margin-top: 48px;
 }
 
+:root[data-client='mobile'] .invest-intro-line {
+  display: block;
+}
+
+:root[data-client='mobile'] .invest-intro-line + .invest-intro-line {
+  margin-top: 1.1em;
+}
+
+:root[data-client='mobile'] .invest-list li + li {
+  margin-top: 12px;
+}
+
 :root[data-client='mobile'] .invest-side-text {
-  order: 3;
+  order: 4;
   max-width: none;
   margin-top: 64px;
 }
 
 :root[data-client='mobile'] .invest-small {
-  order: 4;
+  order: 5;
   max-width: none;
 }
 
@@ -167,5 +179,5 @@
 }
 
 :root[data-client='mobile'] .invest-btn {
-  margin-top: 24px;
+  margin-top: 36px;
 }

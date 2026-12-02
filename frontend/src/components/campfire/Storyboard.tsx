@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './Storyboard.css';
 import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
 import { LgnDialog } from '../LgnDialog';
@@ -18,7 +18,7 @@ import {
   type StoryStatus,
 } from './campfire';
 import { useClient } from '../../client';
-import { useSwipe } from '../../mobile/useSwipe';
+import { SlideRow } from '../../mobile/SlideRow';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -381,6 +381,13 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
         // (see CardRow); desktop shows just the page's three.
         const shown = mobile ? stories : stories.slice(page * pageSize, page * pageSize + pageSize);
         const setPage = (p: number) => setPages((prev) => ({ ...prev, [month]: p }));
+        const card = (s: BoardStory) => (
+          <StoryCard
+            story={s}
+            onOpen={() => setReading(s.key)}
+            onRemove={s.status === 'declined' ? () => removeMine(s.capsuleId, s.id) : undefined}
+          />
+        );
         return (
           <section key={month || 'undated'} className="storyboard-month" aria-label={monthName(month)}>
             <div className="storyboard-month-bar">
@@ -410,33 +417,20 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
                 </nav>
               )}
             </div>
-            <CardRow
-              sliding={mobile}
-              page={page}
-              onPrevious={page > 0 ? () => setPage(page - 1) : undefined}
-              onNext={page < pageCount - 1 ? () => setPage(page + 1) : undefined}
-            >
-              {shown.map((s, i) => (
-                // Off-page cards on a phone sit outside the screen: inert, so
-                // they can't be tabbed to or read out.
-                <li key={s.key} inert={mobile && i !== page}>
-                  <StoryCard
-                    story={s}
-                    onOpen={() => setReading(s.key)}
-                    onRemove={s.status === 'declined' ? () => removeMine(s.capsuleId, s.id) : undefined}
-                  />
-                </li>
-              ))}
-            </CardRow>
-            {pageCount > 1 && mobile && (
-              <nav className="storyboard-pager storyboard-pager--steps" aria-label={`${monthName(month)} pages`}>
-                <button type="button" className="lgn-link" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                  &lt; Previous
-                </button>
-                <button type="button" className="lgn-link" disabled={page >= pageCount - 1} onClick={() => setPage(page + 1)}>
-                  Next &gt;
-                </button>
-              </nav>
+            {mobile ? (
+              <SlideRow page={page} count={pageCount} onPage={setPage} label={`${monthName(month)} posts`} className="storyboard-cards">
+                {shown.map((s, i) => (
+                  <li key={s.key} inert={i !== page}>
+                    {card(s)}
+                  </li>
+                ))}
+              </SlideRow>
+            ) : (
+              <ul className="storyboard-cards">
+                {shown.map((s) => (
+                  <li key={s.key}>{card(s)}</li>
+                ))}
+              </ul>
             )}
           </section>
         );
@@ -468,37 +462,6 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
         }}
       />
     </div>
-  );
-}
-
-/* ---------------------------------------------------------------- cards */
-
-/** A month's row of cards. On phones (one card a page) the whole month sits
- *  in one row that slides to the current page, the way the home page's film
- *  carousel moves; a sideways swipe pages it, as "< Previous" / "Next >"
- *  under it do. */
-function CardRow({
-  sliding,
-  page,
-  onPrevious,
-  onNext,
-  children,
-}: {
-  sliding: boolean;
-  page: number;
-  onPrevious?: () => void;
-  onNext?: () => void;
-  children: ReactNode;
-}) {
-  const swipe = useSwipe(onPrevious, onNext);
-  return (
-    <ul
-      className="storyboard-cards"
-      style={sliding ? ({ '--page': page } as CSSProperties) : undefined}
-      {...(sliding ? swipe : {})}
-    >
-      {children}
-    </ul>
   );
 }
 
@@ -582,43 +545,47 @@ function StoryReader({
     >
       {story && (
         <div className="storyboard-reader-inner">
-          <div className="storyboard-reader-nav">
-            <button type="button" className="lgn-link" disabled={!onNext} onClick={onNext}>
-              &lt; Next
-            </button>
-            <button type="button" className="lgn-link" disabled={!onPrevious} onClick={onPrevious}>
-              Previous &gt;
-            </button>
-            <button type="button" className="lgn-link storyboard-reader-close" aria-label="Close" onClick={onClose}>
-              [x]
-            </button>
-          </div>
+          {/* The story itself. On phones it fills at least the first screen,
+              so "Want to contribute?" waits below the fold (UX). */}
+          <div className="storyboard-reader-story">
+            <div className="storyboard-reader-nav">
+              <button type="button" className="lgn-link" disabled={!onNext} onClick={onNext}>
+                &lt; Next
+              </button>
+              <button type="button" className="lgn-link" disabled={!onPrevious} onClick={onPrevious}>
+                Previous &gt;
+              </button>
+              <button type="button" className="lgn-link storyboard-reader-close" aria-label="Close" onClick={onClose}>
+                [x]
+              </button>
+            </div>
 
-          {story.photo ? (
-            <img className="storyboard-reader-photo" src={story.photo} alt="" />
-          ) : (
-            <div className="storyboard-reader-photo" aria-hidden="true" />
-          )}
-          <a
-            className="storyboard-reader-report lgn-label"
-            href={`mailto:info@lgncinema.org?subject=${encodeURIComponent(`Report a storyboard story (#${story.id})`)}`}
-          >
-            Report this story
-          </a>
-
-          <p className="storyboard-reader-text">{story.content}</p>
-          <p className="storyboard-reader-byline lgn-label">
-            {byline(story)}
-            <br />
-            {dotDate(story.created_at)}
-            {story.status && (
-              <>
-                <br />
-                {STATUS_LABEL[story.status]}
-              </>
+            {story.photo ? (
+              <img className="storyboard-reader-photo" src={story.photo} alt="" />
+            ) : (
+              <div className="storyboard-reader-photo" aria-hidden="true" />
             )}
-          </p>
-          <p className="storyboard-reader-tag lgn-label">{tagLine(story)}</p>
+            <a
+              className="storyboard-reader-report lgn-label"
+              href={`mailto:info@lgncinema.org?subject=${encodeURIComponent(`Report a storyboard story (#${story.id})`)}`}
+            >
+              Report this story
+            </a>
+
+            <p className="storyboard-reader-text">{story.content}</p>
+            <p className="storyboard-reader-byline lgn-label">
+              {byline(story)}
+              <br />
+              {dotDate(story.created_at)}
+              {story.status && (
+                <>
+                  <br />
+                  {STATUS_LABEL[story.status]}
+                </>
+              )}
+            </p>
+            <p className="storyboard-reader-tag lgn-label">{tagLine(story)}</p>
+          </div>
 
           <section className="storyboard-reader-block">
             <p className="form-section-label lgn-label">Want to contribute?</p>

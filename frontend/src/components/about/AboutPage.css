@@ -346,7 +346,7 @@
    rows. */
 :root[data-client='mobile'] .about {
   display: block;
-  padding: 150px var(--grid-margin) 80px;
+  padding: 150px var(--grid-margin) 120px;
 }
 
 :root[data-client='mobile'] .about-steps {
@@ -377,6 +377,31 @@
 
 :root[data-client='mobile'] .about-step--next {
   margin-left: auto;
+}
+
+:root[data-client='mobile'] .about-steps--top {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 12px;
+}
+
+:root[data-client='mobile'] .about-step,
+:root[data-client='mobile'] .about-step-current {
+  white-space: nowrap;
+}
+
+:root[data-client='mobile'] .about-steps--top .about-step-current {
+  text-align: center;
+}
+
+:root[data-client='mobile'] .about-steps--top .about-step--prev {
+  justify-self: start;
+  text-align: left;
+}
+
+:root[data-client='mobile'] .about-steps--top .about-step--next {
+  justify-self: end;
+  text-align: right;
 }
 
 :root[data-client='mobile'] .about-steps--foot {
@@ -429,7 +454,7 @@
 :root[data-client='mobile'] .about-person {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0;
-  padding: 14px 0 32px;
+  padding: calc(var(--rule-gap) - 0.316em) 0 32px;
 }
 
 :root[data-client='mobile'] .about-person-role {
@@ -465,4 +490,14 @@
 
 :root[data-client='mobile'] .about-credits .about-body {
   max-width: none;
+}
+
+/* Privacy, Terms & Accessibility on phones: the About pages' single column,
+   without the photo (as About drops its photos). */
+:root[data-client='mobile'] .about--legal .about-photo {
+  display: none;
+}
+
+:root[data-client='mobile'] .about--legal .about-main {
+  margin-top: 56px;
 }

@@ -104,9 +104,14 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
       </aside>
 
       <div className="invest-main">
+        {/* Two lines run together on desktop; phones put a blank line between them (UX). */}
         <p className="invest-intro">
-          LGN Cinema is free for everyone, and it grows through the people who use it. There are three ways to invest
-          in the LGN vision. However you invest, thank you.
+          <span className="invest-intro-line">
+            LGN Cinema is free for everyone, and it grows through the people who use it.
+          </span>{' '}
+          <span className="invest-intro-line">
+            There are three ways to invest in the LGN vision. However you invest, thank you.
+          </span>
         </p>
         {rows.map((row) => {
           const isOpen = open === row.key && Boolean(row.body);

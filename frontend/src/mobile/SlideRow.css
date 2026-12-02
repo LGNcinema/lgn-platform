@@ -1,0 +1,38 @@
+/* SlideRow (SlideRow.tsx): the items in one row, a margin apart, slid to the
+   current one (--page) with the home carousel's motion; the next item waits
+   just past the screen's edge, so the page around it clips sideways
+   overflow. "< Previous" / "Next >" under it, in grey when there's nowhere
+   to go. */
+:root[data-client='mobile'] .m-slides {
+  display: flex;
+  gap: var(--grid-margin);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateX(calc(var(--page, 0) * -1 * (100% + var(--grid-margin))));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-client='mobile'] .m-slides > li {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-client='mobile'] .m-slides {
+    transition: none;
+  }
+}
+
+:root[data-client='mobile'] .m-slides-pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: var(--text-12);
+}
+
+:root[data-client='mobile'] .m-slides-pager .lgn-link:disabled {
+  color: var(--text-grey);
+  cursor: default;
+  text-decoration: none;
+}

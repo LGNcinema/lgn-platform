@@ -27,7 +27,7 @@ layout; 768 and up (tablets included, for now) is desktop.
 | Data, API, URL state, behaviour, popup copy | Shared, untouched | `App.tsx`, `api.ts`, every dialog component |
 | Restyle / reorder | CSS only, `:root[data-client='mobile'] ...` blocks at the end of each component's own CSS file | Footer, popups, Reflect/Practice rows, About, Storyboard cards and reader, Invest, For Filmmakers, Behind the Film, A witness through time |
 | Different structure | A `useClient()` branch inside the component, sharing its state | `StoryShell` (one column, labels split top/bottom), `CampfireHome` (W.R.P. as a popup; swipe), `Storyboard` (one card a page, Previous/Next), `AboutPage` (no menu/photos; step links) |
-| Mobile-only | `src/mobile/` | `MobileHeader` (icon + "Menu", full-screen menu) |
+| Mobile-only | `src/mobile/` | `MobileHeader` (icon + "Menu", full-screen menu); `useSwipe` (touch swipe); `SlideRow` (one item at a time, sliding, swipe + "< Previous / Next >": Storyboard posts, Behind the film photos) |
 
 Rules for the next pages:
 
@@ -80,9 +80,10 @@ how it works".
 | Story: Reflect | REFLECT | done (see open questions) |
 | Story: Practice | none | Reflect's format (per Justin) |
 | Storyboard list + reader | STORYBOARD, reader | done |
-| About x4 | About frames | done |
+| About x4 | About frames | done; top row "< previous · page · next >" (UX), "< / >" again at the foot |
+| Privacy, Terms & Accessibility | none | About's single column, no photo |
 | Storyboard form | none | POC: the popup sheet, one field per row |
-| Behind the Film | none | POC: one column, gallery two across |
+| Behind the Film | none | POC: one column, photos one at a time (swipe) |
 | Invest | none | POC: title, Givebutter widget, rows, legal lines at the foot |
 | For Filmmakers | none | POC: one column, fields one per row |
 | A witness through time | none | POC: one column, no column heads |
@@ -90,11 +91,6 @@ how it works".
 
 ## 6. Open questions
 
-- **Reflect intro and tier legend.** The mobile REFLECT frame has two
-  paragraphs ("Once the film has had a moment to settle…", "Nothing you
-  write is saved…") and the four-tier legend above Self. Desktop removed
-  that copy (UX, 2026-11), so the phone follows desktop for now. Keep out, or
-  add back to both?
 - The frames say "FAQs" and "Youtube"; the build keeps desktop's "FAQs +
   Credits" and "YouTube".
 - Share on phones could use the system share sheet (`navigator.share`)
@@ -110,3 +106,17 @@ how it works".
 - Screenshots in this branch were taken at 402x874 against the Figma export.
   Note: in cloud sessions the licensed fonts can't be fetched, so renders
   there use the Helvetica/Arial fallback and run slightly wide.
+
+## 8. UX round 1 (2026-12)
+
+Done on `mobile`: search copy "Film title" / "Search" (desktop too); hero
+raised under the wordmark; "Watch. Reflect. Practice." greys while pressed;
+no focus boxes or tap flash on phones; more space between footer links and
+50% more above the footer; the footer wordmark goes home (desktop too);
+menu links spaced out; About from the header/menu always opens Life >
+Numbers (desktop too); People rule-to-name on `--rule-gap`; Invest: widget
+after the rows, intro on two lines, roomier lists; For filmmakers: no photo,
+more room before the form; Storyboard reader: the story fills the first
+screen; roomier form sections; film page: content higher, tabs locked under
+the title, more room between the details and Reflect / Practice, "<" back to
+LGN Presents.

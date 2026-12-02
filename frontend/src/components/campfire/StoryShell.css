@@ -282,7 +282,7 @@
    - the buttons, then "HOW THESE GUIDES ARE MADE" and "NEED SUPPORT?" at
      the foot, each wrapping onto two lines as drawn. */
 :root[data-client='mobile'] .story-shell {
-  padding: 150px var(--grid-margin) 52px;
+  padding: 120px var(--grid-margin) 78px;
 }
 
 :root[data-client='mobile'] .story-shell-back {
@@ -336,8 +336,10 @@
   padding: 0;
 }
 
-:root[data-client='mobile'] .story-shell-facts + .story-shell-nav {
-  margin-top: 36px;
+/* Reflect / Practice: a clear break between the film's details (its
+   logline, "+ Cast and Crew") and the section under them (UX). */
+:root[data-client='mobile'] .story-shell-facts + .story-shell-right {
+  margin-top: 56px;
 }
 
 :root[data-client='mobile'] .story-shell-foot {
