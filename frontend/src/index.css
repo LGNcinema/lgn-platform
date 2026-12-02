@@ -523,7 +523,9 @@ textarea.lgn-field {
 /* Touch screens have no hover, but keep a tapped spot in :hover until the
    next touch, so a link or button stays underlined or filled after a tap --
    and whatever the next page puts in the same place looks pressed. There,
-   undo the shared hover looks and show them only while pressed. */
+   undo the shared hover looks; boxed buttons fill while pressed. Links
+   with a caret ("< Previous", "Next >") don't change at all; see their own
+   rules. */
 @media (hover: none) {
   :root[data-client='mobile'] .lgn-btn:hover {
     background: transparent;
@@ -539,8 +541,10 @@ textarea.lgn-field {
     text-decoration-line: none;
   }
 
+  /* Small text links (no caret): grey while pressed, not underlined (UX:
+     a colour change marks small clickable text). */
   :root[data-client='mobile'] .lgn-link:active:not(:disabled) {
-    text-decoration-line: underline;
+    color: var(--text-grey);
   }
 }
 

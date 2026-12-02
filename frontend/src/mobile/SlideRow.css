@@ -30,24 +30,17 @@
   font-size: var(--text-12);
 }
 
-/* The links: like the About pages' step links -- grey, black only while
-   pressed (hover only where a pointer can hover), never underlined, and
+/* The links: like the About pages' step links -- grey, with no hover or
+   press look (UX: links with a caret don't change), never underlined, and
    nothing shown where there's nowhere to go. */
 :root[data-client='mobile'] .m-slides-pager .lgn-link {
   color: var(--text-grey);
   text-decoration-line: none;
-  transition: color 0.15s;
 }
 
-:root[data-client='mobile'] .m-slides-pager .lgn-link:active:not(:disabled) {
-  color: var(--primary);
+:root[data-client='mobile'] .m-slides-pager .lgn-link:is(:hover, :active):not(:disabled) {
+  color: var(--text-grey);
   text-decoration-line: none;
-}
-
-@media (hover: hover) {
-  :root[data-client='mobile'] .m-slides-pager .lgn-link:hover:not(:disabled) {
-    color: var(--primary);
-  }
 }
 
 :root[data-client='mobile'] .m-slides-pager .lgn-link:disabled {

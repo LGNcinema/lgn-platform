@@ -72,10 +72,10 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
     load.state === 'ready' ? load.content.sections.filter((s) => s.page === page) : [];
   const people = load.state === 'ready' ? load.content.people : [];
 
-  // Phones (Figma mobile About frames): no side menu or photos. Across the
-  // top, "< previous" in grey, the page's name, "next >" in grey (UX: a way
-  // back without scrolling to the foot); "< previous" / "next >" again at
-  // the foot. Together they step through the four pages.
+  // Phones (Figma mobile "ABOUT—LGN Cinema"): no side menu or photos.
+  // "< previous" and "next >" in grey at the top left and right, the page's
+  // name in black on its own line under them, and "< previous" / "next >"
+  // again at the foot. Together they step through the four pages.
   const at = MENU.findIndex((m) => m.key === sub);
   const prev = MENU[at - 1];
   const next = MENU[at + 1];
@@ -89,13 +89,15 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
   return (
     <div className={`about about--${sub}`}>
       {mobile && (
-        <nav className="about-steps about-steps--top" aria-label="About">
-          {step(prev, 'prev') ?? <span />}
-          <span className="about-step-current" aria-current="page">
+        <>
+          <nav className="about-steps about-steps--top" aria-label="About">
+            {step(prev, 'prev')}
+            {step(next, 'next')}
+          </nav>
+          <p className="about-step-current" aria-current="page">
             {MENU[at]?.label}
-          </span>
-          {step(next, 'next') ?? <span />}
-        </nav>
+          </p>
+        </>
       )}
       {!mobile && (
         <nav className="about-menu" aria-label="About">

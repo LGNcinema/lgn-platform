@@ -336,10 +336,11 @@
   padding: 0;
 }
 
-/* Reflect / Practice: a clear break between the film's details (its
-   logline, "+ Cast and Crew") and the section under them (UX). */
+/* Reflect / Practice: one gap, --dim-gap (DimensionSections.css), between
+   the film's details and the intro, the intro and the versions, and the
+   versions and Self (UX). */
 :root[data-client='mobile'] .story-shell-facts + .story-shell-right {
-  margin-top: 56px;
+  margin-top: var(--dim-gap);
 }
 
 :root[data-client='mobile'] .story-shell-foot {

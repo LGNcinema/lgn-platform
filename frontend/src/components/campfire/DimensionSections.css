@@ -155,6 +155,21 @@ button.dim-version-option:focus-visible {
   padding-right: 0;
 }
 
+/* Equal space before and after the intro and before and after the versions
+   (UX), from the film's details above (StoryShell.css) down to Self. */
+:root[data-client='mobile'] {
+  --dim-gap: 48px;
+}
+
+:root[data-client='mobile'] .dim-intro {
+  padding-top: 0;
+}
+
+:root[data-client='mobile'] .dim-version,
+:root[data-client='mobile'] .dim-list {
+  margin-top: var(--dim-gap);
+}
+
 :root[data-client='mobile'] .dim-toggle {
   padding: 4px 0 45px;
 }

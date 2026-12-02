@@ -635,6 +635,12 @@
   padding: 26px var(--grid-margin) calc(48px + env(safe-area-inset-bottom));
 }
 
+:root[data-client='mobile'] .storyboard-reader-nav .lgn-link:is(:hover, :active):not(:disabled) {
+  /* "< Next" / "Previous >" don't change when touched (UX: caret links). */
+  color: var(--primary);
+  text-decoration-line: none;
+}
+
 :root[data-client='mobile'] .storyboard-reader-nav .lgn-link:nth-child(2) {
   margin-left: 20px;
 }

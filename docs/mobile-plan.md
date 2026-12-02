@@ -80,7 +80,7 @@ how it works".
 | Story: Reflect | REFLECT | done (see open questions) |
 | Story: Practice | none | Reflect's format (per Justin) |
 | Storyboard list + reader | STORYBOARD, reader | done |
-| About x4 | About frames | done; top row "< previous · page · next >" (UX), "< / >" again at the foot |
+| About x4 | About frames + "ABOUT—LGN Cinema" (2026-12) | done; "< previous" / "next >" top left and right, the page's name in black on its own line under them, "< / >" again at the foot |
 | Privacy, Terms & Accessibility | none | About's single column, no photo |
 | Storyboard form | none | POC: the popup sheet, one field per row |
 | Behind the Film | none | POC: one column, photos one at a time (swipe) |
@@ -120,3 +120,14 @@ more room before the form; Storyboard reader: the story fills the first
 screen; roomier form sections; film page: content higher, tabs locked under
 the title, more room between the details and Reflect / Practice, "<" back to
 LGN Presents.
+
+## 9. UX round 2 (2026-12)
+
+- Logos: only the home page's Life > Numbers wordmark, the header icon and
+  the footer wordmark link home (on the home page, back to its top). The
+  wordmark on About > Life > Numbers stays a heading: it becomes a GIF.
+- Taps: links with a caret ("< Previous", "Next >", About's steps, the
+  reader's "< Next / Previous >") never change when touched. Small text
+  links without one go grey while pressed, never underlined.
+- Reflect / Practice: one gap (--dim-gap, 48px) from the film's details to
+  the intro, the intro to the versions, and the versions to Self.

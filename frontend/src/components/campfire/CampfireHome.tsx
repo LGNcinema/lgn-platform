@@ -120,11 +120,20 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
   return (
     <div className="campfire-home">
       <section className="cf-hero" aria-label="Life is Greater than Numbers">
+        {/* Every LGN logo leads home (UX); here that is the top of this page. */}
         <h1 className="cf-hero-logo">
-          <img
-            src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
-            alt="Life is Greater than Numbers"
-          />
+          <button
+            type="button"
+            className="cf-hero-logo-link"
+            onClick={() =>
+              window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+            }
+          >
+            <img
+              src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
+              alt="Life is Greater than Numbers"
+            />
+          </button>
         </h1>
         <WatchReflectPractice onReadMore={onOpenAboutCinema} />
         <form className="cf-search" role="search" onSubmit={onSearch}>

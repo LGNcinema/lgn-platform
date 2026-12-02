@@ -338,8 +338,8 @@
 }
 
 /* ---- Mobile (Figma mobile About frames, at 402) ----
-   One column, no menu or photos: the page's name (16px) at the top left and
-   the next page in grey at the right, 153px down; the wordmark (Life >
+   One column, no menu or photos: "< previous" / "next >" in grey at the top
+   left and right, 153px down, the page's name in black under them; the wordmark (Life >
    Numbers) across the column; headings 32px with the body 20px under them,
    sections ~36px apart; "< previous" and "next >" in grey at the foot.
    People: name, grey role and bio stacked. FAQs: 32px questions in ruled
@@ -362,23 +362,12 @@
   background: none;
   color: var(--text-grey);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s;
 }
 
-/* Black while pressed. Hover only where a pointer can really hover: on a
-   touch screen a tapped spot keeps :hover, so the link in the same place
-   on the next page would stay black. */
-:root[data-client='mobile'] .about-step:active {
-  color: var(--primary);
-}
-
-@media (hover: hover) {
-  :root[data-client='mobile'] .about-step:hover {
-    color: var(--primary);
-  }
-}
-
+/* Links with a caret don't change when touched (UX): no press or hover
+   look. Keyboard focus still shows. */
 :root[data-client='mobile'] .about-step:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -388,29 +377,9 @@
   margin-left: auto;
 }
 
-:root[data-client='mobile'] .about-steps--top {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  gap: 12px;
-}
-
-:root[data-client='mobile'] .about-step,
+/* The page's name, in black on its own line under the links. */
 :root[data-client='mobile'] .about-step-current {
-  white-space: nowrap;
-}
-
-:root[data-client='mobile'] .about-steps--top .about-step-current {
-  text-align: center;
-}
-
-:root[data-client='mobile'] .about-steps--top .about-step--prev {
-  justify-self: start;
-  text-align: left;
-}
-
-:root[data-client='mobile'] .about-steps--top .about-step--next {
-  justify-self: end;
-  text-align: right;
+  margin-top: 84px;
 }
 
 :root[data-client='mobile'] .about-steps--foot {
@@ -418,15 +387,7 @@
 }
 
 :root[data-client='mobile'] .about-main {
-  margin-top: 74px;
-}
-
-:root[data-client='mobile'] .about--life-numbers .about-main {
   margin-top: 56px;
-}
-
-:root[data-client='mobile'] .about--faqs .about-main {
-  margin-top: 66px;
 }
 
 :root[data-client='mobile'] .about-wordmark img {

@@ -25,6 +25,21 @@
   text-align: center;
 }
 
+/* The wordmark is a button (to the top of the page): no box of its own. */
+.cf-hero-logo-link {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.cf-hero-logo-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
 .cf-hero-logo img {
   display: block;
   width: calc(611 * var(--dp));
@@ -446,6 +461,8 @@ button.cf-card--coming {
   overflow-x: clip;
 }
 
+:root[data-client='mobile'] .cf-hero-logo,
+:root[data-client='mobile'] .cf-hero-logo-link,
 :root[data-client='mobile'] .cf-hero-logo img {
   width: 100%;
 }
