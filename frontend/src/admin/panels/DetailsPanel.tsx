@@ -1,4 +1,4 @@
-/** DetailsPanel -- story-level metadata, publishing/scheduling, and the LGN Spark link.
+/** DetailsPanel -- story-level metadata, publishing/scheduling, and the Beyond the Screen link.
  *  ("Before the film" moved to the Watch tab: see StoryFieldsForm.) */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CapsuleDetail, CapsuleSummary } from '../../types';
@@ -435,15 +435,15 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
         ) : null}
       </Section>
 
-      <Section title="LGN Spark">
+      <Section title="Beyond the Screen">
         <TextField
-          label="Spark link (YouTube)"
+          label="Beyond the Screen interview (YouTube link)"
           value={draft.spark_url}
           mono
           disabled={save.saving}
           placeholder="https://www.youtube.com/watch?v=..."
           onChange={(value) => set('spark_url', value)}
-          help="The YouTube interview that goes with this story. Saved now; where it shows on the public story page is still being decided."
+          help={'The filmmaker\u2019s interview in LGN\u2019s Beyond the Screen series on YouTube. It shows as the \u201cBeyond the Screen\u201d button on the story\u2019s Watch tab; leave empty to hide the button.'}
         />
       </Section>
 
