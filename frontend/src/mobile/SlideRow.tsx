@@ -19,7 +19,9 @@ interface Props {
 /**
  * Phones: one item at a time, the whole set in a row that slides to the
  * current one -- the motion of the home page's film carousel. A sideways
- * swipe moves it, as "< Previous" / "Next >" under it do. Used by the
+ * swipe moves it, as "< Previous" / "Next >" under it do: grey, black only
+ * while pressed, and hidden where there's nowhere to go, like the About
+ * pages' step links. Used by the
  * Storyboard (a month's posts) and Behind the film (the photos).
  */
 export function SlideRow({ page, count, onPage, label, className, children }: Props) {

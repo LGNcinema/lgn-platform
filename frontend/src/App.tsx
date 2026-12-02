@@ -326,6 +326,16 @@ function App() {
    *  first page, Life > Numbers, wherever the visitor left it (UX). */
   const navigateFromHeader = (view: SiteView) => {
     if (view === 'about') setAboutSubView('life-numbers');
+    navigate(view);
+  };
+
+  /** Header and footer links. Every LGN logo leads home (UX); on the home
+   *  page already, it takes you back to its top instead of doing nothing. */
+  const navigate = (view: SiteView) => {
+    if (view === currentView && view === 'campfire') {
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return;
+    }
     setCurrentView(view);
   };
 
@@ -454,7 +464,7 @@ function App() {
 
       <SiteFooter
         theme={theme}
-        onNavigate={setCurrentView}
+        onNavigate={navigate}
         onOpenAbout={(sub) => {
           setAboutSubView(sub);
           setCurrentView('about');

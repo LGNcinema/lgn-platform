@@ -366,8 +366,17 @@
   transition: color 0.15s;
 }
 
-:root[data-client='mobile'] .about-step:hover {
+/* Black while pressed. Hover only where a pointer can really hover: on a
+   touch screen a tapped spot keeps :hover, so the link in the same place
+   on the next page would stay black. */
+:root[data-client='mobile'] .about-step:active {
   color: var(--primary);
+}
+
+@media (hover: hover) {
+  :root[data-client='mobile'] .about-step:hover {
+    color: var(--primary);
+  }
 }
 
 :root[data-client='mobile'] .about-step:focus-visible {

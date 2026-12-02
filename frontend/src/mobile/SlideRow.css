@@ -1,8 +1,7 @@
 /* SlideRow (SlideRow.tsx): the items in one row, a margin apart, slid to the
    current one (--page) with the home carousel's motion; the next item waits
    just past the screen's edge, so the page around it clips sideways
-   overflow. "< Previous" / "Next >" under it, in grey when there's nowhere
-   to go. */
+   overflow. "< Previous" / "Next >" under it (below). */
 :root[data-client='mobile'] .m-slides {
   display: flex;
   gap: var(--grid-margin);
@@ -31,8 +30,26 @@
   font-size: var(--text-12);
 }
 
-:root[data-client='mobile'] .m-slides-pager .lgn-link:disabled {
+/* The links: like the About pages' step links -- grey, black only while
+   pressed (hover only where a pointer can hover), never underlined, and
+   nothing shown where there's nowhere to go. */
+:root[data-client='mobile'] .m-slides-pager .lgn-link {
   color: var(--text-grey);
-  cursor: default;
-  text-decoration: none;
+  text-decoration-line: none;
+  transition: color 0.15s;
+}
+
+:root[data-client='mobile'] .m-slides-pager .lgn-link:active:not(:disabled) {
+  color: var(--primary);
+  text-decoration-line: none;
+}
+
+@media (hover: hover) {
+  :root[data-client='mobile'] .m-slides-pager .lgn-link:hover:not(:disabled) {
+    color: var(--primary);
+  }
+}
+
+:root[data-client='mobile'] .m-slides-pager .lgn-link:disabled {
+  visibility: hidden;
 }

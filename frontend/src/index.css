@@ -496,6 +496,12 @@ textarea.lgn-field {
   padding: 0 10px;
 }
 
+/* Phones give boxed buttons a minimum width (the frames'); when the label is
+   short, the ">" sits at the box's right edge rather than just after it. */
+:root[data-client='mobile'] .lgn-btn::after {
+  margin-left: auto;
+}
+
 /* No focus boxes on phones (UX): a tap, or a pop-up opening, focuses a
    control, and the keyboard ring around it reads as a stray black box.
    Phones are used by touch, so the ring has nothing to show there. The
@@ -512,6 +518,30 @@ textarea.lgn-field {
 
 :root[data-client='mobile'] .story-watch:focus-visible::after {
   box-shadow: none;
+}
+
+/* Touch screens have no hover, but keep a tapped spot in :hover until the
+   next touch, so a link or button stays underlined or filled after a tap --
+   and whatever the next page puts in the same place looks pressed. There,
+   undo the shared hover looks and show them only while pressed. */
+@media (hover: none) {
+  :root[data-client='mobile'] .lgn-btn:hover {
+    background: transparent;
+    color: var(--primary);
+  }
+
+  :root[data-client='mobile'] .lgn-btn:active:not(:disabled) {
+    background: var(--primary);
+    color: var(--bg-darker);
+  }
+
+  :root[data-client='mobile'] .lgn-link:hover:not(.active) {
+    text-decoration-line: none;
+  }
+
+  :root[data-client='mobile'] .lgn-link:active:not(:disabled) {
+    text-decoration-line: underline;
+  }
 }
 
 .screen-video {
