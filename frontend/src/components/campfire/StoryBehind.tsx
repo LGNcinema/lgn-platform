@@ -8,6 +8,8 @@ import { CastCrewDialog } from './StoryDialogs';
 import { filmFacts, parseCredits } from '../../filmInfo';
 import { guideLinks, useGuideTexts } from './guide';
 import { ImproveSection } from './ImproveSection';
+import { useClient } from '../../client';
+import { SlideRow } from '../../mobile/SlideRow';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -52,6 +54,9 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
  */
 export function StoryBehind({ capsule, onBack }: Props) {
   const photos = capsule.bts_photos ?? [];
+  const mobile = useClient() === 'mobile';
+  const [photoPage, setPhotoPage] = useState(0);
+  useEffect(() => setPhotoPage(0), [capsule.id]);
   const texts = useGuideTexts();
   const sections = SECTIONS.map((s) => ({
     ...s,
@@ -126,15 +131,27 @@ export function StoryBehind({ capsule, onBack }: Props) {
         )}
       </div>
 
-      {photos.length > 0 && (
-        <ul className="story-behind-gallery" aria-label="Photos from the making of the film">
-          {photos.map((photo) => (
-            <li key={photo.id}>
-              <StoryPhoto photo={photo} className="story-behind-photo" />
-            </li>
-          ))}
-        </ul>
-      )}
+      {photos.length > 0 &&
+        (mobile ? (
+          // Phones: one photo at a time, swipe or "< Previous" / "Next >" (UX).
+          <div className="story-behind-gallery" role="group" aria-label="Photos from the making of the film">
+            <SlideRow page={Math.min(photoPage, photos.length - 1)} count={photos.length} onPage={setPhotoPage} label="Photos">
+              {photos.map((photo, i) => (
+                <li key={photo.id} inert={i !== Math.min(photoPage, photos.length - 1)}>
+                  <StoryPhoto photo={photo} className="story-behind-photo" />
+                </li>
+              ))}
+            </SlideRow>
+          </div>
+        ) : (
+          <ul className="story-behind-gallery" aria-label="Photos from the making of the film">
+            {photos.map((photo) => (
+              <li key={photo.id}>
+                <StoryPhoto photo={photo} className="story-behind-photo" />
+              </li>
+            ))}
+          </ul>
+        ))}
 
       {credits && (
         <CastCrewDialog open={castOpen} onClose={() => setCastOpen(false)} title={capsule.title} credits={credits} />

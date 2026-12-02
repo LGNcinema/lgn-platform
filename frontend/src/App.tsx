@@ -8,6 +8,8 @@ import { WitnessPage } from './components/witness/WitnessPage';
 import { InvestPage } from './components/invest/InvestPage';
 import { FilmmakersPage } from './components/filmmakers/FilmmakersPage';
 import { SiteFooter } from './components/chrome/SiteFooter';
+import { MobileHeader } from './mobile/MobileHeader';
+import { forceClient, useClient } from './client';
 import { CampfireHome } from './components/campfire/CampfireHome';
 import { StoryFoot, StoryShell } from './components/campfire/StoryShell';
 import { StoryWatch } from './components/campfire/StoryWatch';
@@ -62,6 +64,7 @@ const VIEW_DEFAULT_THEME: Partial<Record<typeof VALID_VIEWS[number], 'light' | '
 };
 
 function App() {
+  const client = useClient();
   // Navigation / Router States
   // The page lives in the URL: ?view= (page), ?sub= (About tab), ?story= (which
   // story) and ?section= (its tab). They are read here on load, and kept in
@@ -171,8 +174,17 @@ function App() {
   // Scoped to `currentView` on purpose: the About sub-views and the capsule
   // sections are tabs within a page, and yanking the page to the top when
   // someone switches tab is its own annoyance.
+  // Phones: a film page's "<" goes back to the LGN Presents section of the
+  // landing page, not its top (UX). Set just before the view changes.
+  const scrollToPresents = useRef(false);
+
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (currentView === 'campfire' && scrollToPresents.current) {
+      scrollToPresents.current = false;
+      const section = document.querySelector('.cf-presents');
+      if (section) window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY - 40);
+    }
   }, [currentView]);
 
   // Toggle Grid Overlay keyboard shortcut (Ctrl+G or Alt+G)
@@ -310,6 +322,23 @@ function App() {
 
 
 
+  /** The header's (and the phone menu's) links. About always opens on its
+   *  first page, Life > Numbers, wherever the visitor left it (UX). */
+  const navigateFromHeader = (view: SiteView) => {
+    if (view === 'about') setAboutSubView('life-numbers');
+    navigate(view);
+  };
+
+  /** Header and footer links. Every LGN logo leads home (UX); on the home
+   *  page already, it takes you back to its top instead of doing nothing. */
+  const navigate = (view: SiteView) => {
+    if (view === currentView && view === 'campfire') {
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return;
+    }
+    setCurrentView(view);
+  };
+
   const renderActiveView = () => {
     if (loading) {
       return (
@@ -340,8 +369,8 @@ function App() {
             theme={theme}
             onOpenStory={(id) => openStory(id)}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
-            onOpenAboutCinema={() => {
-              setAboutSubView('lgn-cinema');
+            onOpenAbout={(sub) => {
+              setAboutSubView(sub);
               setCurrentView('about');
             }}
           />
@@ -356,7 +385,10 @@ function App() {
             capsule={activeCapsule}
             section={storySection}
             onSelectSection={setStorySection}
-            onBackToCampfire={() => setCurrentView('campfire')}
+            onBackToCampfire={() => {
+              scrollToPresents.current = client === 'mobile';
+              setCurrentView('campfire');
+            }}
             gemeTuning={gemeTuning}
             gemeTuningVersion={gemeTuningVersion}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
@@ -418,13 +450,12 @@ function App() {
   return (
     <>
       {/* Watch is immersive: no site chrome at all. */}
-      {currentView !== 'watch' && (
-        <SiteHeader
-          currentView={currentView}
-          theme={theme}
-          onNavigate={setCurrentView}
-        />
-      )}
+      {currentView !== 'watch' &&
+        (client === 'mobile' ? (
+          <MobileHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
+        ) : (
+          <SiteHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
+        ))}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
       <main className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers', 'legal'].includes(currentView) ? '' : 'container'}>
@@ -433,7 +464,7 @@ function App() {
 
       <SiteFooter
         theme={theme}
-        onNavigate={setCurrentView}
+        onNavigate={navigate}
         onOpenAbout={(sub) => {
           setAboutSubView(sub);
           setCurrentView('about');
@@ -445,6 +476,16 @@ function App() {
 
       {isDev && (
         <>
+          <button
+            className="grid-toggle-btn"
+            style={{ bottom: '228px' }}
+            onClick={() => forceClient(client === 'mobile' ? 'desktop' : 'mobile')}
+            title="Force the phone or desktop layout (?client=)"
+          >
+            <span>{client === 'mobile' ? '📱' : '🖥️'}</span>
+            <span>Layout: {client === 'mobile' ? 'Phone' : 'Desktop'}</span>
+          </button>
+
           <button
             className="grid-toggle-btn"
             style={{ bottom: '76px' }}

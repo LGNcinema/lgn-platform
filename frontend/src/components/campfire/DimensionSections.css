@@ -147,3 +147,47 @@ button.dim-version-option:focus-visible {
 .dim-row:last-child:not(.open) .dim-toggle {
   padding-bottom: 0;
 }
+
+/* ---- Mobile (Figma mobile "REFLECT"): the names at 32px; a closed row is
+   84px rule to rule; an open row's body ~30px under the name, ~63px before
+   the next rule. Practice copies Reflect's spacing. */
+:root[data-client='mobile'] .dim {
+  padding-right: 0;
+}
+
+/* Equal space before and after the intro and before and after the versions
+   (UX), from the film's details above (StoryShell.css) down to Self. */
+:root[data-client='mobile'] {
+  --dim-gap: 48px;
+}
+
+:root[data-client='mobile'] .dim-intro {
+  padding-top: 0;
+}
+
+:root[data-client='mobile'] .dim-version,
+:root[data-client='mobile'] .dim-list {
+  margin-top: var(--dim-gap);
+}
+
+:root[data-client='mobile'] .dim-toggle {
+  padding: 4px 0 45px;
+}
+
+:root[data-client='mobile'] .dim-row.open .dim-toggle {
+  padding-bottom: 0;
+}
+
+:root[data-client='mobile'] .dim-chevron {
+  margin-top: 4px;
+  padding-left: 16px;
+}
+
+:root[data-client='mobile'] .dim--reflect .dim-body,
+:root[data-client='mobile'] .dim--practice .dim-body {
+  padding: 30px 0 63px;
+}
+
+:root[data-client='mobile'] .dim-row:last-child:not(.open) .dim-toggle {
+  padding-bottom: 0;
+}

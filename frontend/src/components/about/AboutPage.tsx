@@ -4,6 +4,7 @@ import { API_URL } from '../../api';
 import type { AboutContent, AboutPageKey, AboutSection, Person, PersonCategory } from '../../types';
 import type { AboutSubView } from '../chrome/SiteHeader';
 import { RichText } from '../RichText';
+import { useClient } from '../../client';
 
 interface Props {
   sub: AboutSubView;
@@ -61,6 +62,7 @@ export function useAboutContent(content?: AboutContent): AboutLoad {
  */
 export function AboutPage({ sub, onSelect, theme, content }: Props) {
   const load = useAboutContent(content);
+  const mobile = useClient() === 'mobile';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -70,23 +72,50 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
     load.state === 'ready' ? load.content.sections.filter((s) => s.page === page) : [];
   const people = load.state === 'ready' ? load.content.people : [];
 
+  // Phones (Figma mobile "ABOUT—LGN Cinema"): no side menu or photos.
+  // "< previous" and "next >" in grey at the top left and right, the page's
+  // name in black on its own line under them, and "< previous" / "next >"
+  // again at the foot. Together they step through the four pages.
+  const at = MENU.findIndex((m) => m.key === sub);
+  const prev = MENU[at - 1];
+  const next = MENU[at + 1];
+  const step = (item: (typeof MENU)[number] | undefined, dir: 'prev' | 'next') =>
+    item ? (
+      <button type="button" className={`about-step about-step--${dir}`} onClick={() => onSelect(item.key)}>
+        {dir === 'prev' ? `< ${item.label}` : `${item.label} >`}
+      </button>
+    ) : null;
+
   return (
     <div className={`about about--${sub}`}>
-      <nav className="about-menu" aria-label="About">
-        {MENU.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            className={`about-menu-link${sub === key ? ' is-current' : ''}`}
-            aria-current={sub === key ? 'page' : undefined}
-            onClick={() => onSelect(key)}
-          >
-            {sub === key && <span aria-hidden="true">&gt; </span>}
-            {label}
-          </button>
-        ))}
-        {sub === 'people' && <img className="about-photo about-photo--menu" src="/images/about-people.jpg" alt="" />}
-      </nav>
+      {mobile && (
+        <>
+          <nav className="about-steps about-steps--top" aria-label="About">
+            {step(prev, 'prev')}
+            {step(next, 'next')}
+          </nav>
+          <p className="about-step-current" aria-current="page">
+            {MENU[at]?.label}
+          </p>
+        </>
+      )}
+      {!mobile && (
+        <nav className="about-menu" aria-label="About">
+          {MENU.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              className={`about-menu-link${sub === key ? ' is-current' : ''}`}
+              aria-current={sub === key ? 'page' : undefined}
+              onClick={() => onSelect(key)}
+            >
+              {sub === key && <span aria-hidden="true">&gt; </span>}
+              {label}
+            </button>
+          ))}
+          {sub === 'people' && <img className="about-photo about-photo--menu" src="/images/about-people.jpg" alt="" />}
+        </nav>
+      )}
 
       <div className="about-main">
         {load.state === 'failed' && <p className="about-note">This page couldn’t load. Please try again in a moment.</p>}
@@ -145,8 +174,17 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
         )}
       </div>
 
-      {sub === 'life-numbers' && <img className="about-photo about-photo--tall" src="/images/about-life-numbers.jpg" alt="" />}
-      {sub === 'lgn-cinema' && <img className="about-photo about-photo--wide" src="/images/about-lgn-cinema.jpg" alt="" />}
+      {mobile ? (
+        <nav className="about-steps about-steps--foot" aria-label="More about LGN">
+          {step(prev, 'prev')}
+          {step(next, 'next')}
+        </nav>
+      ) : (
+        <>
+          {sub === 'life-numbers' && <img className="about-photo about-photo--tall" src="/images/about-life-numbers.jpg" alt="" />}
+          {sub === 'lgn-cinema' && <img className="about-photo about-photo--wide" src="/images/about-lgn-cinema.jpg" alt="" />}
+        </>
+      )}
     </div>
   );
 }

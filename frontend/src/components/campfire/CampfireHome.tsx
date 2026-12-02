@@ -6,6 +6,8 @@ import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
 import { LgnDialog } from '../LgnDialog';
 import { comingSoonMonths, storiesInOrder } from './campfire';
+import { useClient } from '../../client';
+import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
   /** Published stories only (the public API never returns drafts). */
@@ -14,8 +16,10 @@ interface Props {
   theme: 'light' | 'dark';
   /** "For filmmakers >" in How these guides are made. */
   onOpenFilmmakers: () => void;
-  /** "Read more about how it works >": About, LGN Cinema. */
-  onOpenAboutCinema: () => void;
+  /** "Read more about how it works >" (Watch. Reflect. Practice.): About,
+   *  LGN Cinema. "How we choose our films >" (How LGN Presents works): About,
+   *  FAQs. */
+  onOpenAbout: (sub: 'lgn-cinema' | 'faqs') => void;
 }
 
 /** Per-story detail state. A missing key means the fetch is still in flight. */
@@ -63,7 +67,7 @@ type Slide =
  *   centred card opens that film. After the newest film, a "Coming Soon"
  *   card for the next month.
  */
-export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, onOpenAboutCinema }: Props) {
+export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, onOpenAbout }: Props) {
   const ordered = useMemo(() => storiesInOrder(stories), [stories]);
   const [details, setDetails] = useState<Record<number, DetailState>>({});
   const [selected, setSelected] = useState<number | null>(null);
@@ -118,24 +122,33 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
   return (
     <div className="campfire-home">
       <section className="cf-hero" aria-label="Life is Greater than Numbers">
+        {/* Every LGN logo leads home (UX); here that is the top of this page. */}
         <h1 className="cf-hero-logo">
-          <img
-            src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
-            alt="Life is Greater than Numbers"
-          />
+          <button
+            type="button"
+            className="cf-hero-logo-link"
+            onClick={() =>
+              window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+            }
+          >
+            <img
+              src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
+              alt="Life is Greater than Numbers"
+            />
+          </button>
         </h1>
-        <WatchReflectPractice />
+        <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
         <form className="cf-search" role="search" onSubmit={onSearch}>
           <input
             className="lgn-field cf-search-field"
             type="search"
             name="film"
-            placeholder="Search film"
-            aria-label="Search film"
+            placeholder="Film title"
+            aria-label="Film title"
             autoComplete="off"
             onChange={() => setSearchNote(null)}
           />
-          <button type="submit" className="lgn-btn cf-search-btn">Go beyond</button>
+          <button type="submit" className="lgn-btn cf-search-btn">Search</button>
         </form>
         <p className="cf-hero-note cf-grey" role="status">
           {searchNote ?? (
@@ -176,9 +189,9 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
       <PresentsDialog
         open={presentsOpen}
         onClose={() => setPresentsOpen(false)}
-        onReadMore={() => {
+        onChooseFilms={() => {
           setPresentsOpen(false);
-          onOpenAboutCinema();
+          onOpenAbout('faqs');
         }}
       />
     </div>
@@ -231,8 +244,20 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
   const prev = active > 0 ? active - 1 : null;
   const next = active < slides.length - 1 ? active + 1 : null;
 
+  // Touch: a sideways swipe moves the row (phones show one card at a time).
+  const swipe = useSwipe(
+    prev !== null ? () => onSelect(prev) : undefined,
+    next !== null ? () => onSelect(next) : undefined,
+  );
+
   return (
-    <div className="cf-carousel" aria-roledescription="carousel" aria-label="Monthly films" onPointerLeave={clearDwell}>
+    <div
+      className="cf-carousel"
+      aria-roledescription="carousel"
+      aria-label="Monthly films"
+      onPointerLeave={clearDwell}
+      {...swipe}
+    >
       <div className="cf-carousel-track">
         {slides.map((slide, i) => {
           const offset = i - active;
@@ -356,39 +381,88 @@ function ComingSoonCard({ number, month, onClick }: { number: number; month?: st
 /**
  * "Watch. Reflect. Practice." under the wordmark, with its explanation on
  * hover or keyboard focus (Figma popup 1, "watch reflect practice—hover").
+ * Phones have no hover: there the line opens the same text as a pop-up, the
+ * mobile template's own example, with "Read more about how it works".
  */
-function WatchReflectPractice() {
+function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
   const id = useId();
+  const mobile = useClient() === 'mobile';
+  const [open, setOpen] = useState(false);
+
+  if (mobile) {
+    return (
+      <div className="cf-wrp">
+        <button
+          type="button"
+          className="cf-text-btn cf-hero-tagline"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          // iOS Safari shows :active (the grey press) only on elements with
+          // a touch listener.
+          onTouchStart={() => {}}
+        >
+          Watch. Reflect. Practice.
+        </button>
+        <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
+          <div>
+            <WatchReflectPracticeText />
+            <button
+              type="button"
+              className="lgn-btn cf-wrp-more"
+              onClick={() => {
+                setOpen(false);
+                onReadMore();
+              }}
+            >
+              Read more about how it works
+            </button>
+          </div>
+        </LgnDialog>
+      </div>
+    );
+  }
+
   return (
     <div className="cf-wrp">
       <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
         Watch. Reflect. Practice.
       </p>
-      <div className="cf-wrp-pop" id={id} role="tooltip">
+      <div className="cf-wrp-pop" id={id} role="group" aria-label="Watch. Reflect. Practice.">
         <p className="lgn-label">Watch. Reflect. Practice.</p>
-        <p className="cf-wrp-lead">
-          What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
-        </p>
-        <ol className="cf-wrp-steps">
-          <li>
-            <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
-          </li>
-          <li>
-            <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
-            one about the world we share.
-          </li>
-          <li>
-            <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
-            for the world.
-          </li>
-        </ol>
+        <WatchReflectPracticeText />
+        <button type="button" className="lgn-btn cf-wrp-more" onClick={onReadMore}>
+          Read more about how it works
+        </button>
       </div>
     </div>
   );
 }
 
+function WatchReflectPracticeText() {
+  return (
+    <>
+      <p className="cf-wrp-lead">
+        What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
+      </p>
+      <ol className="cf-wrp-steps">
+        <li>
+          <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
+        </li>
+        <li>
+          <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
+          one about the world we share.
+        </li>
+        <li>
+          <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
+          for the world.
+        </li>
+      </ol>
+    </>
+  );
+}
+
 /** "How “LGN Presents” works". Figma popup 3. */
-function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose: () => void; onReadMore: () => void }) {
+function PresentsDialog({ open, onClose, onChooseFilms }: { open: boolean; onClose: () => void; onChooseFilms: () => void }) {
   return (
     <LgnDialog open={open} onClose={onClose} className="presents-dialog" label="How “LGN Presents” works">
       <div className="presents-dialog-body">
@@ -403,7 +477,7 @@ function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose:
         </p>
         <p>
           <strong>Shaped with the filmmaker.</strong> Every question and practice is written with the people who made the
-          film. It’s the fullest kind of guide we offer (<span aria-hidden="true">●●●●</span> Filmmaker), and the
+          film. It’s the fullest kind of guide we offer (<span className="presents-dialog-dots" aria-hidden="true">●●●●</span> Filmmaker), and the
           standard we hope every film in the Library reaches.
         </p>
         <p>
@@ -414,8 +488,8 @@ function PresentsDialog({ open, onClose, onReadMore }: { open: boolean; onClose:
           </a>
         </p>
         <p>Watch whenever you’re ready. Then reflect, practice, and share on the Storyboard if you’d like.</p>
-        <button type="button" className="lgn-btn presents-dialog-more" onClick={onReadMore}>
-          Read more about how it works
+        <button type="button" className="lgn-btn presents-dialog-more" onClick={onChooseFilms}>
+          How we choose our films
         </button>
       </div>
     </LgnDialog>

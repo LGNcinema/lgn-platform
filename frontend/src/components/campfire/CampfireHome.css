@@ -1,7 +1,8 @@
 /* The landing page. Figma "HOME", at 1920, with UX's smaller type:
    - the Life > Numbers wordmark centred, its top ~313px down;
-   - "Watch. Reflect. Practice." under it, then the search row (a ~430px
-     field and the "Search" button) centred, and a grey line under that;
+   - "Watch. Reflect. Practice." under it (its popup on hover / focus), then
+     the search row ("Film title" and "Search") centred,
+     and a grey line under that;
    - "LGN Presents" under a full-width rule: the heading and its two lines
      on the left, the film carousel from the 660 line to the right margin.
    Panel sizes and gaps scale with --dp (vertical ones with --vdp); text and
@@ -25,6 +26,21 @@
   text-align: center;
 }
 
+/* The wordmark is a button (to the top of the page): no box of its own. */
+.cf-hero-logo-link {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.cf-hero-logo-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
 .cf-hero-logo img {
   display: block;
   width: calc(611 * var(--dp));
@@ -40,6 +56,14 @@
 
 .cf-hero-tagline {
   cursor: default;
+  transition: color 0.15s;
+}
+
+/* Lighter on hover, like "How it works." (and while its popup is open from
+   the keyboard). */
+.cf-wrp:hover .cf-hero-tagline,
+.cf-hero-tagline:focus {
+  color: var(--text-grey);
 }
 
 .cf-hero-tagline:focus-visible {
@@ -52,7 +76,7 @@
   top: calc(100% + 12px);
   left: 50%;
   z-index: 20;
-  width: 560px;
+  width: 630px;
   padding: 22px 24px 24px;
   background: var(--panel);
   text-align: left;
@@ -62,16 +86,30 @@
   transition: opacity 0.15s, visibility 0.15s;
 }
 
+/* Open while hovered, or while the tagline or the popup's button has keyboard
+   focus, so the button can be reached by pointer and by Tab. */
 .cf-wrp:hover .cf-wrp-pop,
-.cf-hero-tagline:focus-visible + .cf-wrp-pop {
+.cf-hero-tagline:focus + .cf-wrp-pop,
+.cf-wrp-pop:focus-within {
   opacity: 1;
   visibility: visible;
+}
+
+/* Bridges the 12px gap above the popup, so moving down to its button doesn't
+   leave the hover area and close it. */
+.cf-wrp-pop::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 12px;
 }
 
 /* On hover it opens only after the pointer rests a moment, so passing over
    the tagline on the way to the search field doesn't open it. */
 .cf-wrp:hover .cf-wrp-pop {
-  transition-delay: 0.35s;
+  transition-delay: 0.25s;
 }
 
 .cf-wrp-lead {
@@ -85,6 +123,10 @@
 
 .cf-wrp-steps li + li {
   margin-top: 1.1em;
+}
+
+.cf-wrp-more {
+  margin-top: 28px;
 }
 
 .cf-wrp-pop strong {
@@ -399,6 +441,12 @@ button.cf-card--coming {
   margin-bottom: 1.6em;
 }
 
+/* The dot glyph draws large in most fonts: sized down as in the guides popup. */
+.presents-dialog-dots {
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
 .presents-dialog-more {
   margin-top: 1.8em;
 }
@@ -431,4 +479,152 @@ button.cf-card--coming {
   .cf-search > .lgn-btn {
     align-self: flex-start;
   }
+}
+
+/* ---- Mobile (Figma mobile "HOME", at 402) ----
+   - the wordmark across the column, its top 208px down;
+   - "Watch. Reflect. Practice." ~86px under it: a tap opens its pop-up;
+   - the search field across the column, "Go beyond" centred under it, and
+     the grey note on two lines;
+   - "LGN Presents" under a rule, its two lines, then one card at a time
+     across the column (342 x 440), "<" / ">" in the margins either side.
+     Swipe or tap the carets to move; tap the card to open the film. */
+:root[data-client='mobile'] .campfire-home {
+  padding: 208px var(--grid-margin) 128px;
+  overflow-x: clip;
+}
+
+:root[data-client='mobile'] .cf-hero-logo,
+:root[data-client='mobile'] .cf-hero-logo-link,
+:root[data-client='mobile'] .cf-hero-logo img {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .cf-wrp {
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .cf-hero-tagline {
+  text-align: center;
+  color: var(--primary);
+}
+
+/* Pressed with a finger: grey, as the desktop hover turns it. */
+:root[data-client='mobile'] .cf-hero-tagline:active {
+  color: var(--text-grey);
+}
+
+:root[data-client='mobile'] .cf-wrp-lead {
+  margin-top: 0;
+}
+
+:root[data-client='mobile'] .cf-wrp-dialog {
+  text-align: left;
+}
+
+:root[data-client='mobile'] .cf-wrp-steps {
+  margin-top: 34px;
+  padding-left: 42px;
+}
+
+:root[data-client='mobile'] .cf-wrp-steps {
+  list-style: none;
+}
+
+/* The number on the column's edge, the text 42px in (the frame). */
+:root[data-client='mobile'] .cf-wrp-steps li {
+  position: relative;
+}
+
+:root[data-client='mobile'] .cf-wrp-steps li::before {
+  content: counter(list-item) '.';
+  position: absolute;
+  left: -42px;
+}
+
+:root[data-client='mobile'] .cf-wrp-more {
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .cf-wrp-dialog strong {
+  font-weight: var(--weight-display);
+}
+
+:root[data-client='mobile'] .cf-search {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  margin-top: 30px;
+  gap: 14px;
+}
+
+:root[data-client='mobile'] .cf-search-field {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .cf-search-btn,
+:root[data-client='mobile'] .cf-search > .lgn-btn {
+  align-self: center;
+  min-width: 141px;
+}
+
+:root[data-client='mobile'] .cf-hero-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 32px;
+}
+
+:root[data-client='mobile'] .cf-presents {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "heading" "text" "cards";
+  margin-top: 125px;
+  padding-top: 8px;
+}
+
+:root[data-client='mobile'] .cf-presents-text {
+  margin-top: 16px;
+}
+
+:root[data-client='mobile'] .cf-carousel {
+  container-type: inline-size;
+  --card-w: 100cqw;
+  --card-h: 440px;
+  --gap: var(--grid-margin);
+  --side-scale: 1;
+  --centre: 50%;
+  margin-top: 90px;
+}
+
+:root[data-client='mobile'] .cf-slide:not(.is-active):not(.is-hidden):hover,
+:root[data-client='mobile'] .cf-slide.is-active:hover {
+  transform: translateX(calc(-50% + var(--dist)));
+}
+
+:root[data-client='mobile'] .cf-card--film {
+  padding: 16px 16px 16px 18px;
+}
+
+/* The month at the card's top (the frame), the title just under it. */
+:root[data-client='mobile'] .cf-card-month {
+  margin-top: 0;
+}
+
+:root[data-client='mobile'] .cf-card-title {
+  margin-top: 8px;
+}
+
+:root[data-client='mobile'] .cf-card-credit {
+  margin-top: auto;
+}
+
+:root[data-client='mobile'] .cf-card-still {
+  width: 100%;
+  margin: 20px 0 0;
+}
+
+/* The carets sit in the margins, centred on the card. */
+:root[data-client='mobile'] .cf-caret {
+  padding: 12px 8px;
 }

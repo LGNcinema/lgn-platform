@@ -8,6 +8,7 @@ import { GUIDE_TIERS, GuidesDialog, tierDots } from './GuidesDialog';
 import { storyVersion } from './guide';
 import { CastCrewDialog, ShareDialog, SupportDialog } from './StoryDialogs';
 import { STORY_NAV_SECTIONS, type StorySection } from './campfire';
+import { useClient } from '../../client';
 
 /**
  * Geme's entry point, the icon in the panel's bottom-left corner. Off for the
@@ -69,6 +70,7 @@ export function StoryShell({
   const tierInfo = GUIDE_TIERS.find((t) => t.key === version) ?? GUIDE_TIERS[0];
   // null = still asking. Geme only appears once the server says it can talk.
   const [gemeEnabled, setGemeEnabled] = useState<boolean | null>(null);
+  const mobile = useClient() === 'mobile';
 
   useEffect(() => {
     if (!SHOW_GEME) return;
@@ -86,29 +88,128 @@ export function StoryShell({
     };
   }, []);
 
+  const nav = (
+    <nav className="story-shell-nav" aria-label="Film sections">
+      {STORY_NAV_SECTIONS.map(({ key, label }) => (
+        <button
+          key={key}
+          type="button"
+          className={`story-shell-tab${section === key ? ' active' : ''}`}
+          aria-current={section === key ? 'page' : undefined}
+          onClick={() => onSelectSection(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  const factsBlock = (facts.length > 0 || film?.description || credits) && (
+    <div className="story-shell-facts">
+      {facts.length > 0 && (
+        <p>
+          {facts.map((f, i) => (
+            <span key={i}>
+              {i > 0 && <br />}
+              {f}
+            </span>
+          ))}
+        </p>
+      )}
+      {film?.description?.trim() && <p className="story-shell-description">{film.description.trim()}</p>}
+      {credits && (
+        <button type="button" className="story-shell-cast" onClick={() => setPopup('credits')}>
+          + Cast and Crew
+        </button>
+      )}
+    </div>
+  );
+
+  const tierLabel = (
+    <span className="story-shell-tier">
+      <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
+      {tierInfo.label}
+    </span>
+  );
+  const labelButton = (key: 'guides' | 'share' | 'support', text: string, className = '') => (
+    <button type="button" className={`story-shell-label-btn${className}`} onClick={() => setPopup(key)}>
+      {text}
+    </button>
+  );
+
+  const popups = (
+    <>
+      <GuidesDialog open={popup === 'guides'} onClose={() => setPopup(null)} onOpenFilmmakers={onOpenFilmmakers} />
+      <ShareDialog open={popup === 'share'} onClose={() => setPopup(null)} title={capsule.title} />
+      <SupportDialog open={popup === 'support'} onClose={() => setPopup(null)} />
+      {credits && (
+        <CastCrewDialog open={popup === 'credits'} onClose={() => setPopup(null)} title={capsule.title} credits={credits} />
+      )}
+    </>
+  );
+
+  const back = (
+    <button type="button" className="story-shell-back" aria-label="Back to Go Beyond" onClick={onBackToCampfire}>
+      &lt;
+    </button>
+  );
+
+  // Phones (Figma mobile "LGN PRESENTS—FEATURED" / "REFLECT"): one column in
+  // the panel. The tier and "Share" across its top; the title and the tabs;
+  // then Watch shows the still and the film's details, while Reflect and
+  // Practice show the details first, then the section. The
+  // buttons, then "How these guides are made" and "Need support?" across the
+  // foot. Geme stays desktop-only while it is off.
+  if (mobile) {
+    return (
+      <div className="story-shell">
+        {back}
+        <div className="story-shell-panel">
+          <div className="story-shell-labels lgn-label">
+            {tierLabel}
+            {labelButton('share', 'Share')}
+          </div>
+          <div className="story-shell-intro">
+            <h1 className="story-shell-title">{capsule.title}</h1>
+            {intro}
+          </div>
+          {/* The tabs stay under the title on every section (UX), so they
+              don't move when you switch. */}
+          {nav}
+          {section === 'watch' ? (
+            <>
+              <div className="story-shell-right">{children}</div>
+              {factsBlock}
+            </>
+          ) : (
+            <>
+              {factsBlock}
+              <div className="story-shell-right">{children}</div>
+            </>
+          )}
+          {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
+          <div className="story-shell-labels story-shell-labels--foot lgn-label">
+            {labelButton('guides', 'How these guides are made')}
+            {labelButton('support', 'Need support?', ' story-shell-support')}
+          </div>
+        </div>
+        {popups}
+      </div>
+    );
+  }
+
   return (
     <div className="story-shell">
-      <button type="button" className="story-shell-back" aria-label="Back to Go Beyond" onClick={onBackToCampfire}>
-        &lt;
-      </button>
+      {back}
 
       <div className="story-shell-panel">
         <div className="story-shell-labels lgn-label">
-          <span className="story-shell-tier">
-            <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
-            {tierInfo.label}
-          </span>
+          {tierLabel}
           <span className="story-shell-label-links">
-            <button type="button" className="story-shell-label-btn" onClick={() => setPopup('guides')}>
-              How these guides are made
-            </button>
-            <button type="button" className="story-shell-label-btn" onClick={() => setPopup('share')}>
-              Share
-            </button>
+            {labelButton('guides', 'How these guides are made')}
+            {labelButton('share', 'Share')}
           </span>
-          <button type="button" className="story-shell-label-btn story-shell-support" onClick={() => setPopup('support')}>
-            Need support?
-          </button>
+          {labelButton('support', 'Need support?', ' story-shell-support')}
         </div>
 
         <div className="story-shell-left">
@@ -120,40 +221,9 @@ export function StoryShell({
             {intro}
           </div>
 
-          <nav className="story-shell-nav" aria-label="Film sections">
-            {STORY_NAV_SECTIONS.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                className={`story-shell-tab${section === key ? ' active' : ''}`}
-                aria-current={section === key ? 'page' : undefined}
-                onClick={() => onSelectSection(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          {nav}
 
-          {(facts.length > 0 || film?.description || credits) && (
-            <div className="story-shell-facts">
-              {facts.length > 0 && (
-                <p>
-                  {facts.map((f, i) => (
-                    <span key={i}>
-                      {i > 0 && <br />}
-                      {f}
-                    </span>
-                  ))}
-                </p>
-              )}
-              {film?.description?.trim() && <p className="story-shell-description">{film.description.trim()}</p>}
-              {credits && (
-                <button type="button" className="story-shell-cast" onClick={() => setPopup('credits')}>
-                  + Cast and Crew
-                </button>
-              )}
-            </div>
-          )}
+          {factsBlock}
 
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
 
@@ -167,12 +237,7 @@ export function StoryShell({
         <div className="story-shell-right">{children}</div>
       </div>
 
-      <GuidesDialog open={popup === 'guides'} onClose={() => setPopup(null)} onOpenFilmmakers={onOpenFilmmakers} />
-      <ShareDialog open={popup === 'share'} onClose={() => setPopup(null)} title={capsule.title} />
-      <SupportDialog open={popup === 'support'} onClose={() => setPopup(null)} />
-      {credits && (
-        <CastCrewDialog open={popup === 'credits'} onClose={() => setPopup(null)} title={capsule.title} credits={credits} />
-      )}
+      {popups}
 
       {chatOpen && (
         // Keyed on the tuning version so an Apply in the dev panel starts a
@@ -205,12 +270,12 @@ export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }:
       </button>
     );
   }
-  const spark = capsule.spark_url?.trim();
-  if (!spark && !onOpenMaking) return null;
+  const interview = capsule.spark_url?.trim();
+  if (!interview && !onOpenMaking) return null;
   return (
     <>
-      {spark && (
-        <a className="lgn-btn" href={spark} target="_blank" rel="noopener noreferrer">
+      {interview && (
+        <a className="lgn-btn" href={interview} target="_blank" rel="noopener noreferrer">
           Beyond the Screen
         </a>
       )}

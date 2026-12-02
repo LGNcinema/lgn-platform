@@ -33,7 +33,26 @@ licensed font files (see Fonts).
 - **No hard-coded leftovers:** when something is retired, delete the data,
   schema and code rather than keeping it with explanatory notes or fallbacks.
 - Test at **1920x1080** (what Justin views at), and 1920x950 for a real
-  browser window. Mobile layout is Justin's separate work.
+  browser window; phone work at 402x874 (see Mobile).
+
+## Mobile (branch `mobile`; plan and status in `docs/mobile-plan.md`)
+
+- Phones get their own layout by window width: 767px and narrower (tablets
+  stay desktop). `src/client.ts` sets `<html data-client>` and `useClient()`;
+  `?client=mobile` forces it for review. The admin is always desktop.
+- One codebase: mobile styles are `:root[data-client='mobile']` blocks at
+  the end of each component's CSS, so desktop can't change; components fork
+  structure with `useClient()` only where CSS can't. Mobile-only pieces are
+  in `src/mobile/` (header and menu, `useSwipe`, `SlideRow`). Every popup is
+  the full-screen sheet on phones (`LgnDialog.css`), with the desktop copy.
+- Frames are 402 wide: 28px margins, 16 / 20 / 32px type, 36px controls.
+  Links with a caret never change when tapped; small text links go grey
+  while pressed; no underlines on press, no focus boxes on phones.
+- Workflow: before a round, merge `ui-v3` into `mobile`, then check
+  `preview/mobile` (Neon) for pending migrations -- the preview breaks
+  ("Failed to fetch capsule detail") until they run. When a round is ready,
+  merge `mobile` into `ui-v3` (`--no-ff`). Desktop must stay pixel-identical
+  unless a change is meant for it: diff 1920 / 1024 renders against `ui-v3`.
 
 ## Design (Figma "LGN Web" V3)
 
@@ -96,6 +115,11 @@ licensed font files (see Fonts).
 
 ## Features at a glance
 
+- **Landing page popups** (Figma "HOME" popups 1-3): Watch. Reflect.
+  Practice. (hover or focus; "Read more about how it works >" -> About >
+  LGN Cinema), How these guides are made ("How guides work."; "For
+  filmmakers >") and How "LGN Presents" works ("How it works."; "How we
+  choose our films >" -> About > FAQs), as UX confirmed.
 - **Story page:** Watch / Reflect / Practice tabs; Reflect and Practice are
   organised as Self / Neighbor / World. Guide versions: Universal (1 dot),
   AI-started, LGN, Filmmaker (4; was "LGN + Filmmaker"). A story's own
@@ -181,4 +205,4 @@ licensed font files (see Fonts).
   their "Read full ..." buttons are still to come; "[accessibility contact
   email]" is a placeholder in the admin text.
 - Deferred: film submissions section, desktop/mobile preview toggle, poster
-  upload, Spark link placement, Geme's return.
+  upload, Geme's return.

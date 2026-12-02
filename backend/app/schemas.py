@@ -135,7 +135,8 @@ class CapsuleBase(BaseModel):
     publish_at: Optional[datetime] = None
     pre_watch_prompt: Optional[str] = None
     pre_watch_supporting_text: Optional[str] = None
-    # The story's LGN Spark (YouTube interview). Public placement TBD.
+    # The story's Beyond the Screen link (the filmmaker's YouTube interview),
+    # shown as the "Beyond the Screen" button on Watch.
     spark_url: Optional[str] = Field(None, max_length=500)
     bts_copyright: Optional[str] = None
     bts_credits: Optional[str] = None

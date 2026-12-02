@@ -248,6 +248,11 @@
   padding: 40px 40px 48px;
 }
 
+/* A wrapper for the phones' first screen; on desktop it isn't a box. */
+.storyboard-reader-story {
+  display: contents;
+}
+
 .storyboard-reader-nav {
   display: flex;
   gap: 24px;
@@ -512,4 +517,223 @@
   .storyboard-cards {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---- Mobile (Figma mobile "STORYBOARD" and its reader, at 402) ----
+   The list: "Storyboard" (32px) over a rule; the tagline, the search field
+   across the column, the filters with "Newest First" at the right, then
+   "Add to the storyboard". Each month: its name over a rule, one 224px card
+   (the film tag at its top, the story in 20px, the byline, "READ MORE >"),
+   and "< Previous" / "Next >" under it.
+   The reader and the form: full-screen sheets (LgnDialog.css), the reader's
+   tag above the story, and each foot block's button under its text. */
+:root[data-client='mobile'] .storyboard {
+  padding: 150px var(--grid-margin) 120px;
+}
+
+:root[data-client='mobile'] .storyboard-heading {
+  padding-bottom: 6px;
+  font-size: var(--text-48);
+  letter-spacing: var(--track-48);
+}
+
+:root[data-client='mobile'] .storyboard-bar {
+  display: flex;
+  gap: 0;
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 18px;
+}
+
+:root[data-client='mobile'] .storyboard-search {
+  margin-top: 12px;
+}
+
+:root[data-client='mobile'] .storyboard-filters {
+  order: 1;
+  gap: 22px;
+  margin-top: 14px;
+}
+
+:root[data-client='mobile'] .storyboard-sort {
+  margin-left: auto;
+}
+
+:root[data-client='mobile'] .storyboard-add {
+  order: 2;
+  align-self: flex-start;
+  width: auto;
+  min-width: 212px;
+  margin-top: 46px;
+}
+
+:root[data-client='mobile'] .storyboard-thanks {
+  order: 3;
+}
+
+:root[data-client='mobile'] .storyboard-note,
+:root[data-client='mobile'] .storyboard-month {
+  margin-top: 60px;
+}
+
+:root[data-client='mobile'] .storyboard-month + .storyboard-month {
+  margin-top: 56px;
+}
+
+:root[data-client='mobile'] .storyboard-month-bar {
+  padding: 0 0 8px;
+}
+
+:root[data-client='mobile'] .storyboard {
+  overflow-x: clip;
+}
+
+/* The month's cards slide one at a time (SlideRow). */
+:root[data-client='mobile'] .storyboard-cards {
+  margin-top: 10px;
+}
+
+:root[data-client='mobile'] .storyboard-card {
+  height: 224px;
+  padding: 16px 14px 12px;
+}
+
+:root[data-client='mobile'] .storyboard-card-text {
+  order: 1;
+  margin-top: 24px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+:root[data-client='mobile'] .storyboard-card-byline {
+  order: 2;
+  margin-top: 18px;
+}
+
+:root[data-client='mobile'] .storyboard-card-foot {
+  display: contents;
+}
+
+:root[data-client='mobile'] .storyboard-card-tag {
+  order: 0;
+  color: var(--text-grey);
+}
+
+:root[data-client='mobile'] .storyboard-card-more {
+  order: 3;
+  align-self: flex-start;
+  margin-top: auto;
+  color: var(--text-grey);
+}
+
+/* Reader. */
+:root[data-client='mobile'] .storyboard-reader {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .storyboard-reader-inner {
+  padding: 26px var(--grid-margin) calc(48px + env(safe-area-inset-bottom));
+}
+
+:root[data-client='mobile'] .storyboard-reader-nav .lgn-link:is(:hover, :active):not(:disabled) {
+  /* "< Next" / "Previous >" don't change when touched (UX: caret links). */
+  color: var(--primary);
+  text-decoration-line: none;
+}
+
+:root[data-client='mobile'] .storyboard-reader-nav .lgn-link:nth-child(2) {
+  margin-left: 20px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-photo {
+  margin-top: 68px;
+  aspect-ratio: 342 / 154;
+}
+
+:root[data-client='mobile'] .storyboard-reader-tag {
+  order: 1;
+  margin-top: 48px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-text {
+  order: 2;
+  margin-top: 18px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-byline {
+  order: 3;
+  margin-top: 48px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-block {
+  order: 4;
+  margin-top: 56px;
+}
+
+/* The story fills the first screen at least (the sheet's 26px top padding
+   aside), so the blocks below start under the fold. */
+:root[data-client='mobile'] .storyboard-reader-story {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 26px);
+}
+
+:root[data-client='mobile'] .storyboard-reader-block:first-of-type {
+  margin-top: 0;
+  padding-top: 48px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-row {
+  flex-direction: column;
+  gap: 0;
+}
+
+:root[data-client='mobile'] .storyboard-reader-row > .lgn-btn {
+  margin-top: 32px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-film-title {
+  font-size: var(--text-48);
+  letter-spacing: var(--track-48);
+}
+
+:root[data-client='mobile'] .storyboard-reader-film-text {
+  margin-top: 20px;
+}
+
+/* The film's description sits between its title and "Watch with us". */
+:root[data-client='mobile'] .storyboard-reader-block:last-of-type {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-client='mobile'] .storyboard-reader-block:last-of-type .storyboard-reader-row {
+  display: contents;
+}
+
+:root[data-client='mobile'] .storyboard-reader-block:last-of-type .storyboard-reader-film-title {
+  margin-top: 12px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-block:last-of-type .lgn-btn {
+  order: 1;
+  align-self: flex-start;
+}
+
+/* Form: the sheet's own padding; one field per row. */
+:root[data-client='mobile'] .storyboard-form-dialog .lgn-dialog-inner {
+  padding: 30px var(--grid-margin) calc(48px + env(safe-area-inset-bottom));
+}
+
+:root[data-client='mobile'] .storyboard-form-title {
+  font-size: var(--text-48);
+}
+
+:root[data-client='mobile'] .storyboard-form .form-section + .form-section {
+  margin-top: 64px;
+}
+
+:root[data-client='mobile'] .storyboard-form .form-row,
+:root[data-client='mobile'] .film-picker-row {
+  grid-template-columns: minmax(0, 1fr);
 }

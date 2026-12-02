@@ -5,6 +5,12 @@ import './index.css'
 import App from './App.tsx'
 import AdminApp from './admin/AdminApp.tsx'
 import { PreviewFrame } from './admin/PreviewFrame.tsx'
+import { startClientDetection } from './client'
+
+// The public site picks its phone or desktop layout by width (client.ts). The
+// admin, and its preview iframe, are desktop-only.
+if (window.location.pathname.startsWith('/admin')) document.documentElement.dataset.client = 'desktop'
+else startClientDetection()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
