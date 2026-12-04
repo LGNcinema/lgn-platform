@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     # How long an issued admin token stays valid.
     ADMIN_TOKEN_TTL_HOURS: int = 12
 
+    # --- Pre-launch gate (app/site_gate.py) ---------------------------------
+    # One shared password for the whole public site until the public launch
+    # (site_gate.PUBLIC_LAUNCH), when it opens by itself. Empty: no gate.
+    SITE_PASSWORD: str = ""
+
     # --- Geme ---------------------------------------------------------------
     # Geme, the Practice "Take It Inward" chat companion. Without an API key the
     # /api/geme endpoints report themselves as unavailable and the frontend

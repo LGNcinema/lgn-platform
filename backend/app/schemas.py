@@ -387,6 +387,13 @@ class StoryboardModeration(BaseModel):
 
 
 # Admin portal auth schemas
+class SiteAccessRequest(BaseModel):
+    password: str
+
+class SiteAccessStatus(BaseModel):
+    locked: bool
+    public_launch: datetime
+
 class AdminLoginRequest(BaseModel):
     password: str
 

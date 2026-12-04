@@ -174,8 +174,8 @@ function App() {
   // Scoped to `currentView` on purpose: the About sub-views and the capsule
   // sections are tabs within a page, and yanking the page to the top when
   // someone switches tab is its own annoyance.
-  // Phones: a film page's "<" goes back to the LGN Presents section of the
-  // landing page, not its top (UX). Set just before the view changes.
+  // A film page's "<" goes back to the LGN Presents section of the landing
+  // page, not its top (UX). Set just before the view changes.
   const scrollToPresents = useRef(false);
 
   useEffect(() => {
@@ -386,7 +386,7 @@ function App() {
             section={storySection}
             onSelectSection={setStorySection}
             onBackToCampfire={() => {
-              scrollToPresents.current = client === 'mobile';
+              scrollToPresents.current = true;
               setCurrentView('campfire');
             }}
             gemeTuning={gemeTuning}
