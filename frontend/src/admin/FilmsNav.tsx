@@ -4,12 +4,12 @@ interface Props {
   active: boolean;
   /** Whether visitors can see the feature; null until known. */
   live: boolean | null;
-  /** Visitor notes nobody has dealt with yet. */
-  inboxNew: number;
+  /** Films to review plus visitor notes nobody has dealt with yet. */
+  waiting: number;
   onOpen: () => void;
 }
 
-export function FilmsNav({ active, live, inboxNew, onOpen }: Props) {
+export function FilmsNav({ active, live, waiting, onOpen }: Props) {
   const status = live === null ? '' : live ? 'On for visitors' : 'Off for visitors';
   return (
     <section className="admin-picker admin-sb-nav" aria-label="Go Beyond films">
@@ -23,12 +23,12 @@ export function FilmsNav({ active, live, inboxNew, onOpen }: Props) {
         <span>
           <span className="admin-sb-nav-title">Films and questions</span>
           <span className="admin-sb-nav-sub">
-            {[status, inboxNew > 0 ? `${inboxNew} new` : ''].filter(Boolean).join(' · ') || 'Any film, beyond the stories'}
+            {[status, waiting > 0 ? `${waiting} waiting` : ''].filter(Boolean).join(' · ') || 'Any film, beyond the stories'}
           </span>
         </span>
-        {inboxNew > 0 && (
+        {waiting > 0 && (
           <span className="admin-count" aria-hidden="true">
-            {inboxNew}
+            {waiting}
           </span>
         )}
       </button>

@@ -18,7 +18,7 @@ interface Props {
   typed?: string;
 }
 
-const COPY: Record<FeedbackMode, { label: string; lead: string; field: string; placeholder: string; done: string }> = {
+const COPY: Record<FeedbackMode, { label: string; lead: string; field: string; placeholder: string; done: string; note?: string }> = {
   suggestion: {
     label: 'Suggest a question',
     lead: 'Suggest a question or action, or tell us what these questions missed. Our team reads every note. Nothing you send here is published, or shared with anyone.',
@@ -27,11 +27,12 @@ const COPY: Record<FeedbackMode, { label: string; lead: string; field: string; p
     done: 'Thank you. Our team will read it.',
   },
   something_off: {
-    label: 'Something off',
-    lead: 'Is something wrong with this film’s details, or with how it’s shown here? Tell us and we’ll look.',
-    field: 'What’s off?',
-    placeholder: 'Wrong film, wrong year, a question that doesn’t fit…',
+    label: 'Report this page',
+    lead: 'Something wrong here? Tell us what you’re seeing, and we’ll take a look.',
+    field: 'What are you seeing?',
+    placeholder: 'The wrong film, a hurtful question, something untrue about a real person…',
     done: 'Thank you. We’ll take a look.',
+    note: 'Reports are sent to LGN. If something here has stirred up more than you expected, Support is right here.',
   },
   not_found: {
     label: 'Can’t find it?',
@@ -140,6 +141,8 @@ export function FeedbackDialog({ open, onClose, mode, film, kind, typed }: Props
               </select>
             </label>
           )}
+
+          {copy.note && <p className="feedback-note">{copy.note}</p>}
 
           <label className="feedback-field">
             <span className="lgn-label">Email, if you’d like a reply (optional)</span>

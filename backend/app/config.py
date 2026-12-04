@@ -103,6 +103,26 @@ class Settings(BaseSettings):
     # Empty = use GEME_MODEL.
     FILM_AI_MODEL: str = ""
 
+    # --- the AI-started guide pipeline (research -> writing -> review) ---
+    # Models are Claude, through Anthropic's SDK with the same ANTHROPIC_API_KEY Geme uses.
+    # With no key, development answers with clearly-marked sample guides.
+    # Which model runs each step ("claude-haiku-5-5"; the command-line tool's `models` lists them).
+    # Empty falls back to FILM_AI_MODEL, then GEME_MODEL. Review can be a cheaper model.
+    FILM_AI_RESEARCH_MODEL: str = ""
+    FILM_AI_WRITING_MODEL: str = ""
+    FILM_AI_REVIEW_MODEL: str = ""
+    # How many web searches one research turn may run. Each is billed ($0.01) on top of the tokens.
+    FILM_AI_MAX_SEARCHES: int = 10
+    # Development only, and only when set: the server running on THIS machine signs in with the
+    # developer's own `ant auth login` instead of ANTHROPIC_API_KEY, so film pages can be tried end to
+    # end with no key. Docker can't see that login, and it does nothing on Vercel.
+    FILM_AI_USE_LOGIN: bool = False
+    # Who is emailed when a film is held, a guide awaits review, or a page is reported
+    # (comma separated). With no recipient or no RESEND_API_KEY the alert is only logged.
+    FILM_ALERT_EMAILS: str = ""
+    FILM_ALERT_FROM: str = ""
+    RESEND_API_KEY: str = ""
+
     class Config:
         env_file = ".env"
 

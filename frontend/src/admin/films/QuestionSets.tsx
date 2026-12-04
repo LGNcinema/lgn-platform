@@ -1,17 +1,25 @@
 /**
- * A set of questions, edited the way it is read: Reflect and Practice as two
- * tabs, each ONE form with a slot per circle (Self, Neighbor, World) and one
- * Save. Used for a film's own (LGN) questions and for the universal set.
+ * LGN's own guide for a film, edited the way it is read: Reflect and Practice as two
+ * tabs, each ONE form with a slot per circle (Self, Neighbor, World) and one Save.
  *
- * An emptied slot is a removed question: Save sends the slots that have text and
- * the server makes that the whole set (see PUT /api/admin/.../prompts/{kind}).
+ * Reflect is a question. Practice is a sentence (a small action for the week) and the
+ * tips for doing it well, which the page shows under "Tips": that is what an LGN or
+ * Filmmaker practice carries. The "For example:" options belong to the Universal and
+ * AI-started guides, not to this one. Saved the way a story's practice is: the sentence
+ * is `steps`, the tips are `tips`.
+ *
+ * An emptied slot is a removed question: Save sends the slots that have text and the
+ * server makes that the whole set (PUT /api/admin/films/{id}/prompts/{kind}). Once LGN
+ * has written a kind, visitors see it first, with Universal one click away; the
+ * AI-started guide goes away for that kind.
  */
 import { useId, useMemo, useState } from 'react';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import type { PromptKind } from '../../components/beyond/beyond';
+import { splitLines } from '../../filmInfo';
 import { adminFetch } from '../adminClient';
-import { SaveBar, TextArea, TextField } from '../panels/Fields';
-import { orNull, useEditState, useSaveState } from '../panels/formState';
+import { SaveBar, TextArea } from '../panels/Fields';
+import { useEditState, useSaveState } from '../panels/formState';
 import type { AdminPrompt } from './filmsTypes';
 
 type Saved = () => void | Promise<void>;
@@ -19,21 +27,22 @@ type Draft = Record<string, string>;
 
 const KINDS: { kind: PromptKind; label: string; noun: string }[] = [
   { kind: 'reflect', label: 'Reflect', noun: 'questions' },
-  { kind: 'practice', label: 'Practice', noun: 'actions' },
+  { kind: 'practice', label: 'Practice', noun: 'practices' },
 ];
-
-/** Which text boxes a slot has: a question is one box; an action has three. */
-const FIELDS: Record<PromptKind, ('content' | 'title' | 'steps' | 'tips')[]> = {
-  reflect: ['content'],
-  practice: ['title', 'steps', 'tips'],
-};
 
 /** One value per box, keyed `<circle>_<field>`. The first saved row of a circle fills it. */
 function toDraft(kind: PromptKind, rows: AdminPrompt[]): Draft {
   const draft: Draft = {};
   for (const { key } of DIMENSIONS) {
     const row = rows.find((r) => r.kind === kind && r.dimension === key);
-    for (const field of FIELDS[kind]) draft[`${key}_${field}`] = row?.[field] ?? '';
+    if (kind === 'reflect') {
+      draft[`${key}_content`] = row?.content ?? '';
+      continue;
+    }
+    // The sentence is the first line of the steps. Any lines after it are the "For example"
+    // options of an AI-started draft, which an LGN practice doesn't carry.
+    draft[`${key}_practice`] = splitLines(row?.steps ?? '')[0] ?? '';
+    draft[`${key}_tips`] = row?.tips ?? '';
   }
   return draft;
 }
@@ -49,31 +58,29 @@ function toItems(kind: PromptKind, draft: Draft): Built {
       if (content) items.push({ dimension: key, content });
       continue;
     }
-    const title = draft[`${key}_title`].trim();
-    const steps = draft[`${key}_steps`].trim();
+    // One line: a second line would show on the page as a "For example" option.
+    const practice = draft[`${key}_practice`].replace(/\s*\n\s*/g, ' ').trim();
     const tips = draft[`${key}_tips`].trim();
-    if (steps) items.push({ dimension: key, title: orNull(title), steps, tips: orNull(tips) });
-    else if (title || tips) return { error: `${label}: add at least one step, or clear its other boxes.` };
+    if (practice) items.push({ dimension: key, steps: practice, ...(tips ? { tips } : {}) });
+    else if (tips) return { error: `${label}: add the practice sentence, or clear its tips.` };
   }
   return { items };
 }
 
 interface SetProps {
   kind: PromptKind;
-  /** Every saved row of the set being edited (both kinds); this picks its own. */
+  /** Every saved row of LGN's guide (both kinds); this picks its own. */
   saved: AdminPrompt[];
   /** Where Save goes: the whole set for this kind. */
   endpoint: string;
-  /** The universal set, shown as a hint in an empty Reflect slot. */
-  universal?: AdminPrompt[];
-  /** The AI draft rows (both kinds), to start from. */
+  /** The AI-started guide as rows (both kinds), to start from. */
   ai?: AdminPrompt[];
-  /** The universal set: it can be rewritten, never emptied. */
-  isUniversal?: boolean;
+  /** The site-wide Universal guide's text (`reflect_self`, ...), shown as a hint in an empty Reflect slot. */
+  hints?: Record<string, string>;
   onSaved: Saved;
 }
 
-function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUniversal = false, onSaved }: SetProps) {
+function QuestionSet({ kind, saved, endpoint, ai = [], hints = {}, onSaved }: SetProps) {
   const { noun } = KINDS.find((k) => k.kind === kind)!;
   const reflect = kind === 'reflect';
   const rows = useMemo(() => saved.filter((r) => r.kind === kind), [saved, kind]);
@@ -89,18 +96,14 @@ function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUnivers
   // Rows past the first in a circle (made through the API) have no slot here.
   const extras = rows.length - written.length;
 
-  let status: string;
-  if (isUniversal) status = `Shown for every film until LGN writes its own ${noun}.`;
-  else if (rows.length === 0)
-    status = `Nothing written yet, so visitors see the universal ${noun}${draftAi.length ? ', with the AI draft as an alternative' : ''}.`;
-  else
-    status = `Visitors see only LGN’s ${noun} here${missing.length ? `. ${missing.map((m) => m.label).join(' and ')} will read “still being written”` : ''}.`;
+  const status =
+    rows.length === 0
+      ? `Nothing written yet, so visitors see the Universal ${noun}${draftAi.length ? ', with the AI-started guide beside it' : ''}.`
+      : `Visitors see LGN’s ${noun} first, with the Universal ones one click away${missing.length ? `. ${missing.map((m) => m.label).join(' and ')} will read “still being written” in LGN’s` : ''}.`;
 
   const onSave = () => {
     const built = toItems(kind, draft);
     if ('error' in built) return save.fail(built.error);
-    if (isUniversal && built.items.length === 0)
-      return save.fail('The universal set can’t be empty: films without their own questions use it.');
     void save.run(async () => {
       await adminFetch(endpoint, { method: 'PUT', body: { items: built.items } });
       commit(draft);
@@ -121,7 +124,7 @@ function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUnivers
 
       {DIMENSIONS.map(({ key, label }) => {
         if (reflect) {
-          const hint = universal.find((r) => r.kind === 'reflect' && r.dimension === key)?.content;
+          const hint = hints[`reflect_${key}`];
           return (
             <TextArea
               key={key}
@@ -129,7 +132,7 @@ function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUnivers
               rows={3}
               value={draft[`${key}_content`]}
               onChange={(v) => set(`${key}_content`, v)}
-              placeholder={!isUniversal && hint ? `Universal: ${hint}` : undefined}
+              placeholder={hint ? `Universal: ${hint}` : undefined}
             />
           );
         }
@@ -137,15 +140,21 @@ function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUnivers
           <fieldset key={key} className="fa-circle">
             <legend className="apnl-label">{label}</legend>
             <div className="fa-circle-fields">
-              <TextField label="Title" value={draft[`${key}_title`]} onChange={(v) => set(`${key}_title`, v)} />
               <TextArea
-                label="Steps"
-                rows={4}
-                help="One step per line."
-                value={draft[`${key}_steps`]}
-                onChange={(v) => set(`${key}_steps`, v)}
+                label="Practice"
+                rows={2}
+                help="One sentence: a small action someone could take this week."
+                value={draft[`${key}_practice`]}
+                onChange={(v) => set(`${key}_practice`, v)}
               />
-              <TextField label="Tip" value={draft[`${key}_tips`]} onChange={(v) => set(`${key}_tips`, v)} />
+              <TextArea
+                label="Tips"
+                rows={4}
+                help="Advice for doing it well, one tip per line. Number them (1. 2. 3.) the way you want them shown."
+                placeholder="1. "
+                value={draft[`${key}_tips`]}
+                onChange={(v) => set(`${key}_tips`, v)}
+              />
             </div>
           </fieldset>
         );
@@ -165,7 +174,10 @@ function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUnivers
           >
             Start from it
           </button>
-          {fromAi && ' It’s filled in above: edit it, then Save.'}
+          {fromAi &&
+            (reflect
+              ? ' It’s filled in above: edit it, then Save.'
+              : ' The practice sentences are filled in above. Its examples stay with the AI-started guide, so add tips of your own, then Save.')}
         </p>
       )}
       {extras > 0 && (
@@ -186,25 +198,27 @@ function QuestionSet({ kind, saved, endpoint, universal = [], ai = [], isUnivers
           save.clearError();
         }}
       />
-      {!isUniversal && rows.length > 0 && (
-        <p className="fa-hint">Clear all three and Save to go back to the universal {noun}.</p>
+      {rows.length > 0 && (
+        <p className="fa-hint">
+          Clear all three and Save to remove LGN’s {noun}: visitors go back to the Universal ones, with the AI-started
+          guide beside them once there is one.
+        </p>
       )}
     </form>
   );
 }
 
 interface Props {
-  /** The saved rows being edited (LGN's set for a film, or the universal set). */
+  /** The saved rows being edited: LGN's guide for the film. */
   saved: AdminPrompt[];
   /** Where a kind's Save goes. */
   endpointFor: (kind: PromptKind) => string;
-  universal?: AdminPrompt[];
+  hints?: Record<string, string>;
   ai?: AdminPrompt[];
-  isUniversal?: boolean;
   onSaved: Saved;
 }
 
-export function QuestionSets({ saved, endpointFor, universal, ai, isUniversal = false, onSaved }: Props) {
+export function QuestionSets({ saved, endpointFor, hints, ai, onSaved }: Props) {
   const [tab, setTab] = useState<PromptKind>('reflect');
   const id = useId();
 
@@ -223,7 +237,7 @@ export function QuestionSets({ saved, endpointFor, universal, ai, isUniversal = 
             onClick={() => setTab(kind)}
           >
             {label}
-            {!isUniversal && saved.some((r) => r.kind === kind) && <span className="fa-pill fa-pill--on">LGN</span>}
+            {saved.some((r) => r.kind === kind) && <span className="fa-pill fa-pill--on">LGN</span>}
           </button>
         ))}
       </div>
@@ -236,15 +250,7 @@ export function QuestionSets({ saved, endpointFor, universal, ai, isUniversal = 
           aria-labelledby={`${id}-${kind}-tab`}
           hidden={tab !== kind}
         >
-          <QuestionSet
-            kind={kind}
-            saved={saved}
-            endpoint={endpointFor(kind)}
-            universal={universal}
-            ai={ai}
-            isUniversal={isUniversal}
-            onSaved={onSaved}
-          />
+          <QuestionSet kind={kind} saved={saved} endpoint={endpointFor(kind)} hints={hints} ai={ai} onSaved={onSaved} />
         </div>
       ))}
     </div>

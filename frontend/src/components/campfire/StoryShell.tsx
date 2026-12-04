@@ -22,6 +22,8 @@ export interface ShellFilm {
   title: string;
   /** The guide's most specific version: the dots at the top left. */
   version: GuideVersion;
+  /** A held film has no guide level to show. */
+  hideTier?: boolean;
   /** The lines under the tabs (director, year, runtime). */
   facts?: string[];
   /** LGN's own short line about the film, if it wrote one. */
@@ -163,10 +165,12 @@ export function StoryShell({
 
   const tierLabel = (
     <span className="story-shell-tier-wrap">
-      <span className="story-shell-tier">
-        <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
-        {tierInfo.label}
-      </span>
+      {!filmProp?.hideTier && (
+        <span className="story-shell-tier">
+          <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
+          {tierInfo.label}
+        </span>
+      )}
       {labelExtra}
     </span>
   );

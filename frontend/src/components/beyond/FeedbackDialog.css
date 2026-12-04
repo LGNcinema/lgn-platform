@@ -47,3 +47,8 @@
 }
 
 .feedback-error { color: var(--text-grey); }
+
+/* "Reports are sent to LGN. ... Support is right here." */
+.feedback-note {
+  color: var(--text-grey);
+}

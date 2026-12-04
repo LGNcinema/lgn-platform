@@ -134,3 +134,10 @@
 .film-loading {
   color: var(--text-grey);
 }
+
+/* A held film: its note, then the text box. */
+.film-hold-note {
+  max-width: 560px;
+  margin-bottom: 28px;
+  line-height: 22px;
+}

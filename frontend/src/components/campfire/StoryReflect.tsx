@@ -82,7 +82,17 @@ export function ReflectSections({ subject }: { subject: GuideSubject }) {
     <DimensionSections
       variant="reflect"
       resetKey={subject.id}
-      intro={<RichText text={texts?.reflect_intro} />}
+      intro={
+        <>
+          <RichText text={texts?.reflect_intro} />
+          {subject.experimental && version === 'universal' && (
+            <p className="dim-experimental">
+              Our universal questions may not fit every film, especially ones without a conventional story. If you
+              have a better question for this one, help us build it.
+            </p>
+          )}
+        </>
+      }
       versions={versions}
       version={version}
       onVersion={setVersion}

@@ -9,6 +9,7 @@ import type { GuideVersion } from '../../types';
 import { BeyondSearch } from './BeyondSearch';
 import { FeedbackDialog, type FeedbackMode } from './FeedbackDialog';
 import { FilmWatch } from './FilmWatch';
+import { HoldPanel } from './HoldPanel';
 import {
   FilmApiError,
   fetchFilm,
@@ -41,16 +42,18 @@ type Load =
 
 const KINDS: PromptKind[] = ['reflect', 'practice'];
 
-const POLL_MS = 2500;
-const POLL_MAX = 40;
+// Research, writing and review take a few minutes, and the page keeps the job moving while it waits.
+const POLL_MS = 3000;
+const POLL_MAX = 200;
 
 /** What a section offers, and what it shows: the one place that decides how a
- *  film's guide levels relate. LGN's own guide REPLACES Universal (there is no
- *  way back to it); an AI-started guide sits beside Universal; otherwise
- *  Universal alone. Universal's text itself is the site-wide guide (/api/guide),
- *  the same as on every monthly story. */
+ *  film's guide levels relate, the same as for a monthly story. Universal is
+ *  always offered. Beside it sits the most specific guide there is: LGN's own
+ *  once LGN has written the kind (the AI-started one goes away then), else the
+ *  AI-started one once it is ready. Universal's text itself is the site-wide
+ *  guide (/api/guide), the same as on every monthly story. */
 function filmSection(prompts: FilmPromptsResponse, kind: PromptKind): { rows: FilmPrompt[]; tier: GuideVersion | null; versions: GuideVersion[] } {
-  if (prompts.default_sources[kind] === 'lgn') return { rows: prompts.default[kind], tier: 'lgn', versions: ['lgn'] };
+  if (prompts.default_sources[kind] === 'lgn') return { rows: prompts.default[kind], tier: 'lgn', versions: ['lgn', 'universal'] };
   const ai = prompts.ai?.[kind] ?? [];
   if (ai.length > 0) return { rows: ai, tier: 'ai', versions: ['ai', 'universal'] };
   return { rows: [], tier: null, versions: ['universal'] };
@@ -63,10 +66,10 @@ function filmSection(prompts: FilmPromptsResponse, kind: PromptKind): { rows: Fi
  * frames. Watch has no video of ours: it shows a still (or the poster), and
  * play opens "Where to watch".
  *
- * Questions show at once (Universal first, then the film's own guide once it
- * has loaded). After the film loads the page asks the server to write an
- * AI-started guide if this film has none yet; it appears beside Universal when
- * ready.
+ * Questions show at once, on Universal; the film's own guide, once it has
+ * loaded, is one toggle away (the reader is never switched by itself). After
+ * the film loads the page asks the server to write an AI-started guide if this
+ * film has none yet; it appears beside Universal when ready.
  *
  * PRIVACY: as Reflect everywhere -- the visitor's writing stays on this device.
  */
@@ -134,8 +137,13 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
   // While the server is writing the guide (here or for someone else), look again.
   const lgnOwns = (k: PromptKind) => prompts?.default_sources[k] === 'lgn';
   const anyOpenKind = KINDS.some((k) => !lgnOwns(k));
-  const preparing = (prompts?.ai_status === 'pending' || aiRunning) && anyOpenKind;
-  const refresh = useCallback(() => fetchFilmPrompts(tmdbId).then(setPrompts).catch(() => undefined), [tmdbId]);
+  const preparing = (prompts?.ai_status === 'pending' || aiRunning) && anyOpenKind && !prompts?.guide.hold;
+  // Each look is also a nudge: asking the server to start the guide is safe to repeat, and carries on a
+  // job that stopped part-way (a timeout, a lapsed lease) instead of waiting for the next visitor.
+  const refresh = useCallback(
+    () => startFilmAi(tmdbId).catch(() => undefined).then(() => fetchFilmPrompts(tmdbId)).then(setPrompts).catch(() => undefined),
+    [tmdbId],
+  );
   useEffect(() => {
     if (!preparing) return;
     let ticks = 0;
@@ -164,8 +172,11 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
       reflect_tier: reflect.tier,
       practice_tier: practice.tier,
       versions: { reflect: reflect.versions, practice: practice.versions },
+      // The doc: "the universal guide shows first, and the higher level is one toggle away."
+      opensOn: 'universal',
       tmdbId: film.tmdb_id,
       pending: preparing ? 'We’re starting a guide for this film.' : undefined,
+      experimental: prompts.guide.experimental,
     };
   }, [film, prompts, preparing]);
 
@@ -182,11 +193,12 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
     return {
       title: film.title,
       version: subject ? storyVersion(subject) : 'universal',
+      hideTier: Boolean(prompts?.guide.hold),
       facts: [filmFacts(film)].filter(Boolean),
       description: film.logline,
       credits,
     };
-  }, [film, subject]);
+  }, [film, subject, prompts]);
 
   if (load.kind === 'notfound' || load.kind === 'error' || load.kind === 'held') {
     return (
@@ -254,21 +266,26 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
             </button>
           )
         }
+        elevateSupport={prompts?.guide.elevate_support}
         notice={
-          film?.care_note ? (
+          // LGN's own note of care if it wrote one, else the content note the writing step made and the
+          // review checked (for significant or heavy films, and for dated portrayals).
+          film?.care_note || prompts?.guide.content_note ? (
             <aside className="film-care" role="note">
-              <p className="lgn-label">A note of care</p>
-              <p>{film.care_note}</p>
+              <p className="lgn-label">{film?.care_note ? 'A note of care' : 'Content note'}</p>
+              <p>{film?.care_note || prompts?.guide.content_note}</p>
             </aside>
           ) : undefined
         }
       >
         {section === 'watch' ? (
           film ? (
-            <FilmWatch film={film} />
+            <FilmWatch film={film} watchNote={prompts?.guide.watch_note} />
           ) : (
             <p className="film-loading" role="status">One moment…</p>
           )
+        ) : film && prompts?.guide.hold && prompts.guide.hold_note ? (
+          <HoldPanel note={prompts.guide.hold_note} title={film.title} />
         ) : subject ? (
           section === 'reflect' ? (
             <ReflectSections subject={subject} />

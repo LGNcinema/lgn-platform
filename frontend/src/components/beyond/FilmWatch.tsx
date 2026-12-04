@@ -13,7 +13,7 @@ import type { FilmDetail } from './beyond';
  * whole (never cropped), else the title on a plain card. The poster appears
  * only here, not in the side panel.
  */
-export function FilmWatch({ film }: { film: FilmDetail }) {
+export function FilmWatch({ film, watchNote }: { film: FilmDetail; watchNote?: string | null }) {
   const [open, setOpen] = useState(false);
   // The poster arrives as the small thumbnail the search list uses; filling the
   // panel wants TMDB's larger size (same file, same host, just w780).
@@ -42,6 +42,13 @@ export function FilmWatch({ film }: { film: FilmDetail }) {
         <PlayMark />
       </button>
       <WhereToWatch open={open} onClose={() => setOpen(false)} tmdbId={film.tmdb_id} title={film.title} />
+      {/* LGN's own note on harm in the making, written and reviewed by a person: AI writes nothing here. */}
+      {watchNote && (
+        <section className="film-watch-note">
+          <h2 className="lgn-label">How this film was made</h2>
+          <p>{watchNote}</p>
+        </section>
+      )}
     </>
   );
 }

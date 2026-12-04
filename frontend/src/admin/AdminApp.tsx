@@ -131,6 +131,8 @@ export function AdminApp() {
   const [waitingFeedback, setWaitingFeedback] = useState(0);
   /** Visitor notes about films that nobody has looked at yet. */
   const [filmInboxNew, setFilmInboxNew] = useState(0);
+  /** Films that need a person: held, waiting for review, or reported. */
+  const [filmReviewWaiting, setFilmReviewWaiting] = useState(0);
   const beyondFlag = useBeyondFlag(authState === 'in');
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -242,8 +244,12 @@ export function AdminApp() {
 
   const refreshFilmInbox = useCallback(async () => {
     try {
-      const rows = await adminFetch<unknown[]>('/api/admin/film-feedback?status_filter=new');
-      setFilmInboxNew(rows.length);
+      const [notes, queue] = await Promise.all([
+        adminFetch<unknown[]>('/api/admin/film-feedback?status_filter=new&types=not_found,suggestion'),
+        adminFetch<unknown[]>('/api/admin/film-review'),
+      ]);
+      setFilmInboxNew(notes.length);
+      setFilmReviewWaiting(queue.length);
     } catch {
       // A badge is a convenience.
     }
@@ -596,7 +602,7 @@ export function AdminApp() {
             />
             <FilmsNav
               active={filmsArea}
-              inboxNew={filmInboxNew}
+              waiting={filmInboxNew + filmReviewWaiting}
               live={beyondFlag.state ? beyondFlag.state.enabled : null}
               onOpen={() => goFilms('/admin/films')}
             />
@@ -615,7 +621,7 @@ export function AdminApp() {
 
           <main className="admin-main">
             {filmsArea ? (
-              <FilmsAdmin flag={beyondFlag} inboxNew={filmInboxNew} onInboxChanged={() => void refreshFilmInbox()} go={goFilms} />
+              <FilmsAdmin flag={beyondFlag} inboxNew={filmInboxNew} reviewWaiting={filmReviewWaiting} onChanged={() => void refreshFilmInbox()} go={goFilms} />
             ) : reviewAll ? (
               <StoryboardPanel capsuleId={null} pendingCounts={pendingCounts} onReviewed={() => void refreshCounts()} />
             ) : sitePage === 'about' ? (

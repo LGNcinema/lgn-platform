@@ -53,14 +53,32 @@ export interface PromptSet {
   practice: FilmPrompt[];
 }
 
+/** What the page may know about a film's guide (never why a film was held). */
+export interface FilmGuideInfo {
+  status: string;
+  /** Which hold note to show: neutral, stand-taking (LGN confirmed), or production harm. Universal is hidden. */
+  hold: 'hold' | 'stand' | 'production_harm' | null;
+  hold_note: string | null;
+  /** At the top, for significant or heavy films. */
+  content_note: string | null;
+  /** Makes the Support button prominent. */
+  elevate_support: boolean;
+  /** A film without a story: the experimental-films line. */
+  experimental: boolean;
+  /** Under "How this film was made", once LGN has reviewed it. */
+  watch_note: string | null;
+  storyboard: boolean;
+}
+
 export interface FilmPromptsResponse {
   handling: FilmDetail['handling'];
   default_sources: Record<PromptKind, 'universal' | 'lgn'>;
-  /** Per kind: LGN's own set if it has one (and then the only one), else the universal set. */
+  /** Per kind: LGN's own set if it has one, else the universal set (always offered either way). */
   default: PromptSet;
-  /** The one alternative, for kinds LGN has not written yet. Empty for kinds it has. */
+  /** The AI-started guide, for kinds LGN has not written yet. Empty for kinds it has. */
   ai: PromptSet | null;
   ai_status: AiStatus;
+  guide: FilmGuideInfo;
 }
 
 export class FilmApiError extends Error {
@@ -141,13 +159,10 @@ export function visitorRegion(): string {
   return 'US';
 }
 
-export const fetchUniversalPrompts = (signal?: AbortSignal) =>
-  request<PromptSet>('/api/films/universal-prompts', { signal });
-
-/** Asks the server to write this film's AI questions if it should. Resolves
+/** Asks the server to write this film's AI-started guide if it should, and carries a stopped job on. Resolves
  *  once the server is done (it may take several seconds). */
 export const startFilmAi = (tmdbId: number) =>
-  request<{ ai_status: AiStatus }>(`/api/films/${tmdbId}/ai`, { method: 'POST' });
+  request<{ ai_status: AiStatus; status: string }>(`/api/films/${tmdbId}/ai`, { method: 'POST' });
 
 export interface FeedbackPayload {
   type: 'suggestion' | 'something_off' | 'not_found';

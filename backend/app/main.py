@@ -19,7 +19,7 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import features, film_defaults, geme, models, schemas, site_gate
+from app import features, geme, models, schemas, site_gate
 from app.films_api import router as films_router
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
@@ -97,11 +97,6 @@ def _bootstrap_database():
             db.commit()
     except Exception as e:
         print(f"Database startup/seed error: {e}")
-    try:
-        # Beyond the Screen: the questions every film shows until LGN writes its own.
-        film_defaults.seed_universal_prompts(db)
-    except Exception as e:
-        print(f"Universal prompt seed error: {e}")
     finally:
         db.close()
 

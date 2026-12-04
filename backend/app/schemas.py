@@ -650,6 +650,13 @@ FilmHandling = Literal["normal", "universal_only", "held"]
 PromptKind = Literal["reflect", "practice"]
 PromptSource = Literal["universal", "lgn", "ai"]
 AiStatus = Literal["none", "pending", "ready", "unavailable", "failed"]
+# The AI-started guide pipeline's states (the doc's eight, plus none/generating, plus failed: a
+# technical failure the job retries).
+GuideStatus = Literal["none", "generating", "published", "universal_only", "awaiting_review", "held",
+                      "confirmed_harmful", "kept_held", "excluded", "failed"]
+# Which page copy a held film shows: the neutral hold note, the stand-taking note (after LGN
+# confirms), or the production-harm note (kept held).
+GuideHold = Literal["hold", "stand", "production_harm"]
 FeedbackType = Literal["suggestion", "something_off", "not_found"]
 FeedbackStatus = Literal["new", "reviewed", "resolved"]
 
@@ -770,11 +777,25 @@ class PromptSet(BaseModel):
     practice: List[FilmPromptOut] = []
 
 
+class FilmGuideInfo(BaseModel):
+    """What a film page needs from the guide pipeline, and nothing internal: never the brief,
+    the review, the tags or why a film was held."""
+    status: GuideStatus = "none"
+    hold: Optional[GuideHold] = None
+    hold_note: Optional[str] = None            # the copy for a hold; Universal and Storyboard are hidden
+    content_note: Optional[str] = None         # shown at the top for significant or heavy films
+    elevate_support: bool = False              # makes the Support button prominent
+    experimental: bool = False                 # a film without a story: the experimental-films line
+    watch_note: Optional[str] = None           # under "How this film was made", once LGN has reviewed it
+    storyboard: bool = False                   # LGN has opened the film's Storyboard
+
+
 class FilmPromptsResponse(BaseModel):
     handling: FilmHandling = "normal"
     # Per kind, which set is the default: Reflect can be LGN's own while
-    # Practice is still the universal one. A kind that is LGN's own is the ONLY
-    # set offered for it: no universal alternative and no AI set.
+    # Practice is still the universal one. A kind that is LGN's own is the most
+    # specific set for it, so it has no AI set; Universal (read client-side from
+    # /api/guide) is always offered beside it.
     default_sources: dict
     default: PromptSet
     # Only when ai_status is "ready" (and the film allows it), and only for the
@@ -782,6 +803,7 @@ class FilmPromptsResponse(BaseModel):
     # there is nothing to offer.
     ai: Optional[PromptSet] = None
     ai_status: AiStatus = "none"
+    guide: FilmGuideInfo = FilmGuideInfo()
 
 
 class FilmFeedbackCreate(BaseModel):
@@ -828,6 +850,8 @@ class AdminFilmRow(BaseModel):
     handling: FilmHandling
     has_care_note: bool = False
     ai_status: AiStatus
+    guide_status: GuideStatus = "none"
+    tags: List[str] = []
     lgn_prompt_count: int = 0
 
 
@@ -857,6 +881,7 @@ class AdminFilmDetail(BaseModel):
     ai_model: Optional[str] = None
     lgn: List[AdminPrompt] = []
     ai: List[AdminPrompt] = []
+    guide: Optional["AdminGuide"] = None
 
 
 class AdminPromptCreate(BaseModel):
@@ -914,3 +939,101 @@ class FeatureState(BaseModel):
 class FeatureUpdate(BaseModel):
     # null clears the portal's switch and goes back to the server default.
     enabled: Optional[bool] = None
+
+
+# --- the review queue, the prompts and the run log (admin) ---
+
+
+class AdminGuide(BaseModel):
+    """One film's pipeline state, in full, for the review queue."""
+    status: GuideStatus
+    stage: str
+    held_reason: Optional[str] = None
+    tags: List[str] = []
+    prompt_versions: Optional[dict] = None
+    brief: Optional[dict] = None       # step 1's JSON, sources included
+    guide: Optional[dict] = None       # step 2's JSON; the text LGN can edit
+    review: Optional[dict] = None      # step 3's JSON, with any issues
+    lgn_cleared: List[str] = []
+    guide_edited_at: Optional[datetime] = None
+    rating_override: Optional[str] = None
+    stand_taking_note: Optional[str] = None
+    watch_note: Optional[str] = None
+    storyboard_enabled: bool = False
+    reports: List[FilmFeedbackOut] = []  # this film's page reports not yet resolved
+    runs: int = 0
+    cost_usd: Optional[float] = None
+
+
+class AdminReviewItem(BaseModel):
+    tmdb_id: int
+    title: Optional[str] = None
+    year: Optional[int] = None
+    status: GuideStatus
+    held_reason: Optional[str] = None
+    tags: List[str] = []
+    reports: int = 0
+    updated_at: Optional[datetime] = None
+
+
+class AdminGuideCircleEdit(BaseModel):
+    reflect: Optional[str] = Field(None, max_length=1000)
+    practice: Optional[str] = Field(None, max_length=1000)
+    examples: Optional[List[str]] = Field(None, max_length=6)
+
+    @field_validator("examples")
+    @classmethod
+    def _example_length(cls, value):
+        if value and any(len(e) > 1000 for e in value):
+            raise ValueError("An example is too long.")
+        return value
+
+
+class AdminGuideEdit(BaseModel):
+    """What LGN can change by hand. Editing the guide's own text stops generation from
+    ever touching it again; the notes and the Storyboard switch are LGN's own fields."""
+    circles: Optional[dict] = None   # {"self": AdminGuideCircleEdit, ...}
+    content_note: Optional[str] = Field(None, max_length=1000)
+    show_content_note: Optional[bool] = None
+    elevate_support: Optional[bool] = None
+    watch_note: Optional[str] = Field(None, max_length=2000)
+    stand_taking_note: Optional[str] = Field(None, max_length=2000)
+    storyboard_enabled: Optional[bool] = None
+
+
+class AdminReviewAction(BaseModel):
+    rating: Optional[str] = Field(None, max_length=16)  # restore: the rating LGN records
+
+
+class AdminAiPrompt(BaseModel):
+    name: str
+    version: int
+    body: str
+    note: Optional[str] = None
+    active: bool = False
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminAiPromptSave(BaseModel):
+    body: str = Field(min_length=1, max_length=60000)
+    note: Optional[str] = Field(None, max_length=500)
+
+
+class AdminAiRun(BaseModel):
+    id: int
+    tmdb_id: Optional[int] = None
+    title: Optional[str] = None
+    triggered_by: str
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+    outcome: Optional[str] = None
+    tokens_in: int = 0
+    tokens_out: int = 0
+    searches: int = 0
+    cost_usd: Optional[float] = None
+    error: Optional[str] = None
+    steps: Optional[list] = None
+
+    model_config = ConfigDict(from_attributes=True)

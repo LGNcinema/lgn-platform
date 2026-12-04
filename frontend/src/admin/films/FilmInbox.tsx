@@ -28,7 +28,8 @@ export function FilmInbox({ onChanged, onOpenFilm }: { onChanged: () => void; on
   const load = useCallback(async () => {
     try {
       setError(null);
-      setItems(await adminFetch<FeedbackItem[]>('/api/admin/film-feedback'));
+      // Reports ("Report this page") are in the Review tab; this is what else visitors sent.
+      setItems(await adminFetch<FeedbackItem[]>('/api/admin/film-feedback?types=not_found,suggestion'));
     } catch (err) {
       setError(errorMessage(err));
     }
