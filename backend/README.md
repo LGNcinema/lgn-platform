@@ -106,6 +106,17 @@ Responses: `401` for a wrong password or a missing/expired/tampered token,
 | `POST` | `/api/admin/capsules/{id}/{collection}` | → 201 |
 | `PATCH` | `/api/admin/{collection}/{item_id}` | Partial update. |
 | `DELETE` | `/api/admin/{collection}/{item_id}` | → 204 |
+| `GET` / `PUT` | `/api/admin/features/beyond-the-screen` | The visitor on/off switch for *Beyond the Screen* (below). `PUT {"enabled": true}` or `false` saves the choice; `null` goes back to the `BEYOND_THE_SCREEN_ENABLED` default. |
+| `GET` / `POST` | `/api/admin/films` | The outside films LGN has touched; `POST {"tmdb_id"}` adds one. `GET /api/admin/films/search?q=` searches TMDB to find it. |
+| `GET` / `PATCH` / `DELETE` | `/api/admin/films/{tmdb_id}` | One film's settings (handling, care note, logline), LGN's questions and its AI-started guide (`guide`, plus the guide as rows in `ai` to start from). `DELETE …/ai` starts the guide over (refused once LGN has edited it by hand). |
+| `PUT` | `/api/admin/films/{tmdb_id}/prompts/{kind}` | **Replaces** LGN's whole `reflect` or `practice` set for a film in one transaction: `{"items": [{"dimension": "self", "content": …}]}`; a practice item's `steps` is its sentence on the first line, then its examples. One item per circle at most; an empty list removes LGN's set. This is what the admin screen saves with. |
+| `POST` / `PATCH` / `DELETE` | `/api/admin/film-prompts[/{id}]` | LGN's questions one row at a time, for API clients. A film is required: Universal is the site-wide guide (`/api/guide`, Site pages > Universal guide). |
+| `GET` / `PATCH` / `DELETE` | `/api/admin/film-feedback[/{id}]` | The visitor inbox. `?types=not_found,suggestion` leaves out reports, which live in the review queue. |
+| `GET` | `/api/admin/film-review` | The review queue: held films, guides waiting for review and films with an open report, reports first. `?status_filter=reported\|all\|<status>` and `?tag=` browse the rest. |
+| `GET` / `POST` | `/api/admin/film-review/{tmdb_id}[/{action}]` | One film's pipeline state in full (brief, guide, review, tags, reports). Actions: `approve`, `confirm`, `clear`, `release`, `keep-held`, `restore`, `run`; clear, release, restore and run run the pipeline in the request. |
+| `PATCH` | `/api/admin/film-review/{tmdb_id}/guide` | LGN edits by hand: the guide's text (generation then never overwrites it), the Watch and stand-taking notes, the Storyboard switch. |
+| `GET` / `PUT` / `POST` | `/api/admin/film-ai/prompts[/{name}[/activate/{version}]]` | The three prompts, versioned: save new wording or make an old version active again. |
+| `GET` | `/api/admin/film-ai/runs`, `/api/admin/film-ai/cost` | The generation log (`?tmdb_id=`, `?full=true`) and the cost summary (today, 7 days, all time, the daily cap). |
 
 `{collection}` is one of `reflections`, `practices`.
 
@@ -131,8 +142,13 @@ pre-existing content writes, which used to be open to the internet —
 
 Intentionally public: **all** `GET` endpoints, and the visitor submission
 routes `/api/submissions/contact`, `/api/submissions/film`,
-`/api/submissions/reflection`, `/api/submissions/storyboard` — the public
-website posts to these anonymously and must keep working.
+`/api/submissions/reflection`, `/api/submissions/storyboard`,
+`/api/submissions/film-feedback` — the public website posts to these
+anonymously and must keep working.
+
+The *Beyond the Screen* routes (`/api/films/*` and `film-feedback`) are public
+but answer `404` while the feature switch is off. `GET /api/features` (what the
+site should show) is always public and never cached.
 
 Public and open are not the same thing, though: the public capsule `GET`s serve
 **only published capsules**. See *Capsule publication* below.
@@ -252,6 +268,12 @@ Settings live in `app/config.py` and are read from `backend/.env` (gitignored) o
 the environment. `DATABASE_URL` defaults to local SQLite; `ANTHROPIC_API_KEY`
 enables the Geme chat (`/api/geme/*`) and leaves it disabled when unset. See the
 [Geme section of the root README](../README.md#geme-practice--keep-exploring--take-it-inward).
+*Beyond the Screen* adds `TMDB_READ_ACCESS_TOKEN` (or `TMDB_API_KEY`),
+`BEYOND_THE_SCREEN_ENABLED`, `FILM_AI_ENABLED`, `FILM_AI_ALLOW_WITH_TMDB`,
+`FILM_AI_DAILY_CAP`, the model settings (`FILM_AI_{RESEARCH,WRITING,REVIEW}_MODEL`,
+`FILM_AI_MAX_SEARCHES`; the key is Geme's `ANTHROPIC_API_KEY`) and the alert settings
+(`FILM_ALERT_EMAILS`, `RESEND_API_KEY`); each is explained in `.env.example` and
+under *Beyond the Screen* below.
 
 Try a turn without the UI:
 ```bash
@@ -259,3 +281,87 @@ curl -s -X POST http://localhost:8000/api/geme/chat \
   -H "Content-Type: application/json" \
   -d '{"capsule_id": 1, "messages": []}'
 ```
+
+
+## Beyond the Screen (proof of concept)
+
+Search any film and Reflect / Practice on it, without the film embedded.
+
+- **On/off switch.** Admin portal -> Go Beyond films -> *Visitor access*. Off hides the film search,
+  every film page and the About page's Credits tab (where TMDB is credited), and the public film
+  endpoints answer 404; the admin keeps working. The saved choice lives in the `site_settings` table, so each database (staging, production)
+  has its own. If nothing is saved it follows `BEYOND_THE_SCREEN_ENABLED` (default **off**).
+- **Database.** Locally the dev bootstrap's `create_all` makes the tables. Anything migration-driven
+  (`DB_BOOTSTRAP=false`, i.e. Neon) needs `migrations/20261105120000_beyond_the_screen.sql` and then
+  `migrations/20261201120000_ai_guide_pipeline.sql` (`migrate.py up --neon <branch>`); both are
+  additive and idempotent. Universal is **not** stored here: it is main's site-wide guide
+  (`/api/guide`), the same as on every story.
+- **Watch tab (non-LGN films).** The picture is a still from TMDB (its "backdrops": the best-voted
+  one with no text on it, else the poster, else a title card). Play opens **Where to watch**
+  (`GET /api/films/{id}/watch?region=US`): TMDB's watch-provider data, which TMDB sources from
+  **JustWatch and requires be credited** (the panel's footer and the About -> Credits tab; TMDB
+  revokes the key otherwise). TMDB names the services but gives no link to the film on them, so each
+  button is that service's own **search for the title**, built on the server from the TMDB provider id
+  (`app/watch_links.py`; ~90% of real buttons). A service it doesn't know opens TMDB's page instead.
+  To add one: add its search address and a test there. Stills are TMDB publicity art: TMDB does not own them, so ask TMDB about
+  them in the approval email. "How this film was made" is hidden for these films until it has content.
+- **TMDB.** With no credentials and `ENV=development`, search answers from a built-in sample of films
+  (`app/tmdb.py`). Put `TMDB_READ_ACCESS_TOKEN` (or `TMDB_API_KEY`) in the git-ignored `.env` for real
+  data, and check it with `python -m app.tmdb "the godfather"` (prints results, never the key).
+- **AI-started guides** (the pipeline from "LGN Library: AI-Started Guide Pipeline"). The first time
+  someone opens a film, the page asks the server to start its guide; the job is **research** (with web
+  search, an internal brief nobody sees) -> **writing** (a reflection and a practice with three
+  examples per circle, or a decline) -> **review** (a checklist), with one automatic rewrite if review
+  fails. Outcomes: `published`; `awaiting_review` (guide saved, Universal shows, LGN is emailed);
+  `held` (harmful by design or production harm: a hold note and a text box, LGN is emailed);
+  `universal_only`; `excluded` (rated NC-17/X, TMDB-adult, or flagged beyond R: no page, not in
+  search, LGN can restore it). The code is `app/film_pipeline.py` (the states and what LGN's actions
+  do), `app/film_llm.py` (the model calls), `app/film_prompt_store.py` (the three prompts, versioned and
+  editable in the admin, seeded from the doc), `app/film_eligibility.py` (the rating rules).
+  - **A job runs in steps and resumes.** Each step is saved before the next, a lease keeps it to one
+    job per film, and the page asks again while it waits, so a request that hits the time limit just
+    carries on at the next step. Set the backend's `maxDuration` high enough for one step (see
+    `vercel.json`). `FILM_AI_DAILY_CAP` bounds the jobs visitors start each day.
+  - **What reaches a model:** the film's title and year, plus director and a short overview when TMDB
+    has them (the scope TMDB approved in writing). Never cast, genres, images or a visitor's writing
+    (`tests/test_film_anthropic.py` checks the request itself). `FILM_AI_ENABLED` is the kill switch (unset:
+    on in development, off elsewhere); a real model also needs `ANTHROPIC_API_KEY` (Geme's), and while a TMDB
+    credential is set it needs `FILM_AI_ALLOW_WITH_TMDB=true`. Without a key, development answers with
+    clearly marked `[Sample]` guides (every scenario in the doc's acceptance list), so the whole flow
+    can be tried for free.
+  - **Models.** Claude, through Anthropic's SDK and the `ANTHROPIC_API_KEY` Geme already uses (no other
+    service), with Anthropic's own web search for the research step: $0.01 a search, and
+    `FILM_AI_MAX_SEARCHES` caps a research turn. Name a model per step (`claude-haiku-5-5`):
+    `FILM_AI_RESEARCH_MODEL`, `FILM_AI_WRITING_MODEL`, `FILM_AI_REVIEW_MODEL` (review can be cheaper).
+    Anthropic reports tokens and searches, not dollars, so the logged cost is worked out from list prices
+    (`ANTHROPIC_PRICES` in `film_llm.py`; a model that isn't in it has no cost, never a guess). Newer Claude
+    models reason before they answer, and that counts toward `max_tokens` (a first trial on Haiku 5.5 was
+    cut off mid-JSON), so each call is allowed `THINKING_HEADROOM` more than the step's own limit.
+    Writing and review answer under a JSON Schema (`GUIDE_SCHEMA`, `REVIEW_SCHEMA` in `film_pipeline.py`:
+    structured outputs), so they can't come back as malformed JSON: without it Haiku 5.5's review did about
+    half the time. Research searches the web, and a search's citations can't be combined with a schema, so it
+    is read as before.
+  - **Try models from the command line** (a dry run by default: nothing is saved, nothing emailed):
+    `python -m app.film_ai_cli doctor` (what a real run still needs), `... models` (cheapest first, with
+    prices), `... run "Aftersun" --year 2022 --research-model ... --writing-model ... --review-model ...`,
+    `... acceptance` (the doc's pre-launch list, with each film's expected status), `... prompts`.
+    Add `--stub` for the sample model, `--json FILE` to keep everything a run produced, `--save` to use
+    the real database. The tool signs in with `ANTHROPIC_API_KEY` or, with none, with the `ant auth login`
+    profile on your machine (the Anthropic SDK finds it by itself). The server needs the key. The one
+    exception is development on your own machine: `FILM_AI_USE_LOGIN=true` lets a server running there use
+    your login too, so a film page can be tried end to end with no key. Docker can't see the login, and it
+    does nothing on Vercel.
+  - **A first real run on a cheap model:** (1) `ant auth login` (or `ANTHROPIC_API_KEY` in `backend/.env`);
+    (2) `doctor` should say Ready; (3) `models` lists what is on offer, cheapest first; (4) `run "Paddington 2"
+    --year 2017 --model claude-haiku-5-5 --json /tmp/run.json`. Set `FILM_AI_MODEL=<model>` in `backend/.env`
+    *before* the site can start a job (a step with no model chosen runs on `GEME_MODEL`, the chat model,
+    which is probably the priciest) and restart the API. The research step costs most (searches are billed
+    on top of tokens); a small model may break the JSON or the rules, which the run says plainly, and that
+    is the information a trial is for.
+  - **Every run is logged** (`film_ai_runs`): the model, input, output, tokens, searches and cost of each
+    step, any draft that failed review with the reasons, and errors (Admin > Prompts and cost).
+  - **Alerts.** A held film, a guide awaiting review and a "Report this page" are logged and, with
+    `FILM_ALERT_EMAILS` and `RESEND_API_KEY` set, emailed (Resend's HTTP API).
+- **Launch is blocked** until TMDB approves in writing (their terms forbid use with AI). Don't turn
+  the switch on for the public site before then.
+- Tests: `uv run pytest` (from `backend/`).

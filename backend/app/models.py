@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, LargeBinary, String, Text, and_, or_
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, and_, or_
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import deferred, relationship
 
@@ -296,6 +296,8 @@ class QuestionFeedback(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    # Set instead of capsule_id for a film that is not one of our stories (Beyond the Screen).
+    tmdb_id = Column(Integer, nullable=True)
     film_title = Column(Text, nullable=True)
     section = Column(String(16), nullable=False)    # reflect / practice
     dimension = Column(String(16), nullable=False)  # self / neighbor / world
@@ -368,3 +370,168 @@ class AboutPublished(Base):
     id = Column(Integer, primary_key=True)
     content = Column(Text, nullable=False)
     published_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Beyond the Screen: any film, not just the monthly capsule.
+#
+# POC: no SQL migration yet. These tables are created by the dev bootstrap's
+# create_all (ENV=development, DB_BOOTSTRAP=true). No TMDB data is stored here --
+# only LGN's own settings and writing, keyed by the film's TMDB id.
+# ---------------------------------------------------------------------------
+
+class ExternalFilm(Base):
+    """LGN's settings for one outside film, keyed by its TMDB id. Created on
+    the film's first page view, or when LGN adds it in admin."""
+    __tablename__ = "external_films"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tmdb_id = Column(Integer, unique=True, nullable=False, index=True)
+    # normal | universal_only (ignore custom and AI sets) | held (no page, no AI)
+    handling = Column(String(16), nullable=False, default="normal")
+    # Shown at the top of the page (e.g. 988 / findahelpline.com); also tells
+    # the AI to keep its questions gentle.
+    care_note = Column(Text, nullable=True)
+    # LGN-written only: TMDB's overview can spoil the film.
+    logline = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    prompts = relationship("FilmPrompt", back_populates="film", cascade="all, delete-orphan")
+
+
+class FilmPrompt(Base):
+    """One question (kind=reflect) or action (kind=practice) for a circle.
+    external_film_id NULL means the universal set. Fields mirror Reflection /
+    Practice so the display components can be shared."""
+    __tablename__ = "film_prompts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="CASCADE"), nullable=True, index=True)
+    source = Column(String(16), nullable=False)      # universal | lgn | ai
+    kind = Column(String(16), nullable=False)        # reflect | practice
+    dimension = Column(String(16), nullable=False)   # self | neighbor | world
+    position = Column(Integer, nullable=False, default=0)
+    title = Column(Text, nullable=True)
+    content = Column(Text, nullable=True)            # reflect: the question
+    steps = Column(Text, nullable=True)              # practice: one step per line
+    tips = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    film = relationship("ExternalFilm", back_populates="prompts")
+
+
+class FilmFeedback(Base):
+    """The admin inbox: suggestions, "something's off", "can't find it".
+    Never sent to the AI and never shown publicly."""
+    __tablename__ = "film_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="SET NULL"), nullable=True)
+    tmdb_id = Column(Integer, nullable=True)
+    film_title = Column(String, nullable=True)       # as shown, or as typed for not_found
+    type = Column(String(16), nullable=False)        # suggestion | something_off | not_found
+    kind = Column(String(16), nullable=True)         # reflect | practice
+    dimension = Column(String(16), nullable=True)
+    message = Column(Text, nullable=True)
+    suggested_text = Column(Text, nullable=True)
+    film_year_typed = Column(String(16), nullable=True)
+    email = Column(String(254), nullable=True)
+    status = Column(String(16), nullable=False, default="new")  # new | reviewed | resolved
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SiteSetting(Base):
+    """A site-wide switch LGN can flip in the admin (feature flags). One row per
+    key; no row means "use the server's default". Lives in the database, so each
+    environment's own database holds its own value."""
+    __tablename__ = "site_settings"
+
+    key = Column(String(64), primary_key=True)
+    value = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# The AI-started guide pipeline ("LGN Library: AI-Started Guide Pipeline", Nov 2026).
+# Research -> writing -> review, each step saved before the next begins, so a
+# timeout resumes instead of starting over. See app/film_pipeline.py.
+# ---------------------------------------------------------------------------
+
+class FilmGuide(Base):
+    """Where the pipeline is for one outside film, what each step produced, and
+    what LGN decided about it. One row per external film."""
+    __tablename__ = "film_guides"
+
+    id = Column(Integer, primary_key=True, index=True)
+    external_film_id = Column(
+        Integer, ForeignKey("external_films.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    # none | generating | published | universal_only | awaiting_review | held |
+    # confirmed_harmful | kept_held | excluded | failed (a technical failure the
+    # job retries; not one of the doc's states, which has none for errors)
+    status = Column(String(24), nullable=False, default="none")
+    # What the job runs next: research | writing | review | rewrite | review2 | done
+    stage = Column(String(12), nullable=False, default="research")
+    # One job per film at a time: whoever holds the lease runs; it lapses if they die.
+    lease_until = Column(DateTime, nullable=True)
+    attempted_at = Column(DateTime, nullable=True)
+    failures = Column(Integer, nullable=False, default=0)   # consecutive technical failures at this stage
+    run_id = Column(Integer, nullable=True)                 # the open row in film_ai_runs
+    brief = Column(JSON, nullable=True)                     # step 1 (internal; nobody sees it)
+    guide = Column(JSON, nullable=True)                     # step 2; LGN can edit the text
+    review = Column(JSON, nullable=True)                    # step 3
+    prompt_versions = Column(JSON, nullable=True)           # {"research": 1, "writing": 1, "review": 1}
+    tags = Column(JSON, nullable=True)                      # format, family, faith-based, ...
+    held_reason = Column(String(40), nullable=True)         # why the film was held or sent for review
+    review_reason = Column(Text, nullable=True)
+    # LGN's decisions. Each lets the pipeline carry on past a flag it would otherwise stop on.
+    lgn_cleared = Column(JSON, nullable=True)               # ["harmful_by_design", "production_harm", "beyond_r"]
+    guide_edited_at = Column(DateTime, nullable=True)       # set when LGN edits the text: never overwritten
+    rating_override = Column(String(16), nullable=True)     # set when LGN restores an excluded film
+    stand_taking_note = Column(Text, nullable=True)
+    watch_note = Column(Text, nullable=True)
+    storyboard_enabled = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class FilmAiRun(Base):
+    """One generation's log: when it ran, the model used for each step, each step's
+    input and output, any draft that failed review with the review's reasons, token
+    usage and cost per step, and any errors. Only saves what each call already
+    returned (no extra AI calls). The pages the research read are NOT stored: the
+    sources list in the brief is enough."""
+    __tablename__ = "film_ai_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="SET NULL"), nullable=True, index=True)
+    tmdb_id = Column(Integer, nullable=True, index=True)
+    triggered_by = Column(String(16), nullable=False, default="visit")   # visit | restore | clear | release | cli | admin
+    started_at = Column(DateTime, default=datetime.utcnow, index=True)
+    finished_at = Column(DateTime, nullable=True)
+    outcome = Column(String(24), nullable=True)             # the status the run ended on
+    steps = Column(JSON, nullable=True)                     # [{step, model, ms, input, output, usage, cost_usd, error}]
+    tokens_in = Column(Integer, nullable=False, default=0)
+    tokens_out = Column(Integer, nullable=False, default=0)
+    searches = Column(Integer, nullable=False, default=0)
+    cost_usd = Column(Float, nullable=True)                 # None when nothing reported a cost
+    error = Column(Text, nullable=True)
+
+
+class FilmAiPrompt(Base):
+    """One version of one of the three prompts (research, writing, review). The
+    prompts are an editable setting, not code, so LGN can refine the wording
+    without a deploy. Versions are never changed or deleted; `active` is the one
+    new generations use. Each guide records the versions that made it."""
+    __tablename__ = "film_ai_prompts"
+    __table_args__ = (UniqueConstraint("name", "version", name="uq_film_ai_prompts_name_version"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(16), nullable=False, index=True)   # research | writing | review
+    version = Column(Integer, nullable=False)
+    body = Column(Text, nullable=False)
+    note = Column(Text, nullable=True)                      # what changed, in the editor's words
+    active = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

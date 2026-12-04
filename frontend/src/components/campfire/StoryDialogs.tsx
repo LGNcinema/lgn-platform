@@ -155,7 +155,8 @@ export function CalendarDialog({
   storyId,
   circle,
   steps,
-}: DialogProps & { title: string; storyId: number; circle: string; steps: string[] }) {
+  filmLink,
+}: DialogProps & { title: string; storyId?: number; /** Where the film is, when it isn't a story. */ filmLink?: string; circle: string; steps: string[] }) {
   const [when, setWhen] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -169,7 +170,7 @@ export function CalendarDialog({
   const eventTitle = `${circle} practice: ${title}`;
   // The film's page opens on Watch; no `section`, so no "&sect" for Google's
   // HTML to read as "§".
-  const link = `${window.location.origin}/?view=capsule&story=${storyId}`;
+  const link = filmLink ?? `${window.location.origin}/?view=capsule&story=${storyId}`;
   const [instruction = '', ...examples] = steps.map((s) => s.trim()).filter(Boolean);
   const exampleLines = examples.map((e) => e.replace(/^for example[,:]?\s*/i, ''));
   const linkLead = 'The film on LGN Cinema:';
