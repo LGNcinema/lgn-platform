@@ -26,6 +26,7 @@ import {
 } from './campfire';
 import { useClient } from '../../client';
 import { SlideRow } from '../../mobile/SlideRow';
+import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -550,6 +551,10 @@ function StoryReader({
   const ref = useRef<HTMLDialogElement>(null);
   const open = Boolean(story);
   const [reporting, setReporting] = useState(false);
+  // Phones: swipe between stories (Karson, 2026-12), the way the arrows
+  // point -- right for "< Next", left for "Previous >".
+  const mobile = useClient() === 'mobile';
+  const swipe = useSwipe(onNext, onPrevious);
   useEffect(() => setReporting(false), [story?.key]);
 
   useEffect(() => {
@@ -570,7 +575,7 @@ function StoryReader({
       }}
     >
       {story && (
-        <div className="storyboard-reader-inner">
+        <div className="storyboard-reader-inner" {...(mobile ? swipe : {})}>
           {/* The story itself. On phones it fills at least the first screen,
               so "Want to contribute?" waits below the fold (UX). */}
           <div className="storyboard-reader-story">
