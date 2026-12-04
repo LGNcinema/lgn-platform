@@ -190,6 +190,15 @@ licensed font files (see Fonts).
 
 ## Open items
 
+- **Pre-launch gate** (until the public launch, midnight Pacific on Sunday
+  3 Jan 2027): the whole site behind one password, `SITE_PASSWORD` in
+  Vercel's environment (none set: no gate). The API refuses `/api` without
+  the pass (an HttpOnly cookie) except `/api/site-access` and the admin's;
+  an admin login also gives the pass. `app/site_gate.py` and
+  `components/chrome/SiteGate.tsx`. It opens by itself at launch; then
+  retire it: delete both, the middleware and endpoints in `main.py`,
+  `SITE_PASSWORD` in config and on Vercel.
+
 - PR #2 "Beyond the Screen" (Cooper, branch `beyond-the-screen`): TMDB film
   search. Preview is configured (token + switch scoped to that branch, preview
   DB migrated). Production: migrate, then merge; ships off. Needs TMDB's

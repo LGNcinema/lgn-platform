@@ -19,7 +19,7 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import geme, models, schemas
+from app import geme, models, schemas, site_gate
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
 
@@ -112,6 +112,57 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# ---------------------------------------------------------------------------
+# Pre-launch gate (app/site_gate.py): until the public launch, every /api
+# request needs the site pass except the gate's own endpoint and the admin's.
+# Declared before CORS so CORS wraps it and its refusals carry CORS headers.
+# ---------------------------------------------------------------------------
+
+@app.middleware("http")
+async def site_gate_middleware(request: Request, call_next):
+    if not site_gate.is_active() or not site_gate.needs_pass(request.url.path) or request.method == "OPTIONS":
+        return await call_next(request)
+    if not site_gate.verify_cookie(request.cookies.get(site_gate.COOKIE_NAME)):
+        return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": "site_locked"})
+    response = await call_next(request)
+    # Keep the CDN from caching a gated response and serving it to anyone.
+    cache = response.headers.get("Cache-Control", "")
+    if "public" in cache or "s-maxage" in cache:
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+def _set_site_pass(request: Request, response: Response) -> None:
+    if not site_gate.is_active():
+        return
+    response.set_cookie(
+        site_gate.COOKIE_NAME,
+        site_gate.create_cookie(),
+        max_age=site_gate.cookie_max_age(),
+        httponly=True,
+        secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https",
+        samesite="lax",
+        path="/",
+    )
+
+
+@app.get("/api/site-access", response_model=schemas.SiteAccessStatus)
+def site_access_status(request: Request):
+    """Whether this visitor still has to enter the site password."""
+    locked = site_gate.is_active() and not site_gate.verify_cookie(request.cookies.get(site_gate.COOKIE_NAME))
+    return schemas.SiteAccessStatus(locked=locked, public_launch=site_gate.PUBLIC_LAUNCH)
+
+
+@app.post("/api/site-access", response_model=schemas.SiteAccessStatus)
+def site_access_unlock(payload: schemas.SiteAccessRequest, request: Request, response: Response):
+    """Exchange the site password for the site pass (an HttpOnly cookie)."""
+    if site_gate.is_active():
+        if not site_gate.verify_password(payload.password):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password")
+        _set_site_pass(request, response)
+    return schemas.SiteAccessStatus(locked=False, public_launch=site_gate.PUBLIC_LAUNCH)
+
 
 # Configure CORS
 origins = [origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()]
@@ -715,7 +766,7 @@ def capsule_photo(photo_id: int, db: Session = Depends(get_db)):
 # --- Auth ------------------------------------------------------------------
 
 @app.post("/api/admin/login", response_model=schemas.AdminLoginResponse)
-def admin_login(payload: schemas.AdminLoginRequest):
+def admin_login(payload: schemas.AdminLoginRequest, request: Request, response: Response):
     """
     Exchange the shared admin password for a signed, expiring bearer token.
 
@@ -731,14 +782,19 @@ def admin_login(payload: schemas.AdminLoginRequest):
         )
 
     token, expires_at = create_token()
+    # Staff get the site pass too, so the Preview tab's real page loads
+    # while the pre-launch gate is up.
+    _set_site_pass(request, response)
     return schemas.AdminLoginResponse(token=token, expires_at=expires_at)
 
 
 @app.get("/api/admin/session", response_model=schemas.AdminSessionResponse)
-def admin_session(_: bool = Depends(require_admin)):
+def admin_session(request: Request, response: Response, _: bool = Depends(require_admin)):
     """
-    Validate a stored token so the portal can restore a session after a reload.
+    Validate a stored token so the portal can restore a session after a reload
+    (renewing the site pass, as the login does).
     """
+    _set_site_pass(request, response)
     return schemas.AdminSessionResponse(valid=True)
 
 
