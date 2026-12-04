@@ -281,8 +281,19 @@ def _get_or_404(db: Session, model, item_id: int, label: str):
 def health_check():
     return {"status": "healthy", "environment": settings.ENV}
 
+# Public, read-only content (stories, the About and legal pages, the shared
+# texts, the Witness quotes, the storyboard): fresh at Vercel's edge for a
+# minute, then served stale for up to a week while the edge refreshes it in
+# the background. A visitor after a quiet spell gets the last copy at once
+# instead of waiting for this function and Neon to wake; an edit shows within
+# about a minute while people are browsing, or after one visit following a
+# quiet spell. The admin reads its own uncached endpoints, so editors always
+# see their latest saves.
+PUBLIC_CONTENT_CACHE = "public, s-maxage=60, stale-while-revalidate=604800"
+
+
 @app.get("/api/capsules/active", response_model=schemas.CapsuleDetail)
-def get_active_capsule(db: Session = Depends(get_db)):
+def get_active_capsule(response: Response, db: Session = Depends(get_db)):
     """
     Retrieve the current monthly capsule: the PUBLISHED capsule with the
     greatest `month`.
@@ -298,6 +309,7 @@ def get_active_capsule(db: Session = Depends(get_db)):
     most recently created capsule as it once did -- that fallback would serve a
     draft or an embargoed capsule, film video ids and all, to anyone.
     """
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     try:
         capsule = (
             db.query(models.Capsule)
@@ -325,7 +337,7 @@ def get_active_capsule(db: Session = Depends(get_db)):
         )
 
 @app.get("/api/capsules", response_model=List[schemas.Capsule])
-def list_capsules(db: Session = Depends(get_db)):
+def list_capsules(response: Response, db: Session = Depends(get_db)):
     """
     List every PUBLISHED capsule, newest month first.
 
@@ -333,6 +345,7 @@ def list_capsules(db: Session = Depends(get_db)):
     `publish_at` has not arrived yet are omitted entirely -- use
     GET /api/admin/capsules to see those.
     """
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     return (
         db.query(models.Capsule)
         .filter(_published_filter())
@@ -341,13 +354,14 @@ def list_capsules(db: Session = Depends(get_db)):
     )
 
 @app.get("/api/capsules/{capsule_id}", response_model=schemas.CapsuleDetail)
-def get_capsule_detail(capsule_id: int, db: Session = Depends(get_db)):
+def get_capsule_detail(capsule_id: int, response: Response, db: Session = Depends(get_db)):
     """
     Get a specific PUBLISHED capsule with all its features.
 
     An unpublished capsule 404s with the same detail as a nonexistent id, so
     this endpoint cannot be used to confirm that a hidden draft exists.
     """
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     try:
         capsule = (
             db.query(models.Capsule)
@@ -595,13 +609,14 @@ def _public_story_filter():
 
 
 @app.get("/api/capsules/{capsule_id}/storyboard", response_model=schemas.StoryboardResponse)
-def get_storyboard(capsule_id: int, db: Session = Depends(get_db)):
+def get_storyboard(capsule_id: int, response: Response, db: Session = Depends(get_db)):
     """A campfire's public storyboard: approved stories whose authors agreed
     to share them, oldest first. Unpublished campfires 404.
 
     Photos are not inlined -- each story with one carries a `photo_url`, so
     this list stays a few KB however many photos there are.
     """
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     capsule = (
         db.query(models.Capsule)
         .filter(models.Capsule.id == capsule_id, _published_filter())
@@ -1158,7 +1173,7 @@ def _witness_entries(db: Session) -> List[models.WitnessEntry]:
 @app.get("/api/witness", response_model=List[schemas.WitnessEntry])
 def get_witness(response: Response, db: Session = Depends(get_db)):
     """The quotes on "A witness through time", era by era."""
-    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     return _witness_entries(db)
 
 
@@ -1209,8 +1224,8 @@ def _guide_texts(db: Session) -> schemas.GuideTexts:
 @app.get("/api/guide", response_model=schemas.GuideTexts)
 def get_guide(response: Response, db: Session = Depends(get_db)):
     """The Universal guide and the intros every story's Reflect and Practice
-    share. Short CDN cache: an edit shows within a minute."""
-    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    share. Cached at the edge (PUBLIC_CONTENT_CACHE)."""
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     return _guide_texts(db)
 
 
@@ -1283,8 +1298,7 @@ def _about_admin(db: Session) -> schemas.AdminAboutContent:
 def get_about(response: Response, db: Session = Depends(get_db)):
     """The About pages' text as last published (see AboutPublished). Before
     the first publish there is no snapshot, and the working copy is served."""
-    # Short CDN cache: a publish shows within a minute without a DB read per view.
-    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
     published = db.get(models.AboutPublished, 1)
     if published is None:
         return _about_content(db)

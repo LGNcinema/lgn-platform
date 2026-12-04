@@ -5,6 +5,10 @@ import './index.css'
 import App from './App.tsx'
 import AdminApp from './admin/AdminApp.tsx'
 import { PreviewFrame } from './admin/PreviewFrame.tsx'
+import { prefetchForPage } from './prefetch'
+
+// Ask for the opening page's text now, in parallel with React's first draw.
+prefetchForPage(window.location)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

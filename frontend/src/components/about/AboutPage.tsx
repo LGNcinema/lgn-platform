@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import './AboutPage.css';
-import { API_URL } from '../../api';
+import { loadJson } from '../../prefetch';
 import type { AboutContent, AboutPageKey, AboutSection, Person, PersonCategory } from '../../types';
 import type { AboutSubView } from '../chrome/SiteHeader';
 import { RichText } from '../RichText';
@@ -35,17 +35,15 @@ export function useAboutContent(content?: AboutContent): AboutLoad {
   const [fetched, setFetched] = useState<AboutLoad>({ state: 'loading' });
   useEffect(() => {
     if (content) return;
-    const controller = new AbortController();
-    fetch(`${API_URL}/api/about`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json() as Promise<AboutContent>;
-      })
-      .then((data) => setFetched({ state: 'ready', content: data }))
-      .catch(() => {
-        if (!controller.signal.aborted) setFetched({ state: 'failed' });
-      });
-    return () => controller.abort();
+    let alive = true;
+    // Shared for the visit (see prefetch.ts): started as the site boots on an
+    // About or legal page, and reused between them.
+    void loadJson<AboutContent>('/api/about').then((data) => {
+      if (alive) setFetched(data ? { state: 'ready', content: data } : { state: 'failed' });
+    });
+    return () => {
+      alive = false;
+    };
   }, [content]);
   return content ? { state: 'ready', content } : fetched;
 }

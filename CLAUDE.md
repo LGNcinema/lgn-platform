@@ -90,6 +90,11 @@ licensed font files (see Fonts).
 - Publishing: `capsules.is_active` means published (not exclusive); scheduling
   is derived at read time from `publish_at` (naive UTC). Use the server's
   `is_published`; public GETs serve published stories only.
+- Public read-only endpoints (stories, About / legal, shared texts, Witness,
+  storyboard) send `PUBLIC_CONTENT_CACHE` (main.py): fresh at Vercel's edge
+  for 60s, then stale-while-revalidate for a week, so visitors rarely wait on
+  a cold function or a sleeping Neon. The frontend fetches that text once per
+  visit through `loadJson` (prefetch.ts), started at boot for the opening page.
 - Photos (story Behind the film photos, storyboard photos) are stored as bytea,
   shrunk in the browser before upload, and served with CDN caching (`s-maxage`)
   so views don't draw on Neon's 5 GB/month transfer.
