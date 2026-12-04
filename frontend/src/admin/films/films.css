@@ -281,3 +281,74 @@
 .admin-portal .fa-text {
   white-space: pre-wrap;
 }
+
+/* ------------------------------------------------------------ review queue, prompts */
+
+.admin-portal .fa-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-portal .fa-tag-select {
+  width: auto;
+  min-width: 140px;
+}
+
+.admin-portal .fa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-portal .fa-ask {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+.admin-portal .fa-subhead,
+.admin-portal .fa-subhead--tight {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.admin-portal .fa-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-portal .fa-quote-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.admin-portal .fa-quote-card p {
+  margin: 0;
+}
+
+.admin-portal .fa-issues {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-portal .fa-quote {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}

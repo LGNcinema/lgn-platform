@@ -4,7 +4,7 @@ import type { FilmSearchResult } from '../../components/beyond/beyond';
 import { adminFetch } from '../adminClient';
 import { Alert } from '../panels/Fields';
 import { errorMessage } from '../panels/formState';
-import { HANDLING_LABEL, type AdminFilmRow } from './filmsTypes';
+import { HANDLING_LABEL, STATUS_LABEL, type AdminFilmRow } from './filmsTypes';
 
 export function FilmList({ onOpen }: { onOpen: (tmdbId: number) => void }) {
   const [rows, setRows] = useState<AdminFilmRow[] | null>(null);
@@ -99,7 +99,11 @@ export function FilmList({ onOpen }: { onOpen: (tmdbId: number) => void }) {
                   {r.lgn_prompt_count > 0 && <span className="fa-pill fa-pill--on">LGN</span>}
                   {r.handling !== 'normal' && <span className="fa-pill fa-pill--warn">{HANDLING_LABEL[r.handling]}</span>}
                   {r.has_care_note && <span className="fa-pill">Care note</span>}
-                  {r.ai_status === 'ready' && <span className="fa-pill">AI draft</span>}
+                  {r.guide_status !== 'none' && (
+                    <span className={`fa-pill${['held', 'awaiting_review', 'excluded', 'failed'].includes(r.guide_status) ? ' fa-pill--warn' : ''}`}>
+                      {STATUS_LABEL[r.guide_status]}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

@@ -1,17 +1,20 @@
 /**
  * "Go Beyond films" in the admin: one header (the title and the on/off switch),
- * three tabs, and whichever page is open.
+ * four tabs, and whichever page is open.
  *
  *   /admin/films             Films: find or add one, open one
  *   /admin/films/:tmdbId     one film (the Films tab stays lit)
- *   /admin/films/universal   the questions every film shows until LGN writes its own
+ *   /admin/films/review      Review: held films, guides waiting for review, reported pages
+ *   /admin/films/review/:id  one of them, to read, edit and decide
+ *   /admin/films/prompts     the pipeline's three prompts, and what running them costs
  *   /admin/films/inbox       what visitors sent
  */
 import { useMatch } from 'react-router-dom';
+import { AiPrompts } from './AiPrompts';
 import { FilmEditor } from './FilmEditor';
 import { FilmInbox } from './FilmInbox';
 import { FilmList } from './FilmList';
-import { UniversalQuestions } from './UniversalQuestions';
+import { ReviewDetail, ReviewList } from './ReviewQueue';
 import { VisitorSwitch } from './VisitorSwitch';
 import type { BeyondFlag } from './useBeyondFlag';
 import './films.css';
@@ -20,22 +23,27 @@ interface Props {
   flag: BeyondFlag;
   /** Notes waiting in the inbox. */
   inboxNew: number;
-  /** The inbox badge in the sidebar should re-read. */
-  onInboxChanged: () => void;
+  /** Films that need a person: held, waiting for review, or reported. */
+  reviewWaiting: number;
+  /** The inbox and review counts (here and in the sidebar) should re-read. */
+  onChanged: () => void;
   /** Go to another page of this area. The shell asks first if there is unsaved work. */
   go: (path: string) => void;
 }
 
-export function FilmsAdmin({ flag, inboxNew, onInboxChanged, go }: Props) {
+export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Props) {
   const which = useMatch('/admin/films/:which')?.params.which;
+  const reviewId = Number(useMatch('/admin/films/review/:id')?.params.id);
   const id = Number(which);
   const filmId = which && Number.isInteger(id) && id > 0 ? id : null;
-  const page = which === 'inbox' ? 'inbox' : which === 'universal' ? 'universal' : 'films';
+  const page = reviewId || which === 'review' ? 'review' : which === 'prompts' ? 'prompts' : which === 'inbox' ? 'inbox' : 'films';
 
+  const count = (label: string, n: number) => (n > 0 ? `${label} (${n})` : label);
   const tabs = [
     { id: 'films', label: 'Films', path: '/admin/films' },
-    { id: 'universal', label: 'Universal questions', path: '/admin/films/universal' },
-    { id: 'inbox', label: inboxNew > 0 ? `Inbox (${inboxNew})` : 'Inbox', path: '/admin/films/inbox' },
+    { id: 'review', label: count('Review', reviewWaiting), path: '/admin/films/review' },
+    { id: 'prompts', label: 'Prompts and cost', path: '/admin/films/prompts' },
+    { id: 'inbox', label: count('Inbox', inboxNew), path: '/admin/films/inbox' },
   ];
 
   return (
@@ -45,7 +53,7 @@ export function FilmsAdmin({ flag, inboxNew, onInboxChanged, go }: Props) {
         <VisitorSwitch flag={flag} />
       </header>
       {flag.state && !flag.state.enabled && (
-        <p className="fa-head-note">Visitors can’t see any of this yet. Before you turn it on, TMDB must have approved LGN’s use in writing.</p>
+        <p className="fa-head-note">Visitors can’t see any of this yet.</p>
       )}
 
       <nav className="admin-tabs fa-tabs" aria-label="Go Beyond films">
@@ -63,11 +71,17 @@ export function FilmsAdmin({ flag, inboxNew, onInboxChanged, go }: Props) {
       </nav>
 
       {page === 'inbox' ? (
-        <FilmInbox onChanged={onInboxChanged} onOpenFilm={(tmdbId) => go(`/admin/films/${tmdbId}`)} />
-      ) : page === 'universal' ? (
-        <UniversalQuestions />
+        <FilmInbox onChanged={onChanged} onOpenFilm={(tmdbId) => go(`/admin/films/${tmdbId}`)} />
+      ) : page === 'prompts' ? (
+        <AiPrompts />
+      ) : page === 'review' ? (
+        reviewId ? (
+          <ReviewDetail key={reviewId} tmdbId={reviewId} onBack={() => go('/admin/films/review')} onChanged={onChanged} />
+        ) : (
+          <ReviewList onOpen={(tmdbId) => go(`/admin/films/review/${tmdbId}`)} />
+        )
       ) : filmId ? (
-        <FilmEditor key={filmId} tmdbId={filmId} onGone={() => go('/admin/films')} />
+        <FilmEditor key={filmId} tmdbId={filmId} onGone={() => go('/admin/films')} onOpenReview={() => go(`/admin/films/review/${filmId}`)} />
       ) : (
         <FilmList onOpen={(tmdbId) => go(`/admin/films/${tmdbId}`)} />
       )}

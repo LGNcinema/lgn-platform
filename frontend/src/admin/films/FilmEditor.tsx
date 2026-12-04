@@ -3,22 +3,25 @@
  * settings and the buttons most films never need.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { API_URL } from '../../api';
 import { filmFacts } from '../../components/beyond/beyond';
 import { adminFetch } from '../adminClient';
 import { Alert, DeleteControl, Disclosure, SaveBar, SelectField, TextArea } from '../panels/Fields';
 import { errorMessage, useEditState, useSaveState } from '../panels/formState';
-import { AI_LABEL, HANDLING_LABEL, type AdminFilmDetail, type AdminPrompt, type Handling } from './filmsTypes';
+import { HANDLING_LABEL, STATUS_LABEL, type AdminFilmDetail, type Handling } from './filmsTypes';
 import { QuestionSets } from './QuestionSets';
 
 interface Props {
   tmdbId: number;
   /** The film was removed, or could not be loaded: back to the list. */
   onGone: () => void;
+  /** Open this film in the review queue (its guide, notes and the buttons for a held or waiting film). */
+  onOpenReview: () => void;
 }
 
-export function FilmEditor({ tmdbId, onGone }: Props) {
+export function FilmEditor({ tmdbId, onGone, onOpenReview }: Props) {
   const [film, setFilm] = useState<AdminFilmDetail | null>(null);
-  const [universal, setUniversal] = useState<AdminPrompt[]>([]);
+  const [hints, setHints] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -32,8 +35,10 @@ export function FilmEditor({ tmdbId, onGone }: Props) {
 
   useEffect(() => {
     void load();
-    // The universal questions show as hints in this film's empty boxes.
-    adminFetch<AdminPrompt[]>('/api/admin/film-prompts/universal').then(setUniversal, () => undefined);
+    // The site-wide Universal guide shows as hints in this film's empty boxes.
+    fetch(`${API_URL}/api/guide`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .then(setHints, () => undefined);
   }, [load]);
 
   if (error) {
@@ -57,12 +62,18 @@ export function FilmEditor({ tmdbId, onGone }: Props) {
           {' · '}
           <a href={`/?view=film&tmdb=${film.tmdb_id}`} target="_blank" rel="noreferrer">Preview on the site ↗</a>
         </p>
+        {film.guide && film.guide.status !== 'none' && (
+          <p className="admin-muted">
+            AI-started guide: <span className="fa-pill">{STATUS_LABEL[film.guide.status]}</span>{' '}
+            <button type="button" className="apnl-btn apnl-btn--link" onClick={onOpenReview}>Open in the review queue</button>
+          </p>
+        )}
       </header>
 
       <QuestionSets
         saved={film.lgn}
         ai={film.ai}
-        universal={universal}
+        hints={hints}
         endpointFor={(kind) => `/api/admin/films/${film.tmdb_id}/prompts/${kind}`}
         onSaved={load}
       />
@@ -74,9 +85,9 @@ export function FilmEditor({ tmdbId, onGone }: Props) {
 
 /** What the selected option does, in the terms the server applies. */
 const HANDLING_HELP: Record<Handling, string> = {
-  normal: 'LGN’s questions where you’ve written them; the universal ones everywhere else.',
-  universal_only: 'Always the universal questions, even if LGN or the AI has written some for this film.',
-  held: 'This film has no page: visitors can’t open it, and no AI draft is written.',
+  normal: 'The Universal guide, always, with LGN’s guide beside it where you’ve written one, or the AI-started one where you haven’t (once it’s ready).',
+  universal_only: 'Always the Universal guide, even if LGN or the AI has written one for this film.',
+  held: 'This film has no page and isn’t in search: visitors can’t open it, and no guide is written.',
 };
 
 function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSaved: () => void | Promise<void>; onGone: () => void }) {
@@ -122,7 +133,7 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
         rows={3}
         value={draft.care_note}
         onChange={(v) => set('care_note', v)}
-        help="Shown at the top of the film’s page (for example 988 and findahelpline.com), and tells the AI to keep its questions gentle."
+        help="Shown at the top of the film’s page instead of the AI’s content note. The Support button already offers 988 and findahelpline.com."
       />
       <TextArea
         label="Logline"
@@ -150,9 +161,8 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
 
       <div className="fa-foot">
         <p className="admin-muted">
-          AI draft: {AI_LABEL[film.ai_status]}
-          {film.ai_model ? ` (${film.ai_model})` : ''}.{' '}
-          {film.ai_status !== 'none' && (
+          AI-started guide: {STATUS_LABEL[film.guide?.status ?? 'none'].toLowerCase()}.{' '}
+          {film.guide && film.guide.status !== 'none' && (
             <button
               type="button"
               className="apnl-btn apnl-btn--link"
@@ -162,14 +172,14 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
                 await onSaved();
               })}
             >
-              Discard it, so the next visit writes a new one
+              Start it over, so the next visit writes a new one
             </button>
           )}
         </p>
         {error && <Alert>{error}</Alert>}
         <DeleteControl
           label="Remove this film"
-          question="Delete its settings and every LGN and AI question for it?"
+          question="Delete its settings, its guide and every LGN question for it?"
           busy={busy}
           onConfirm={() => void run(async () => {
             await adminFetch(`/api/admin/films/${film.tmdb_id}`, { method: 'DELETE' });

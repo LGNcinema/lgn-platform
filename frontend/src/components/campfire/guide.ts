@@ -1,8 +1,9 @@
 /**
  * Guide versions. A story's own Reflect and Practice each have a version
  * (AI-started, LGN or Filmmaker); the site-wide Universal version is always
- * offered beside it. The page shows the most specific one first, so a section
- * offers at most two: the story's own (when it has any) and Universal.
+ * offered beside it, so a section offers at most two: the story's own (when
+ * it has any) and Universal. A story opens on its own; a film opens on
+ * Universal (`opensOn`) and is never switched by itself when its guide arrives.
  */
 import { useEffect, useState } from 'react';
 import { loadJson } from '../../prefetch';
@@ -33,8 +34,15 @@ export interface GuideSubject {
    *  story, or an outside film by its TMDB id. */
   capsuleId?: number;
   tmdbId?: number;
+  /** The version a section opens on, when that isn't the most specific one. A
+   *  film opens on Universal: its own guide may still be being written, and a
+   *  reader is never switched out of the version they are reading when it
+   *  arrives. */
+  opensOn?: GuideVersion;
   /** A guide still being written, shown beside the versions. */
   pending?: string;
+  /** A film without a conventional story: its Universal questions get a line that says they may not fit. */
+  experimental?: boolean;
 }
 
 export function capsuleSubject(capsule: CapsuleDetail): GuideSubject {
@@ -51,7 +59,7 @@ export function capsuleSubject(capsule: CapsuleDetail): GuideSubject {
 }
 
 /** The part of a story or film the version helpers read. */
-type Tiered = Pick<GuideSubject, 'versions' | 'reflect_tier' | 'practice_tier'> & {
+type Tiered = Pick<GuideSubject, 'versions' | 'reflect_tier' | 'practice_tier' | 'opensOn'> & {
   reflections?: unknown[] | null;
   practices?: unknown[] | null;
 };
@@ -87,14 +95,15 @@ export function guideLinks(text: string | undefined): { label: string; url: stri
     .map(([label, url]) => ({ label, url }));
 }
 
-/** The section's versions and the one shown: the most specific to start,
- *  and again whenever the story (or what it offers) changes. */
+/** The section's versions and the one shown: the one it opens on (the most
+ *  specific, unless the subject says otherwise) to start, and again when the
+ *  story or film changes. */
 export function useSectionVersion(film: Tiered & { id: number | string }, section: 'reflect' | 'practice') {
   const versions = sectionVersions(film, section);
-  const first = versions[0];
-  const [version, setVersion] = useState<GuideVersion>(first);
-  useEffect(() => setVersion(first), [film.id, first]);
-  return { versions, version: versions.includes(version) ? version : first, setVersion };
+  const start = film.opensOn && versions.includes(film.opensOn) ? film.opensOn : versions[0];
+  const [version, setVersion] = useState<GuideVersion>(start);
+  useEffect(() => setVersion(start), [film.id, start]);
+  return { versions, version: versions.includes(version) ? version : start, setVersion };
 }
 
 /** The site's shared texts (the Universal guide, intros, page texts), fetched

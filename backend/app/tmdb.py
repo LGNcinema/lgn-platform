@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from typing import Optional
 
-from app import watch_links
+from app import film_eligibility, watch_links
 from app.config import settings
 
 API = "https://api.themoviedb.org/3"
@@ -112,16 +112,18 @@ def _get(path: str, **params) -> dict:
         raise TmdbError("unavailable", "Could not reach TMDB.") from exc
 
 
-def search(query: str) -> list[dict]:
-    """Movies matching `query`: [{tmdb_id, title, year, poster_url}]."""
+def search(query: str, year: Optional[int] = None) -> list[dict]:
+    """Movies matching `query`: [{tmdb_id, title, year, poster_url}]. `year` narrows it to one
+    release year (the command-line tool uses it to tell two films of one title apart)."""
     query = query.strip()
     if not query:
         return []
     if is_fixture_mode():
         needle = query.lower()
-        hits = [f for f in FIXTURES.values() if needle in f["title"].lower() and not f["adult"]]
+        hits = [f for f in FIXTURES.values() if needle in f["title"].lower() and not f["adult"] and (not year or f["year"] == year)]
         return [_summary(f) for f in hits[:SEARCH_LIMIT]]
-    data = _get("/search/movie", query=query, include_adult="false", page=1)
+    extra = {"year": int(year)} if year else {}
+    data = _get("/search/movie", query=query, include_adult="false", page=1, **extra)
     out = []
     for item in data.get("results", []):
         if item.get("adult"):
@@ -147,7 +149,7 @@ def details(tmdb_id: int) -> dict:
         if not film:
             raise TmdbError("not_found")
         return dict(film)
-    item = _get(f"/movie/{int(tmdb_id)}", append_to_response="credits,images", include_image_language="en,null")
+    item = _get(f"/movie/{int(tmdb_id)}", append_to_response="credits,images,release_dates", include_image_language="en,null")
     crew = item.get("credits", {}).get("crew", [])
     cast = item.get("credits", {}).get("cast", [])
     directors = [c["name"] for c in crew if c.get("job") == "Director"]
@@ -164,7 +166,16 @@ def details(tmdb_id: int) -> dict:
         "poster_url": poster_url(item.get("poster_path")),
         "still_url": pick_still(item.get("images")),
         "adult": bool(item.get("adult")),
+        # Main US certification ("PG-13", "NC-17"...), None if unrated.
+        "us_rating": film_eligibility.main_us_rating(item.get("release_dates")),
     }
+
+
+def us_rating(tmdb_id: int) -> Optional[str]:
+    """A film's main US rating, for search results (one small call per film)."""
+    if is_fixture_mode():
+        return (FIXTURES.get(tmdb_id) or {}).get("us_rating")
+    return film_eligibility.main_us_rating(_get(f"/movie/{int(tmdb_id)}/release_dates"))
 
 
 def watch(tmdb_id: int, region: str) -> dict:
@@ -238,7 +249,7 @@ def _summary(film: dict) -> dict:
     }
 
 
-def _fx(tmdb_id, title, year, director, runtime, genres, cast, overview, adult=False):
+def _fx(tmdb_id, title, year, director, runtime, genres, cast, overview, adult=False, us_rating=None):
     return {
         "tmdb_id": tmdb_id,
         "title": title,
@@ -252,6 +263,7 @@ def _fx(tmdb_id, title, year, director, runtime, genres, cast, overview, adult=F
         "poster_url": None,  # no posters in fixtures: exercises the title card
         "still_url": None,  # nor stills
         "adult": adult,
+        "us_rating": us_rating,
     }
 
 
@@ -279,6 +291,8 @@ FIXTURES: dict[int, dict] = {
             ["Shah Rukh Khan", "Kajol"], "Two travelers meet on a trip across Europe and must face their families."),
         _fx(999001, "Sample Adult Title", 2000, "Nobody", 90, ["Drama"], [],
             "Used by tests: adult titles never appear in search.", adult=True),
+        _fx(999002, "Sample NC-17 Title", 2000, "Nobody", 90, ["Drama"], [],
+            "Used by tests: NC-17 titles never appear in search.", us_rating="NC-17"),
     ]
 }
 
