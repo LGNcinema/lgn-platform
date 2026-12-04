@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './Storyboard.css';
+import './StoryDialogs.css';
+import { PhotoCropper } from './PhotoCropper';
 import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
 import { LgnDialog } from '../LgnDialog';
 import { FilmPicker, type PickedFilm } from '../forms/FilmPicker';
@@ -8,8 +10,13 @@ import {
   DIMENSIONS,
   ENGAGEMENTS,
   fetchOwnStoryStatus,
+  fetchOtherFilmStories,
   fetchStoryboard,
-  shrinkPhoto,
+  cropPhoto,
+  loadPhoto,
+  reportStory,
+  type LoadedPhoto,
+  type StoryReportReason,
   storiesInOrder,
   storyPhotoSrc,
   submitStory,
@@ -54,16 +61,23 @@ const OPEN_FORM_ON_LOAD = (() => {
 
 const mineKey = (capsuleId: number) => `campfire_storyboard_mine_${capsuleId}`;
 
+/** Where stories about films that aren't LGN's are kept on this page: in
+ *  place of an LGN film's id (Karson, 2026-12: post about any film). */
+const OTHER_FILMS = 0;
+
 interface MyStory {
   id: number;
   token: string;
   content: string;
   author_name: string | null;
   author_location: string | null;
-  /** The shrunk JPEG data URL, so the visitor sees their photo while pending. */
+  /** The cropped JPEG data URL, so the visitor sees their photo while pending. */
   photo: string | null;
   created_at: string | null;
   status: StoryStatus;
+  /** A story about another film: its title and year. */
+  film_title?: string | null;
+  film_year?: string | null;
   /** Removed from their own view (a declined story). */
   dismissed?: boolean;
 }
@@ -96,8 +110,10 @@ function writeMine(capsuleId: number, mine: MyStory[]) {
 interface BoardStory {
   key: string;
   id: number;
+  /** The LGN film, or OTHER_FILMS for a story about any other film. */
   capsuleId: number;
   filmTitle: string;
+  filmYear: string | null;
   content: string;
   author_name: string | null;
   author_location: string | null;
@@ -186,6 +202,7 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
   const [pages, setPages] = useState<Record<string, number>>({});
   const [reading, setReading] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(OPEN_FORM_ON_LOAD || startWithForm);
+  // The film the form opens on; OTHER_FILMS opens it with none.
   const [formFilm, setFormFilm] = useState(capsule.id);
   const [thanks, setThanks] = useState(false);
   const mobile = useClient() === 'mobile';
@@ -196,33 +213,36 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
     let cancelled = false;
     const ids = filmIds ? filmIds.split(',').map(Number) : [];
     setLoad({ state: 'loading' });
-    Promise.allSettled(ids.map((id) => fetchStoryboard(id)))
-      .then((results) => {
+    const toBoard = (s: StoryboardStory, capsuleId: number): BoardStory => ({
+      key: `s-${s.id}`,
+      id: s.id,
+      capsuleId,
+      filmTitle: capsuleId === OTHER_FILMS ? s.film_title ?? '' : titleOf.get(capsuleId) ?? '',
+      filmYear: capsuleId === OTHER_FILMS ? s.film_year ?? null : null,
+      content: s.content,
+      author_name: s.author_name,
+      author_location: s.author_location,
+      photo: s.photo_url ? storyPhotoSrc(s.photo_url) : null,
+      created_at: s.created_at,
+      dimension: s.dimension ?? null,
+      engagement: s.engagement ?? null,
+      extra: (s.extra_films ?? []).map((f) => f.title),
+    });
+    // Every LGN film's stories, and the stories about any other film.
+    Promise.all([Promise.allSettled(ids.map((id) => fetchStoryboard(id))), fetchOtherFilmStories().catch(() => null)]).then(
+      ([results, otherFilms]) => {
         if (cancelled) return;
-        if (results.length > 0 && results.every((r) => r.status === 'rejected')) {
+        if (results.length > 0 && results.every((r) => r.status === 'rejected') && otherFilms === null) {
           setLoad({ state: 'error' });
           return;
         }
-        const stories = results.flatMap((r) =>
-          r.status === 'fulfilled'
-            ? r.value.stories.map((s: StoryboardStory & { dimension?: Dimension | null }) => ({
-                key: `s-${s.id}`,
-                id: s.id,
-                capsuleId: r.value.capsule_id,
-                filmTitle: titleOf.get(r.value.capsule_id) ?? '',
-                content: s.content,
-                author_name: s.author_name,
-                author_location: s.author_location,
-                photo: s.photo_url ? storyPhotoSrc(s.photo_url) : null,
-                created_at: s.created_at,
-                dimension: s.dimension ?? null,
-                engagement: s.engagement ?? null,
-                extra: (s.extra_films ?? []).map((f) => f.title),
-              }))
-            : [],
-        );
+        const stories = [
+          ...results.flatMap((r) => (r.status === 'fulfilled' ? r.value.stories.map((s) => toBoard(s, r.value.capsule_id)) : [])),
+          ...(otherFilms ?? []).map((s) => toBoard(s, OTHER_FILMS)),
+        ];
         setLoad({ state: 'ready', stories });
-      });
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -230,7 +250,7 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
 
   // The visitor's own stories, and where each pending one stands now.
   useEffect(() => {
-    const ids = filmIds ? filmIds.split(',').map(Number) : [];
+    const ids = [...(filmIds ? filmIds.split(',').map(Number) : []), OTHER_FILMS];
     const stored = Object.fromEntries(ids.map((id) => [id, readMine(id)]));
     setMine(stored);
     let cancelled = false;
@@ -273,7 +293,8 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
           key: `m-${m.id}`,
           id: m.id,
           capsuleId: Number(capsuleId),
-          filmTitle: titleOf.get(Number(capsuleId)) ?? '',
+          filmTitle: Number(capsuleId) === OTHER_FILMS ? m.film_title ?? '' : titleOf.get(Number(capsuleId)) ?? '',
+          filmYear: Number(capsuleId) === OTHER_FILMS ? m.film_year ?? null : null,
           content: m.content,
           author_name: m.author_name,
           author_location: m.author_location,
@@ -471,7 +492,10 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
  *  to four lines), the byline and date, then "READ MORE >" and the film. */
 function StoryCard({ story, onOpen, onRemove }: { story: BoardStory; onOpen: () => void; onRemove?: () => void }) {
   return (
-    <article className={`storyboard-card${story.status ? ' storyboard-card--mine' : ''}`}>
+    <article className={`storyboard-card${story.status ? ' storyboard-card--mine' : ''}${story.photo ? ' storyboard-card--photo' : ''}`}>
+      {/* A small copy of the story's photo, in the reader's frame (Karson,
+          2026-12: photos in the list, not only in the story). */}
+      {story.photo && <img className="storyboard-card-photo" src={story.photo} alt="" loading="lazy" />}
       <p className="storyboard-card-text">{story.content}</p>
       <p className="storyboard-card-byline lgn-label">
         {byline(story)}
@@ -525,6 +549,8 @@ function StoryReader({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const open = Boolean(story);
+  const [reporting, setReporting] = useState(false);
+  useEffect(() => setReporting(false), [story?.key]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -565,12 +591,13 @@ function StoryReader({
             ) : (
               <div className="storyboard-reader-photo" aria-hidden="true" />
             )}
-            <a
-              className="storyboard-reader-report lgn-label"
-              href={`mailto:info@lgncinema.org?subject=${encodeURIComponent(`Report a storyboard story (#${story.id})`)}`}
-            >
-              Report this story
-            </a>
+            {/* To the admin's Story reports, not an email (Karson, 2026-12).
+                The visitor's own pending story isn't public, so can't be reported. */}
+            {!story.status && (
+              <button type="button" className="storyboard-reader-report lgn-label" onClick={() => setReporting(true)}>
+                Report this story
+              </button>
+            )}
 
             <p className="storyboard-reader-text">{story.content}</p>
             <p className="storyboard-reader-byline lgn-label">
@@ -600,20 +627,126 @@ function StoryReader({
           <section className="storyboard-reader-block">
             <p className="form-section-label lgn-label">The film behind this story</p>
             <div className="storyboard-reader-row">
-              <p className="storyboard-reader-film-title">{story.filmTitle}</p>
-              <button type="button" className="lgn-btn" onClick={() => onOpenFilm(story.capsuleId)}>
-                Watch with us
-              </button>
+              <p className="storyboard-reader-film-title">
+                {story.filmTitle}
+                {story.filmYear ? ` (${story.filmYear})` : ''}
+              </p>
+              {/* An LGN film can be watched here; any other film is just named. */}
+              {story.capsuleId !== OTHER_FILMS && (
+                <button type="button" className="lgn-btn" onClick={() => onOpenFilm(story.capsuleId)}>
+                  Watch with us
+                </button>
+              )}
             </div>
             {filmDescription && <p className="storyboard-reader-film-text">{filmDescription}</p>}
           </section>
         </div>
       )}
+      {story && <ReportStoryDialog open={reporting} storyId={story.id} onClose={() => setReporting(false)} />}
     </dialog>
   );
 }
 
+const REPORT_REASONS: { key: StoryReportReason; label: string }[] = [
+  { key: 'spam', label: 'Spam or advertising' },
+  { key: 'offensive', label: 'Hateful or harmful' },
+  { key: 'private', label: 'Shares private details' },
+  { key: 'other', label: 'Something else' },
+];
+
+/** "Report this story": why, and an optional note, to the admin's Story
+ *  reports (Feedback and requests). Opens over the reader. */
+function ReportStoryDialog({ open, storyId, onClose }: { open: boolean; storyId: number; onClose: () => void }) {
+  const [reasons, setReasons] = useState<StoryReportReason[]>([]);
+  const [note, setNote] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const noteId = useId();
+
+  useEffect(() => {
+    if (open) {
+      setReasons([]);
+      setNote('');
+      setState('idle');
+      setError(null);
+    }
+  }, [open, storyId]);
+
+  const send = async () => {
+    if (reasons.length === 0 && !note.trim()) return setError('Choose what’s wrong, or add a note.');
+    setState('sending');
+    setError(null);
+    try {
+      await reportStory({ submission_id: storyId, reasons, note: note.trim() || undefined });
+      setState('sent');
+    } catch (err) {
+      setState('idle');
+      setError(err instanceof Error ? err.message : 'Your report couldn’t be sent. Please try again.');
+    }
+  };
+
+  return (
+    <LgnDialog open={open} onClose={onClose} className="story-dialog storyboard-report-dialog" label="Report this story">
+      <div className="story-dialog-body">
+        {state === 'sent' ? (
+          <p role="status">Thank you. Our team will take a look.</p>
+        ) : (
+          <>
+            <p className="form-prompt">What’s wrong with this story?</p>
+            <div className="form-chips">
+              {REPORT_REASONS.map(({ key, label }) => {
+                const on = reasons.includes(key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`lgn-chip${on ? ' is-on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => {
+                      setError(null);
+                      setReasons((prev) => (on ? prev.filter((r) => r !== key) : [...prev, key]));
+                    }}
+                  >
+                    {on ? `${label} [x]` : `+ ${label}`}
+                  </button>
+                );
+              })}
+            </div>
+            <label htmlFor={noteId} className="form-prompt">
+              Anything else we should know? (optional)
+            </label>
+            <textarea
+              id={noteId}
+              className="lgn-field lgn-field--quiet storyboard-report-note"
+              maxLength={2000}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setError(null);
+              }}
+            />
+            <button type="button" className="lgn-btn storyboard-report-send" disabled={state === 'sending'} onClick={() => void send()}>
+              {state === 'sending' ? 'Sending…' : 'Send report'}
+            </button>
+            {error && (
+              <p className="storyboard-form-error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </LgnDialog>
+  );
+}
+
 /* ----------------------------------------------------------------- form */
+
+/** One of LGN's published films as the form's film, or null (OTHER_FILMS). */
+function lgnFilm(films: CapsuleSummary[], id: number): PickedFilm | null {
+  const f = films.find((x) => x.id === id);
+  return f ? { title: f.title, year: '', capsuleId: f.id } : null;
+}
 
 interface AddProps {
   open: boolean;
@@ -629,8 +762,9 @@ interface AddProps {
  * optional engagement and focus tags, the entry itself, and the author's info.
  */
 function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProps) {
-  // The story's own LGN film, and any other films tagged.
-  const [filmId, setFilmId] = useState<number | null>(initialFilm);
+  // The story's own film -- one of LGN's or any other (Karson, 2026-12) --
+  // and any more films tagged.
+  const [film, setFilm] = useState<PickedFilm | null>(() => lgnFilm(films, initialFilm));
   const [others, setOthers] = useState<PickedFilm[]>([]);
   const [picking, setPicking] = useState(false);
   const [engagement, setEngagement] = useState<Engagement | null>(null);
@@ -641,7 +775,9 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
   const [email, setEmail] = useState('');
   const [monthly, setMonthly] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const [photo, setPhoto] = useState<string | null>(null);
+  // The chosen photo, and where its crop sits (see PhotoCropper).
+  const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
+  const [crop, setCrop] = useState({ x: 0.5, y: 0.5 });
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -652,21 +788,20 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
   // Each opening starts on the film it was opened for.
   useEffect(() => {
     if (open) {
-      setFilmId(initialFilm);
+      setFilm(lgnFilm(films, initialFilm));
       setOthers([]);
       setPicking(false);
       setHint(null);
     }
-  }, [open, initialFilm]);
+  }, [open, initialFilm, films]);
 
   const words = wordCount(draft);
-  const film = films.find((f) => f.id === filmId);
 
   const pick = (picked: PickedFilm) => {
     setPicking(false);
-    // The first LGN film becomes the story's own; everything else is a tag.
-    if (!film && picked.capsuleId) return setFilmId(picked.capsuleId);
-    if (picked.capsuleId === filmId) return;
+    // The first film picked, LGN's or not, is the story's own; the rest are tags.
+    if (!film) return setFilm(picked);
+    if (picked.title === film.title && picked.capsuleId === film.capsuleId) return;
     setOthers((prev) =>
       prev.some((o) => o.title === picked.title && o.capsuleId === picked.capsuleId) ? prev : [...prev, picked].slice(0, 4),
     );
@@ -676,7 +811,8 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
     setPhotoError(null);
     if (!file) return;
     try {
-      setPhoto(await shrinkPhoto(file));
+      setPhoto(await loadPhoto(file));
+      setCrop({ x: 0.5, y: 0.5 });
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'That photo couldn’t be used.');
     } finally {
@@ -686,7 +822,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
 
   const handleSubmit = async () => {
     const content = draft.trim();
-    if (!film) return setHint('Tag the LGN film this story is about.');
+    if (!film) return setHint('Tag the film this story is about.');
     if (!content) return setHint('Write a sentence or two first.');
     if (words > MAX_WORDS) return setHint(`Please keep it to ${MAX_WORDS} words.`);
     if (!agreed) return setHint('Please confirm the last box to add your story.');
@@ -696,14 +832,15 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
     try {
       const author = name.trim() || undefined;
       const place = city.trim() || undefined;
+      const cropped = photo ? await cropPhoto(photo, crop) : null;
       const receipt = await submitStory({
-        capsule_id: film.id,
+        ...(film.capsuleId ? { capsule_id: film.capsuleId } : { film_title: film.title, film_year: film.year || undefined }),
         content,
         author_name: author,
         author_location: place,
         author_email: email.trim() || undefined,
         consent_to_share: true,
-        photo: photo ?? undefined,
+        photo: cropped ?? undefined,
         engagement: engagement ?? undefined,
         dimension: focus ?? undefined,
         extra_films: others.map((o) => ({ title: o.title, year: o.year || undefined, capsule_id: o.capsuleId })),
@@ -711,15 +848,16 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
       // The monthly email is Mailchimp's, sent in the background; a failure
       // there shouldn't undo a shared story.
       if (monthly && email.trim()) void subscribeEmail(email.trim());
-      onShared(film.id, {
+      onShared(film.capsuleId ?? OTHER_FILMS, {
         id: receipt.id,
         token: receipt.token,
         content,
         author_name: author ?? null,
         author_location: author ? place ?? null : null,
-        photo,
+        photo: cropped,
         created_at: receipt.created_at,
         status: receipt.status,
+        ...(film.capsuleId ? {} : { film_title: film.title, film_year: film.year || null }),
       });
       setDraft('');
       setPhoto(null);
@@ -771,8 +909,9 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                 <p className="form-prompt">Your selected films</p>
                 <div className="form-chips">
                   {film && (
-                    <button type="button" className="lgn-chip is-on" onClick={() => setFilmId(null)} aria-label={`Remove ${film.title}`}>
-                      {film.title} [x]
+                    <button type="button" className="lgn-chip is-on" onClick={() => setFilm(null)} aria-label={`Remove ${film.title}`}>
+                      {film.title}
+                      {film.year ? ` (${film.year})` : ''} [x]
                     </button>
                   )}
                   {others.map((o, i) => (
@@ -841,7 +980,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                   Remove photo
                 </button>
               )}
-              {photo && <img className="storyboard-form-thumb" src={photo} alt="Your photo" />}
+
               <input
                 ref={fileRef}
                 type="file"
@@ -852,6 +991,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                 onChange={(e) => void handlePhoto(e.target.files?.[0])}
               />
             </div>
+            {photo && <PhotoCropper photo={photo} position={crop} onChange={setCrop} />}
             {photoError && (
               <p className="storyboard-form-error" role="alert">
                 {photoError}

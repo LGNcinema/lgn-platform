@@ -136,9 +136,14 @@ licensed font files (see Fonts).
   label is the story's most specific. Popups: How these
   guides are made, Share, Need support? and + Cast and Crew. Reflect answers
   are never stored or sent (the copy promises "nothing you write is saved"):
-  memory only, and "Copy" puts one on the clipboard. Practice has Add to
-  Calendar (.ics / Google, nothing sent to LGN); World practice has the
-  Universal guide's link buttons (Idealist, Meetup) instead. Each open
+  memory only, and "Copy" puts one on the clipboard. Practice: the
+  instruction, then one grey bulleted list headed "For example:" (Universal,
+  AI-started) or "Tips:" (LGN, Filmmaker), a practice's Tips field joining
+  it. Self / Neighbor have Add to Calendar (Google, or Apple / Outlook: an
+  .ics from `/api/calendar/practice.ics`, built from the practice, nothing
+  stored -- a page-built file never opened on iOS); World has "Go further",
+  a popup of the Universal guide's `world_links` and a note that they're
+  independent sites. Each open
   question has "Improve this question." (popup: reasons, a better question,
   a name to credit) -> `question_feedback`, the admin's Site pages >
   Feedback; the visitor's own reflection is never sent.
@@ -155,7 +160,9 @@ licensed font files (see Fonts).
   updated" is `legal_updated_at` in the snapshot: set by a publish that
   changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
-  in `index.html`; edited in Givebutter, not here) under the title.
+  in `index.html`; edited in Givebutter, not here) under the title. The text
+  is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
+  buttons are in the code.
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
   `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
   requests (`filmmaker_requests`) are reviewed in Feedback and requests >
@@ -180,6 +187,12 @@ licensed font files (see Fonts).
   a Storyboard page (sidebar) for every story, with rule-based spam hints.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
+  A story is about any film: an LGN one (`capsule_id`) or another by title
+  (`capsule_id` NULL, `film_title` / `film_year`; `/api/storyboard/other-films`,
+  the admin's "Other films", capsule_id 0 in its API). Photos: the author
+  drags to choose the crop, and the browser sends just that, 840x400 (the
+  reader's frame); cards show it small. "Report this story" ->
+  `storyboard_reports`, admin Feedback and requests > Story reports.
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
   Preview renders the real page in a 1920x1080 iframe. "Save all changes"

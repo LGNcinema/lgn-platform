@@ -21,6 +21,8 @@ import { AboutPanel } from './panels/AboutPanel';
 import { GuidePanel } from './panels/GuidePanel';
 import { SaveAllBar } from './panels/Fields';
 import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
+import { StoryReportsPanel } from './panels/StoryReportsPanel';
+import { InvestPagePanel } from './panels/InvestPagePanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
@@ -126,6 +128,7 @@ export function AdminApp() {
   /** Filmmaker claim requests not yet answered. */
   const [waitingRequests, setWaitingRequests] = useState(0);
   const [waitingFeedback, setWaitingFeedback] = useState(0);
+  const [waitingReports, setWaitingReports] = useState(0);
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stayRef = useRef<HTMLButtonElement | null>(null);
@@ -219,6 +222,8 @@ export function AdminApp() {
       setWaitingRequests(requests.waiting);
       const feedback = await adminFetch<{ waiting: number }>('/api/admin/question-feedback/waiting');
       setWaitingFeedback(feedback.waiting);
+      const reports = await adminFetch<{ waiting: number }>('/api/admin/storyboard-reports/waiting');
+      setWaitingReports(reports.waiting);
     } catch {
       // Badges are a convenience; the Storyboard tab itself still loads.
     }
@@ -567,6 +572,7 @@ export function AdminApp() {
               active={sitePage}
               waitingRequests={waitingRequests}
               waitingFeedback={waitingFeedback}
+              waitingReports={waitingReports}
               onOpen={(page) => {
                 if (sitePage === page) return;
                 runGuarded('Leaving this page will discard them.', () => {
@@ -594,6 +600,10 @@ export function AdminApp() {
                 <SaveAllBar />
                 <FilmmakersPagePanel />
               </div>
+            ) : sitePage === 'invest' ? (
+              <div className="admin-panel">
+                <InvestPagePanel />
+              </div>
             ) : sitePage === 'witness' ? (
               <div className="admin-panel">
                 <SaveAllBar />
@@ -607,6 +617,10 @@ export function AdminApp() {
             ) : sitePage === 'feedback' ? (
               <div className="admin-panel">
                 <QuestionFeedbackPanel onReviewed={() => void refreshCounts()} />
+              </div>
+            ) : sitePage === 'reports' ? (
+              <div className="admin-panel">
+                <StoryReportsPanel onReviewed={() => void refreshCounts()} />
               </div>
             ) : sitePage === 'requests' ? (
               <div className="admin-panel">

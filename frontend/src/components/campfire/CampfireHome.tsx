@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import './CampfireHome.css';
 import { API_URL } from '../../api';
 import type { CapsuleDetail, CapsuleSummary } from '../../types';
@@ -6,7 +6,6 @@ import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
 import { LgnDialog } from '../LgnDialog';
 import { comingSoonMonths, storiesInOrder } from './campfire';
-import { useClient } from '../../client';
 import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
@@ -353,7 +352,7 @@ function FilmCard({ story, detail, interactive, onClick }: FilmCardProps) {
 function ComingSoonCard({ number, month, onClick }: { number: number; month?: string; onClick?: () => void }) {
   const text = (
     <span className="cf-coming-text lgn-label">
-      <span>Life is Greater than<br />Numbers, Inc.</span>
+      <span>Life is Greater than<br />Numbers</span>
       <span>LGN Presents</span>
       <span>
         Film No. {number}
@@ -379,61 +378,40 @@ function ComingSoonCard({ number, month, onClick }: { number: number; month?: st
 }
 
 /**
- * "Watch. Reflect. Practice." under the wordmark, with its explanation on
- * hover or keyboard focus (Figma popup 1, "watch reflect practice—hover").
- * Phones have no hover: there the line opens the same text as a pop-up, the
- * mobile template's own example, with "Read more about how it works".
+ * "Watch. Reflect. Practice." under the wordmark. A click (or tap) opens its
+ * explanation as a pop-up like the page's others (Karson, 2026-12: no hover
+ * panel), with "Read more about how it works >" to About > LGN Cinema.
  */
 function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
-  const id = useId();
-  const mobile = useClient() === 'mobile';
   const [open, setOpen] = useState(false);
-
-  if (mobile) {
-    return (
-      <div className="cf-wrp">
-        <button
-          type="button"
-          className="cf-text-btn cf-hero-tagline"
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-          // iOS Safari shows :active (the grey press) only on elements with
-          // a touch listener.
-          onTouchStart={() => {}}
-        >
-          Watch. Reflect. Practice.
-        </button>
-        <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
-          <div>
-            <WatchReflectPracticeText />
-            <button
-              type="button"
-              className="lgn-btn cf-wrp-more"
-              onClick={() => {
-                setOpen(false);
-                onReadMore();
-              }}
-            >
-              Read more about how it works
-            </button>
-          </div>
-        </LgnDialog>
-      </div>
-    );
-  }
-
   return (
     <div className="cf-wrp">
-      <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
+      <button
+        type="button"
+        className="cf-text-btn cf-hero-tagline"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        // iOS Safari shows :active (the grey press) only on elements with a
+        // touch listener.
+        onTouchStart={() => {}}
+      >
         Watch. Reflect. Practice.
-      </p>
-      <div className="cf-wrp-pop" id={id} role="group" aria-label="Watch. Reflect. Practice.">
-        <p className="lgn-label">Watch. Reflect. Practice.</p>
-        <WatchReflectPracticeText />
-        <button type="button" className="lgn-btn cf-wrp-more" onClick={onReadMore}>
-          Read more about how it works
-        </button>
-      </div>
+      </button>
+      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
+        <div className="cf-wrp-body">
+          <WatchReflectPracticeText />
+          <button
+            type="button"
+            className="lgn-btn cf-wrp-more"
+            onClick={() => {
+              setOpen(false);
+              onReadMore();
+            }}
+          >
+            Read more about how it works
+          </button>
+        </div>
+      </LgnDialog>
     </div>
   );
 }

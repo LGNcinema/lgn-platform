@@ -7,10 +7,10 @@ import secrets
 from collections import Counter
 from datetime import timedelta
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, status, Request
+from fastapi import FastAPI, Depends, HTTPException, Query, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, defer
 from datetime import datetime
 from typing import List, Optional
@@ -574,22 +574,31 @@ def _tagged_films(row: models.StoryboardSubmission) -> List[schemas.TaggedFilm]:
 
 @app.post("/api/submissions/storyboard", response_model=schemas.StoryboardSubmitted, status_code=status.HTTP_201_CREATED)
 def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Session = Depends(get_db)):
-    """Add a story to a campfire's storyboard.
-
-    Only against a published campfire -- a draft is 404, exactly like the
-    capsule GETs, so this cannot be used to probe for hidden capsules.
+    """Add a story to the storyboard: about one of LGN's films (a published
+    one -- a draft is 404, exactly like the capsule GETs, so this cannot be
+    used to probe for hidden capsules) or about any other film, by title.
 
     Every submission lands pending: nobody else sees it until an admin approves
     it. The response carries a one-time `token` the author's browser keeps, to
     check on this submission later.
     """
-    capsule = (
-        db.query(models.Capsule)
-        .filter(models.Capsule.id == submission.capsule_id, _published_filter())
-        .first()
-    )
-    if not capsule:
-        raise _capsule_not_found(submission.capsule_id)
+    # The story's film: a published LGN film, or any other film by title.
+    capsule = None
+    film_title = film_year = None
+    if submission.capsule_id is not None:
+        capsule = (
+            db.query(models.Capsule)
+            .filter(models.Capsule.id == submission.capsule_id, _published_filter())
+            .first()
+        )
+        if not capsule:
+            raise _capsule_not_found(submission.capsule_id)
+    else:
+        film_title = _clean(submission.film_title)
+        film_year = _clean(submission.film_year)
+        if not film_title:
+            raise HTTPException(status_code=422, detail="Tag the film this story is about.")
+    own_id = capsule.id if capsule else None
 
     name = _clean(submission.author_name)
     email = _clean(submission.author_email)
@@ -603,13 +612,15 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
         {
             "title": f.title.strip(),
             "year": _clean(f.year),
-            "capsule_id": f.capsule_id if f.capsule_id in published_ids and f.capsule_id != capsule.id else None,
+            "capsule_id": f.capsule_id if f.capsule_id in published_ids and f.capsule_id != own_id else None,
         }
         for f in submission.extra_films
-        if f.capsule_id != capsule.id
+        if own_id is None or f.capsule_id != own_id
     ]
     db_submission = models.StoryboardSubmission(
-        capsule_id=capsule.id,
+        capsule_id=own_id,
+        film_title=film_title,
+        film_year=film_year,
         content=submission.content.strip(),
         engagement=submission.engagement,
         dimension=submission.dimension,
@@ -684,21 +695,40 @@ def get_storyboard(capsule_id: int, response: Response, db: Session = Depends(ge
         .order_by(Sub.created_at.asc(), Sub.id.asc())
         .all()
     )
-    stories = [
-        schemas.StoryboardStory(
-            id=row.id,
-            content=row.content,
-            author_name=None if row.is_anonymous else row.author_name,
-            author_location=None if row.is_anonymous else row.author_location,
-            photo_url=f"/api/storyboard/photos/{row.id}" if has_photo else None,
-            created_at=row.created_at,
-            dimension=row.dimension,
-            engagement=row.engagement,
-            extra_films=_tagged_films(row),
-        )
-        for row, has_photo in rows
-    ]
+    stories = [_public_story(row, has_photo) for row, has_photo in rows]
     return schemas.StoryboardResponse(capsule_id=capsule.id, month=capsule.month, stories=stories)
+
+
+def _public_story(row: models.StoryboardSubmission, has_photo: bool) -> schemas.StoryboardStory:
+    return schemas.StoryboardStory(
+        id=row.id,
+        content=row.content,
+        film_title=row.film_title,
+        film_year=row.film_year,
+        author_name=None if row.is_anonymous else row.author_name,
+        author_location=None if row.is_anonymous else row.author_location,
+        photo_url=f"/api/storyboard/photos/{row.id}" if has_photo else None,
+        created_at=row.created_at,
+        dimension=row.dimension,
+        engagement=row.engagement,
+        extra_films=_tagged_films(row),
+    )
+
+
+@app.get("/api/storyboard/other-films", response_model=schemas.StoryboardOtherFilmsResponse)
+def get_storyboard_other_films(response: Response, db: Session = Depends(get_db)):
+    """Approved stories about films that aren't LGN's, oldest first (the
+    page puts them on the board with every film's)."""
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    Sub = models.StoryboardSubmission
+    rows = (
+        db.query(Sub, Sub.photo.isnot(None).label("has_photo"))
+        .options(defer(Sub.photo))
+        .filter(Sub.capsule_id.is_(None), *_public_story_filter())
+        .order_by(Sub.created_at.asc(), Sub.id.asc())
+        .all()
+    )
+    return schemas.StoryboardOtherFilmsResponse(stories=[_public_story(row, has_photo) for row, has_photo in rows])
 
 
 # Public photos are cached by Vercel's CDN (s-maxage) as well as by browsers
@@ -724,8 +754,8 @@ def storyboard_photo(item_id: int, db: Session = Depends(get_db)):
     Sub = models.StoryboardSubmission
     row = (
         db.query(Sub.photo)
-        .join(models.Capsule, models.Capsule.id == Sub.capsule_id)
-        .filter(Sub.id == item_id, _published_filter(), *_public_story_filter())
+        .outerjoin(models.Capsule, models.Capsule.id == Sub.capsule_id)
+        .filter(Sub.id == item_id, or_(Sub.capsule_id.is_(None), _published_filter()), *_public_story_filter())
         .first()
     )
     if not row or not row.photo:
@@ -1162,6 +1192,169 @@ def admin_delete_question_feedback(item_id: int, db: Session = Depends(get_db), 
     return None
 
 
+# --- Add to calendar (Practice) ---------------------------------------------
+#
+# The "Apple / Outlook" button's .ics, served from a real URL: a file built
+# in the page (a blob: download) never opens on iOS, in Safari or Chrome
+# (Karson, 2026-12). Built from the practice itself -- nothing is stored --
+# with the film's link made here from its story id, so this can't be used to
+# put an arbitrary link in someone's calendar.
+
+def _ics_text(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _ics_fold(line: str) -> str:
+    return "\r\n ".join(line[i:i + 74] for i in range(0, len(line), 74)) or line
+
+
+def _html_escape(value: str) -> str:
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+@app.get("/api/calendar/practice.ics")
+def practice_calendar(
+    request: Request,
+    title: str = Query(..., min_length=1, max_length=300),
+    start: str = Query(..., pattern=r"^\d{8}T\d{6}Z$"),
+    end: str = Query(..., pattern=r"^\d{8}T\d{6}Z$"),
+    story: int = Query(...),
+    instruction: str = Query("", max_length=2000),
+    example: List[str] = Query(default=[]),
+):
+    examples = [e.strip()[:1000] for e in example if e.strip()][:8]
+    # The site's own address: behind Vercel's routing (or a dev proxy) the
+    # forwarded host and scheme, else this request's.
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
+    link = f"{scheme}://{host.split(',')[0].strip()}/?view=capsule&story={story}"
+    lead = "The film on LGN Cinema:"
+    plain = "\n".join(
+        [instruction.strip()]
+        + (["", "For example:"] + [f"\u2022 {e}" for e in examples] if examples else [])
+        + ["", f"{lead} {link}"]
+    )
+    html = (
+        f"<p>{_html_escape(instruction.strip())}</p>"
+        + (f"<p>For example:</p><ul>{''.join(f'<li>{_html_escape(e)}</li>' for e in examples)}</ul>" if examples else "")
+        + f'<p>{lead} <a href="{_html_escape(link)}">{_html_escape(link)}</a></p>'
+    )
+    stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//LGN Cinema//Practice//EN",
+        "BEGIN:VEVENT",
+        f"UID:{stamp}-{secrets.token_hex(4)}@lgncinema.org",
+        f"DTSTAMP:{stamp}",
+        f"DTSTART:{start}",
+        f"DTEND:{end}",
+        f"SUMMARY:{_ics_text(title.strip())}",
+        f"DESCRIPTION:{_ics_text(plain)}",
+        f"X-ALT-DESC;FMTTYPE=text/html:{_ics_text(f'<html><body>{html}</body></html>')}",
+        f"URL:{link}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return Response(
+        content="\r\n".join(_ics_fold(line) for line in lines) + "\r\n",
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="practice.ics"', "Cache-Control": "private, no-store"},
+    )
+
+
+# --- "Report this story" (Storyboard) ----------------------------------------
+
+@app.post("/api/submissions/storyboard-report", status_code=status.HTTP_201_CREATED)
+def submit_story_report(report: schemas.StoryReportCreate, db: Session = Depends(get_db)):
+    """A visitor's report on a story on the public Storyboard: why, and an
+    optional note. Only stories the public can see can be reported. Nothing
+    is public; it waits in the admin's Story reports."""
+    if _clean(report.website):
+        # The bot trap was filled in: look successful, store nothing.
+        return {"ok": True}
+    note = _clean(report.note)
+    if not report.reasons and not note:
+        raise HTTPException(status_code=422, detail="Choose what's wrong, or add a note.")
+    Sub = models.StoryboardSubmission
+    story = (
+        db.query(Sub.id)
+        .filter(Sub.id == report.submission_id, *_public_story_filter())
+        .first()
+    )
+    if story is None:
+        raise HTTPException(status_code=404, detail="That story isn't available.")
+    db.add(models.StoryboardReport(
+        submission_id=story.id,
+        reasons=",".join(dict.fromkeys(report.reasons)) or None,
+        note=note,
+    ))
+    db.commit()
+    return {"ok": True}
+
+
+def _story_report(report: models.StoryboardReport, story: Optional[models.StoryboardSubmission], film: Optional[str]) -> schemas.StoryReport:
+    return schemas.StoryReport(
+        id=report.id,
+        submission_id=report.submission_id,
+        reasons=[r for r in (report.reasons or "").split(",") if r],
+        note=report.note,
+        status=report.status,
+        admin_note=report.admin_note,
+        created_at=report.created_at,
+        story_content=story.content if story else None,
+        story_author=story.author_name if story else None,
+        story_film=film,
+        story_capsule_id=story.capsule_id if story else None,
+        story_status=story.review_status if story else None,
+    )
+
+
+@app.get("/api/admin/storyboard-reports", response_model=List[schemas.StoryReport])
+def admin_list_story_reports(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """Every report, newest first, with the story as it reads now."""
+    Sub = models.StoryboardSubmission
+    rows = (
+        db.query(models.StoryboardReport, Sub, models.Capsule.title)
+        .outerjoin(Sub, Sub.id == models.StoryboardReport.submission_id)
+        .outerjoin(models.Capsule, models.Capsule.id == Sub.capsule_id)
+        .options(defer(Sub.photo))
+        .order_by(models.StoryboardReport.created_at.desc(), models.StoryboardReport.id.desc())
+        .all()
+    )
+    return [_story_report(report, story, title or (story.film_title if story else None)) for report, story, title in rows]
+
+
+@app.get("/api/admin/storyboard-reports/waiting")
+def admin_story_reports_waiting(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    waiting = db.query(func.count(models.StoryboardReport.id)).filter(models.StoryboardReport.status == "new").scalar()
+    return {"waiting": waiting or 0}
+
+
+@app.patch("/api/admin/storyboard-reports/{item_id}", response_model=schemas.StoryReport)
+def admin_update_story_report(
+    item_id: int,
+    updates: schemas.StoryReportUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    report = _get_or_404(db, models.StoryboardReport, item_id, "Report")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(report, field, value)
+    db.commit()
+    db.refresh(report)
+    story = db.query(models.StoryboardSubmission).options(defer(models.StoryboardSubmission.photo)).get(report.submission_id)
+    capsule = db.query(models.Capsule.title).filter(models.Capsule.id == story.capsule_id).first() if story and story.capsule_id else None
+    return _story_report(report, story, capsule.title if capsule else (story.film_title if story else None))
+
+
+@app.delete("/api/admin/storyboard-reports/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_story_report(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    db.delete(_get_or_404(db, models.StoryboardReport, item_id, "Report"))
+    db.commit()
+    return None
+
+
 # --- "Improve this section" (Behind the film) -------------------------------
 
 @app.post("/api/submissions/section-feedback", status_code=status.HTTP_201_CREATED)
@@ -1537,6 +1730,8 @@ def _admin_item(
     return schemas.StoryboardAdminItem(
         id=row.id,
         capsule_id=row.capsule_id,
+        film_title=row.film_title,
+        film_year=row.film_year,
         content=row.content,
         author_name=row.author_name,
         author_location=row.author_location,
@@ -1561,13 +1756,16 @@ def admin_list_storyboard(
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
-    """The review queue, for one story or (no capsule_id) all of them.
+    """The review queue, for one story, other films (capsule_id 0) or (no
+    capsule_id) all of them.
     Pending submissions oldest first (first in, first reviewed); approved and
     declined newest first. Never loads photo bytes. Each item carries spam
     hints for the reviewer."""
     Sub = models.StoryboardSubmission
     query = db.query(Sub, Sub.photo.isnot(None).label("has_photo")).options(defer(Sub.photo))
-    if capsule_id is not None:
+    if capsule_id == 0:  # "Other films": stories about films that aren't LGN's
+        query = query.filter(Sub.capsule_id.is_(None))
+    elif capsule_id is not None:
         query = query.filter(Sub.capsule_id == capsule_id)
     if status_filter == "pending":
         query = query.filter(Sub.reviewed_at.is_(None), Sub.is_approved.is_(False))
@@ -1584,8 +1782,9 @@ def admin_list_storyboard(
 
 @app.get("/api/admin/storyboard/pending-counts", response_model=dict[int, int])
 def admin_storyboard_pending_counts(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    """{capsule_id: pending count}, for the portal's badges. Capsules with
-    nothing pending are omitted. One indexed GROUP BY."""
+    """{capsule_id: pending count}, for the portal's badges; 0 counts stories
+    about other films. Capsules with nothing pending are omitted. One indexed
+    GROUP BY."""
     Sub = models.StoryboardSubmission
     rows = (
         db.query(Sub.capsule_id, func.count(Sub.id))
@@ -1593,7 +1792,7 @@ def admin_storyboard_pending_counts(db: Session = Depends(get_db), _: bool = Dep
         .group_by(Sub.capsule_id)
         .all()
     )
-    return {capsule_id: count for capsule_id, count in rows}
+    return {capsule_id or 0: count for capsule_id, count in rows}
 
 
 @app.get("/api/admin/storyboard/{item_id}/photo")

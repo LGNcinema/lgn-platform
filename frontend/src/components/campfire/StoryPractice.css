@@ -1,6 +1,6 @@
 /* Practice's open circle. Figma "PRACTICE", at 1920: the instruction in
-   black; ~40px under it, "For example:" and its options in grey, with the
-   same square bullets as Invest's lists (UX). */
+   black; ~40px under it, "For example:" or "Tips:" and the list in grey,
+   with the same square bullets as Invest's lists (UX). */
 
 .practice-instruction {
   line-height: var(--leading);
@@ -21,19 +21,6 @@
   color: var(--text-grey);
 }
 
-/* Tips (not in the frames): under the steps, in the label style, the text
-   in grey so the steps stay the lead. */
-.practice-tips {
-  margin-top: 32px;
-  padding-left: 32px;
-}
-
-.practice-tips-text {
-  margin-top: 8px;
-  color: var(--text-grey);
-  white-space: pre-line;
-}
-
 /* "Add to Calendar >" under the practice (Figma "PRACTICE"). */
 .practice-actions {
   margin-top: 24px;
@@ -46,15 +33,3 @@
   margin-top: 28px;
 }
 
-:root[data-client='mobile'] .practice-examples ol {
-  padding-left: 22px;
-}
-
-:root[data-client='mobile'] .practice-tips {
-  margin-top: 28px;
-  padding-left: 0;
-}
-
-:root[data-client='mobile'] .practice-calendar {
-  margin-top: 19px;
-}

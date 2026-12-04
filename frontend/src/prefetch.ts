@@ -30,8 +30,8 @@ export function prefetchForPage(location: Location): void {
   if (location.pathname.startsWith('/admin')) return;
   const view = new URLSearchParams(location.search).get('view') ?? 'campfire';
   // The shared texts: story Reflect / Practice, Behind the film, For
-  // filmmakers and the Witness intro.
-  if (['capsule', 'for-filmmakers', 'timeline'].includes(view)) void loadJson('/api/guide');
+  // filmmakers, the Witness intro and Invest.
+  if (['capsule', 'for-filmmakers', 'timeline', 'invest'].includes(view)) void loadJson('/api/guide');
   if (view === 'about' || view === 'legal') void loadJson('/api/about');
   if (view === 'timeline') void loadJson('/api/witness');
 }

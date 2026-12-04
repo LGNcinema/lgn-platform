@@ -100,10 +100,21 @@
   padding-bottom: calc(48 * var(--vdp));
 }
 
-.invest-list {
+/* A row's text (RichText): its paragraph, then the "- " lines as square
+   bullets. */
+.invest-row-text .rich-list {
   margin: 1.1em 0 0;
   padding-left: 18px;
   list-style: square;
+}
+
+/* The intro's paragraphs run together as one on desktop. */
+.invest-intro p {
+  display: inline;
+}
+
+.invest-intro p + p::before {
+  content: ' ';
 }
 
 .invest-btn {
@@ -147,15 +158,19 @@
   margin-top: 48px;
 }
 
-:root[data-client='mobile'] .invest-intro-line {
+:root[data-client='mobile'] .invest-intro p {
   display: block;
 }
 
-:root[data-client='mobile'] .invest-intro-line + .invest-intro-line {
+:root[data-client='mobile'] .invest-intro p + p {
   margin-top: 1.1em;
 }
 
-:root[data-client='mobile'] .invest-list li + li {
+:root[data-client='mobile'] .invest-intro p + p::before {
+  content: none;
+}
+
+:root[data-client='mobile'] .invest-row-text .rich-list li + li {
   margin-top: 12px;
 }
 

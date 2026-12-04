@@ -23,9 +23,15 @@ import { Alert, PanelHead } from './Fields';
 
 type Status = 'pending' | 'approved' | 'declined';
 
+/** Stories about films that aren't LGN's: the API's capsule_id 0 (their own
+ *  capsule_id is null; the film is film_title / film_year). */
+const OTHER_FILMS = 0;
+
 interface Submission {
   id: number;
-  capsule_id: number;
+  capsule_id: number | null;
+  film_title: string | null;
+  film_year: string | null;
   content: string | null;
   author_name: string | null;
   author_location: string | null;
@@ -178,7 +184,12 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
   }, [load]);
 
   const titleOf = useMemo(() => new Map(stories.map((s) => [s.id, s.title])), [stories]);
-  const storyName = (id: number) => titleOf.get(id) || `Story #${id}`;
+  const storyName = (id: number) => (id === OTHER_FILMS ? 'Other films' : titleOf.get(id) || `Story #${id}`);
+  // A card's film: its LGN story, or the film the author named.
+  const filmOf = (item: Submission) =>
+    item.capsule_id === null
+      ? `${item.film_title ?? 'A film'}${item.film_year ? ` (${item.film_year})` : ''}`
+      : storyName(item.capsule_id);
 
   const patch = async (item: Submission, body: { is_approved?: boolean; dimension?: Dimension | null }) => {
     setBusyId(item.id);
@@ -237,9 +248,10 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
     if (!items) return [];
     const byStory = new Map<number, Submission[]>();
     for (const item of items) {
-      const list = byStory.get(item.capsule_id) ?? [];
+      const key = item.capsule_id ?? OTHER_FILMS;
+      const list = byStory.get(key) ?? [];
       list.push(item);
-      byStory.set(item.capsule_id, list);
+      byStory.set(key, list);
     }
     return [...byStory.entries()];
   }, [items]);
@@ -282,6 +294,15 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
               {pendingCounts[s.id] ? <span className="admin-count">{pendingCounts[s.id]}</span> : null}
             </button>
           ))}
+          <button
+            type="button"
+            className={`apnl-sb-filter${storyFilter === OTHER_FILMS ? ' is-active' : ''}`}
+            aria-pressed={storyFilter === OTHER_FILMS}
+            onClick={() => setStoryFilter(OTHER_FILMS)}
+          >
+            Other films
+            {pendingCounts[OTHER_FILMS] ? <span className="admin-count">{pendingCounts[OTHER_FILMS]}</span> : null}
+          </button>
         </div>
       )}
 
@@ -327,7 +348,7 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
               const busy = busyId === item.id;
               return (
                 <li key={item.id} className="apnl-sb-card apnl-sb-card--v3">
-                  <CardPreview item={item} filmTitle={storyName(item.capsule_id)} />
+                  <CardPreview item={item} filmTitle={filmOf(item)} />
 
                   <div className="apnl-sb-review">
                     <div className="apnl-sb-who">
