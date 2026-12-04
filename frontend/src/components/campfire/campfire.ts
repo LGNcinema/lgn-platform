@@ -119,6 +119,9 @@ export type StoryStatus = 'pending' | 'approved' | 'declined';
 export interface StoryboardStory {
   id: number;
   content: string;
+  /** The film of a story about a film that isn't LGN's (see fetchOtherFilmStories). */
+  film_title?: string | null;
+  film_year?: string | null;
   /** Null when the author left their name blank. */
   author_name: string | null;
   author_location: string | null;
@@ -145,11 +148,21 @@ export async function fetchStoryboard(capsuleId: number): Promise<StoryboardResp
   return res.json();
 }
 
+/** Approved stories about films that aren't LGN's, oldest first. */
+export async function fetchOtherFilmStories(): Promise<StoryboardStory[]> {
+  const res = await fetch(`${API_URL}/api/storyboard/other-films`);
+  if (!res.ok) throw new Error(`Could not load the storyboard (${res.status}).`);
+  return ((await res.json()) as { stories: StoryboardStory[] }).stories;
+}
+
 /** An API-relative photo path made absolute for <img src>. */
 export const storyPhotoSrc = (path: string) => `${API_URL}${path}`;
 
 export interface StorySubmission {
-  capsule_id: number;
+  /** The story's film: one of LGN's (capsule_id), or any other by title. */
+  capsule_id?: number;
+  film_title?: string;
+  film_year?: string;
   content: string;
   author_name?: string;
   author_location?: string;
@@ -158,7 +171,7 @@ export interface StorySubmission {
   /** Always true: the form is only offered after the visitor agrees to the
    *  storyboard terms, and the API rejects anything else. */
   consent_to_share: true;
-  /** A small JPEG data URL (see shrinkPhoto), or omitted. */
+  /** The cropped JPEG data URL (see cropPhoto), or omitted. */
   photo?: string;
   /** Optional tags: the level of engagement and the focus. */
   engagement?: Engagement;
@@ -193,6 +206,18 @@ export async function submitStory(payload: StorySubmission): Promise<StoryReceip
   return res.json();
 }
 
+export type StoryReportReason = 'spam' | 'offensive' | 'private' | 'other';
+
+/** "Report this story": to the admin's Story reports, not an email. */
+export async function reportStory(payload: { submission_id: number; reasons: StoryReportReason[]; note?: string }): Promise<void> {
+  const res = await fetch(`${API_URL}/api/submissions/storyboard-report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Your report couldn’t be sent (${res.status}).`);
+}
+
 /** Where the visitor's own submission stands. Null if it can't be checked
  *  (offline, or the server no longer knows it) -- callers keep what they had. */
 export async function fetchOwnStoryStatus(id: number, token: string): Promise<StoryStatus | null> {
@@ -206,13 +231,25 @@ export async function fetchOwnStoryStatus(id: number, token: string): Promise<St
   }
 }
 
+/** The Storyboard's photo frame, the reader's: 600 x 285. A photo is
+ *  cropped to it before it's sent, so the list, the reader and the admin all
+ *  show what the author chose. */
+export const PHOTO_FRAME = { width: 840, height: 400 };
+
+export interface LoadedPhoto {
+  /** A JPEG data URL, at most 1600px on its long side. */
+  src: string;
+  width: number;
+  height: number;
+}
+
 /**
- * A photo file, shrunk in the browser to a centred 320px square JPEG (~20 KB)
- * before it ever leaves the device -- the original is never uploaded. Throws a
+ * A photo file, decoded in the browser and scaled down to 1600px on its long
+ * side for the crop preview -- the original is never uploaded. Throws a
  * readable Error for files the browser can't decode (e.g. HEIC on most
  * desktop browsers).
  */
-export async function shrinkPhoto(file: File, size = 320): Promise<string> {
+export async function loadPhoto(file: File): Promise<LoadedPhoto> {
   if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
   const url = URL.createObjectURL(file);
   try {
@@ -222,25 +259,48 @@ export async function shrinkPhoto(file: File, size = 320): Promise<string> {
     await img.decode().catch(() => {
       throw new Error('That photo couldn\u2019t be opened here. Try a JPG or PNG.');
     });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const width = Math.round(img.naturalWidth * scale);
+    const height = Math.round(img.naturalHeight * scale);
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Your browser couldn\u2019t prepare the photo.');
-    ctx.drawImage(
-      img,
-      (img.naturalWidth - side) / 2,
-      (img.naturalHeight - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      size,
-      size,
-    );
-    return canvas.toDataURL('image/jpeg', 0.82);
+    ctx.drawImage(img, 0, 0, width, height);
+    return { src: canvas.toDataURL('image/jpeg', 0.9), width, height };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/**
+ * The part of `photo` that fills PHOTO_FRAME, as a JPEG data URL. `position`
+ * is where the frame sits over the photo's spare width / height, 0..1 on
+ * each axis -- exactly what CSS `object-position: x% y%` with `object-fit:
+ * cover` shows, so the crop matches the preview the author dragged.
+ */
+export async function cropPhoto(photo: LoadedPhoto, position: { x: number; y: number }): Promise<string> {
+  const img = new Image();
+  img.src = photo.src;
+  await img.decode();
+  const { width: W, height: H } = PHOTO_FRAME;
+  const scale = Math.max(W / photo.width, H / photo.height);
+  const sw = W / scale;
+  const sh = H / scale;
+  const sx = (photo.width - sw) * position.x;
+  const sy = (photo.height - sh) * position.y;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Your browser couldn\u2019t prepare the photo.');
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+  // Under the API's limit (MAX_PHOTO_BASE64_CHARS, 200,000): most photos fit
+  // at the first quality; a very busy one steps down until it does.
+  for (const quality of [0.82, 0.72, 0.6, 0.5]) {
+    const url = canvas.toDataURL('image/jpeg', quality);
+    if (url.length < 190_000) return url;
+  }
+  throw new Error('That photo is too detailed to send. Please try another.');
 }

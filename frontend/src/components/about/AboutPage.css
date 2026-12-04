@@ -140,9 +140,6 @@
   text-underline-offset: 2px;
 }
 
-.about-cta {
-  margin-top: calc(100 * var(--vdp));
-}
 
 /* ---------------------------------------------------------------- people */
 
@@ -415,9 +412,6 @@
   margin-top: 20px;
 }
 
-:root[data-client='mobile'] .about-cta {
-  margin-top: 64px;
-}
 
 :root[data-client='mobile'] .about-people + .about-people {
   margin-top: 64px;

@@ -81,7 +81,7 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
             <a className="lgn-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           </p>
           <address className="footer-text">
-            Life is Greater than Numbers, Inc.
+            Life is Greater than Numbers
             <br />
             1950 W Corporate Way, STE 31556
             <br />
@@ -141,7 +141,7 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
           />
         </button>
         <p className="footer-bottom">501(c)(3) EIN: 33-2376438</p>
-        <p className="footer-bottom">&copy;{new Date().getFullYear()} Life is Greater than Numbers, Inc.</p>
+        <p className="footer-bottom">&copy;{new Date().getFullYear()} Life is Greater than Numbers</p>
       </div>
     </footer>
   );

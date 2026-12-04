@@ -5,7 +5,7 @@
  * offers at most two: the story's own (when it has any) and Universal.
  */
 import { useEffect, useState } from 'react';
-import { API_URL } from '../../api';
+import { loadJson } from '../../prefetch';
 import type { CapsuleDetail, Dimension, GuideTexts, GuideVersion } from '../../types';
 import { tierRank } from './GuidesDialog';
 
@@ -48,21 +48,13 @@ export function useSectionVersion(capsule: CapsuleDetail, section: 'reflect' | '
   return { versions, version: versions.includes(version) ? version : first, setVersion };
 }
 
-let cached: Promise<GuideTexts | null> | null = null;
-
-/** The Universal guide and shared intros, fetched once per page load. */
+/** The site's shared texts (the Universal guide, intros, page texts), fetched
+ *  once per visit (see prefetch.ts). */
 export function useGuideTexts(): GuideTexts | null {
   const [texts, setTexts] = useState<GuideTexts | null>(null);
   useEffect(() => {
     let alive = true;
-    cached ??= fetch(`${API_URL}/api/guide`)
-      .then((res) => (res.ok ? (res.json() as Promise<GuideTexts>) : null))
-      .catch(() => null)
-      .then((value) => {
-        if (value === null) cached = null; // let a later mount retry
-        return value;
-      });
-    void cached.then((value) => alive && setTexts(value));
+    void loadJson<GuideTexts>('/api/guide').then((value) => alive && setTexts(value));
     return () => {
       alive = false;
     };

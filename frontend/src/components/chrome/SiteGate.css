@@ -1,0 +1,72 @@
+/* The pre-launch gate (SiteGate.tsx), in the landing page's hero: the
+   wordmark centred, its top ~300 design px down; the launch line under it;
+   the password field and "Enter" centred under that. Phones: the mobile
+   home hero (the wordmark across the column, 208px down; the field across,
+   the button centred under it). Retire after launch. */
+.site-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: calc(300 * var(--vdp)) var(--grid-margin) 64px;
+  color: var(--primary);
+  text-align: center;
+}
+
+.site-gate-logo img {
+  display: block;
+  width: calc(611 * var(--dp));
+  max-width: 100%;
+  height: auto;
+}
+
+.site-gate-message {
+  margin-top: calc(40 * var(--vdp));
+}
+
+.site-gate-note {
+  margin-top: 4px;
+  color: var(--text-grey);
+}
+
+.site-gate-form {
+  display: flex;
+  gap: 12px;
+  margin-top: calc(32 * var(--vdp));
+}
+
+.site-gate-field {
+  width: 360px;
+}
+
+.site-gate-error {
+  min-height: 1.1em;
+  margin-top: 16px;
+  color: #b3261e; /* no error token exists */
+}
+
+:root[data-client='mobile'] .site-gate {
+  padding: 208px var(--grid-margin) 64px;
+}
+
+:root[data-client='mobile'] .site-gate-logo,
+:root[data-client='mobile'] .site-gate-logo img {
+  width: 100%;
+}
+
+:root[data-client='mobile'] .site-gate-message {
+  margin-top: 40px;
+}
+
+:root[data-client='mobile'] .site-gate-form {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 30px;
+  gap: 14px;
+}
+
+:root[data-client='mobile'] .site-gate-field {
+  width: 100%;
+}

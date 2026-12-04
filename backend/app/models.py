@@ -171,7 +171,11 @@ class StoryboardSubmission(Base):
     __tablename__ = "storyboard_submissions"
 
     id = Column(Integer, primary_key=True, index=True)
-    capsule_id = Column(Integer, ForeignKey("capsules.id"), nullable=False)
+    # The story's LGN film, or NULL for a story about another film, named in
+    # film_title / film_year (migrations/20261204120000_storyboard_any_film_and_reports.sql).
+    capsule_id = Column(Integer, ForeignKey("capsules.id"), nullable=True)
+    film_title = Column(Text, nullable=True)
+    film_year = Column(String(10), nullable=True)
     content = Column(Text, nullable=True) # reflection, story, or link
     media_url = Column(String, nullable=True)
     author_name = Column(String, nullable=True)
@@ -283,6 +287,23 @@ class FilmmakerRequest(Base):
     message = Column(Text, nullable=True)
     # new -> replied -> closed
     status = Column(String, nullable=False, default="new")
+    admin_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class StoryboardReport(Base):
+    """"Report this story" on a public Storyboard story: why (reasons) and an
+    optional note. Reviewed in the admin's Feedback and requests > Story
+    reports, where the story itself can be hidden."""
+    __tablename__ = "storyboard_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    submission_id = Column(Integer, ForeignKey("storyboard_submissions.id", ondelete="CASCADE"), nullable=False)
+    # Comma-separated: spam, offensive, private, other.
+    reasons = Column(Text, nullable=True)
+    note = Column(Text, nullable=True)
+    # new -> reviewed -> resolved
+    status = Column(String(16), nullable=False, default="new")
     admin_note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 

@@ -27,6 +27,13 @@ export interface GuideTexts {
   filmmakers_side: string;
   /** A witness through time: the line beside the title. */
   witness_intro: string;
+  /** Invest: the intro, each row's text, the giving details, the small print. */
+  invest_intro: string;
+  invest_build: string;
+  invest_share: string;
+  invest_give: string;
+  invest_side: string;
+  invest_small: string;
 }
 
 /** One quote on "A witness through time" (GET /api/witness). */

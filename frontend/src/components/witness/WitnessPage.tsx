@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { API_URL } from '../../api';
+import { loadJson } from '../../prefetch';
 import type { WitnessEntry } from '../../types';
 import { RichText } from '../RichText';
 import { useGuideTexts } from '../campfire/guide';
@@ -34,12 +34,11 @@ export function WitnessPage() {
   const [activeEra, setActiveEra] = useState(ERAS[0]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API_URL}/api/witness`, { signal: controller.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<WitnessEntry[]>) : []))
-      .then(setEntries)
-      .catch(() => {});
-    return () => controller.abort();
+    let alive = true;
+    void loadJson<WitnessEntry[]>('/api/witness').then((rows) => alive && rows && setEntries(rows));
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const activeEraIdx = ERAS.indexOf(activeEra);

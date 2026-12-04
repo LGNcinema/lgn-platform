@@ -272,8 +272,9 @@ class GemeConfig(BaseModel):
 
 StoryboardStatus = Literal["pending", "approved", "declined"]
 
-# A base64 photo of a 320px JPEG is ~27 KB; this leaves generous headroom while
-# keeping a public endpoint from accepting arbitrary payloads.
+# The browser sends the author's crop as an 840x400 JPEG, ~80-150 K of base64
+# (it lowers the quality to stay under this); the cap keeps a public endpoint
+# from accepting arbitrary payloads.
 MAX_PHOTO_BASE64_CHARS = 200_000
 
 
@@ -299,7 +300,11 @@ class StoryboardSubmissionCreate(BaseModel):
     visitor agrees to the storyboard terms, and the API holds the same line.
     Lengths are bounded because this endpoint is public.
     """
-    capsule_id: int
+    # The story's film: one of LGN's (capsule_id), or any other film by
+    # title and year (Karson, 2026-12). One or the other is required.
+    capsule_id: Optional[int] = None
+    film_title: Optional[str] = Field(None, max_length=200)
+    film_year: Optional[str] = Field(None, max_length=10)
     content: str = Field(..., min_length=1, max_length=5000)
     # Optional tags the author may add (Figma "Add to the Storyboard"): the
     # level of engagement, the focus (Self / Neighbor / World; the reviewer
@@ -332,9 +337,12 @@ class StoryboardOwnStatus(BaseModel):
 
 class StoryboardStory(BaseModel):
     """One story as the public sees it. No moderation state, no token, no age.
-    `photo_url` is set only when the author added a photo."""
+    `photo_url` is set only when the author added a photo. `film_title` /
+    `film_year` name the film of a story about a film that isn't LGN's."""
     id: int
     content: str
+    film_title: Optional[str] = None
+    film_year: Optional[str] = None
     author_name: Optional[str] = None
     author_location: Optional[str] = None
     photo_url: Optional[str] = None
@@ -342,6 +350,11 @@ class StoryboardStory(BaseModel):
     dimension: Optional[Dimension] = None
     engagement: Optional[Engagement] = None
     extra_films: List[TaggedFilm] = []
+
+
+class StoryboardOtherFilmsResponse(BaseModel):
+    """Approved stories about films that aren't LGN's, oldest first."""
+    stories: List[StoryboardStory] = []
 
 
 class StoryboardResponse(BaseModel):
@@ -359,7 +372,9 @@ class StoryboardAdminItem(BaseModel):
     """One submission in the admin review queue. Never carries the photo bytes
     (fetched separately, only when shown) or the owner token."""
     id: int
-    capsule_id: int
+    capsule_id: Optional[int] = None
+    film_title: Optional[str] = None
+    film_year: Optional[str] = None
     content: Optional[str] = None
     author_name: Optional[str] = None
     author_location: Optional[str] = None
@@ -387,6 +402,13 @@ class StoryboardModeration(BaseModel):
 
 
 # Admin portal auth schemas
+class SiteAccessRequest(BaseModel):
+    password: str
+
+class SiteAccessStatus(BaseModel):
+    locked: bool
+    public_launch: datetime
+
 class AdminLoginRequest(BaseModel):
     password: str
 
@@ -485,6 +507,7 @@ GUIDE_TEXT_KEYS = (
     "practice_intro", "practice_self", "practice_neighbor", "practice_world",
     "world_links", "bts_intention_button", "bts_process_button",
     "filmmakers_intro", "filmmakers_side", "witness_intro",
+    "invest_intro", "invest_build", "invest_share", "invest_give", "invest_side", "invest_small",
 )
 
 
@@ -505,12 +528,52 @@ class GuideTexts(BaseModel):
     filmmakers_intro: str = Field("", max_length=5000)
     filmmakers_side: str = Field("", max_length=5000)
     witness_intro: str = Field("", max_length=2000)
+    # Invest: the intro, each row's text (Build / Share / Give), the giving
+    # details and the small print (migrations/20261204140000_invest_texts.sql).
+    invest_intro: str = Field("", max_length=5000)
+    invest_build: str = Field("", max_length=5000)
+    invest_share: str = Field("", max_length=5000)
+    invest_give: str = Field("", max_length=5000)
+    invest_side: str = Field("", max_length=5000)
+    invest_small: str = Field("", max_length=5000)
 
 
 # "Improve this question" (question_feedback).
 QuestionFeedbackReason = Literal["generic", "confusing", "insensitive", "spoilers", "inaccurate"]
 QuestionFeedbackStatus = Literal["new", "reviewed", "resolved"]
 GuideVersion = Literal["universal", "ai", "lgn", "filmmaker"]
+
+
+StoryReportReason = Literal["spam", "offensive", "private", "other"]
+
+
+class StoryReportCreate(BaseModel):
+    submission_id: int
+    reasons: List[StoryReportReason] = Field(default_factory=list, max_length=4)
+    note: Optional[str] = Field(None, max_length=2000)
+    # Bot trap: a hidden field people never fill in.
+    website: Optional[str] = None
+
+
+class StoryReportUpdate(BaseModel):
+    status: Optional[Literal["new", "reviewed", "resolved"]] = None
+    admin_note: Optional[str] = Field(None, max_length=5000)
+
+
+class StoryReport(BaseModel):
+    """A report, with the story as it reads now, for the reviewer."""
+    id: int
+    submission_id: int
+    reasons: List[str] = []
+    note: Optional[str] = None
+    status: Literal["new", "reviewed", "resolved"] = "new"
+    admin_note: Optional[str] = None
+    created_at: Optional[datetime] = None
+    story_content: Optional[str] = None
+    story_author: Optional[str] = None
+    story_film: Optional[str] = None
+    story_capsule_id: Optional[int] = None
+    story_status: Optional[StoryboardStatus] = None
 
 
 class QuestionFeedbackCreate(BaseModel):

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './StoryDialogs.css';
 import { LgnDialog } from '../LgnDialog';
+import { API_URL } from '../../api';
 import { copyToClipboard } from './clipboard';
 import { parseCredits } from '../../filmInfo';
 
@@ -135,11 +136,7 @@ function icsStamp(d: Date): string {
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** iCalendar text: backslashes, commas, semicolons and line breaks escaped. */
-const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => `\\${m}`);
 
-/** Long iCalendar lines folded at 74 characters, as the format asks. */
-const icsFold = (line: string) => line.match(/.{1,74}/gu)?.join('\r\n ') ?? line;
 
 /**
  * "Add intention to calendar". Figma popup 10: "When will you do it?", a day
@@ -173,44 +170,22 @@ export function CalendarDialog({
   const [instruction = '', ...examples] = steps.map((s) => s.trim()).filter(Boolean);
   const exampleLines = examples.map((e) => e.replace(/^for example[,:]?\s*/i, ''));
   const linkLead = 'The film on LGN Cinema:';
-  const plain = [
-    instruction,
-    ...(exampleLines.length ? ['', 'For example:', ...exampleLines.map((e) => `• ${e}`)] : []),
-    '',
-    `${linkLead} ${link}`,
-  ].join('\n');
   const html = [
     `<p>${escapeHtml(instruction)}</p>`,
     exampleLines.length ? `<p>For example:</p><ul>${exampleLines.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : '',
     `<p>${linkLead} <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
   ].join('');
 
-  const ics = () => {
-    const body = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//LGN Cinema//Practice//EN',
-      'BEGIN:VEVENT',
-      `UID:${Date.now()}@lgncinema.org`,
-      `DTSTAMP:${icsStamp(new Date())}`,
-      `DTSTART:${icsStamp(start)}`,
-      `DTEND:${icsStamp(end)}`,
-      `SUMMARY:${icsText(eventTitle)}`,
-      `DESCRIPTION:${icsText(plain)}`,
-      `X-ALT-DESC;FMTTYPE=text/html:${icsText(`<html><body>${html}</body></html>`)}`,
-      `URL:${link}`,
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ]
-      .map(icsFold)
-      .join('\r\n');
-    const blob = new Blob([body], { type: 'text/calendar' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${circle.toLowerCase()}-practice.ics`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
+  // Apple / Outlook: an .ics from the API (a real URL, which phones hand to
+  // their calendar; a file built here never opened on iOS).
+  const icsUrl = `${API_URL}/api/calendar/practice.ics?${new URLSearchParams([
+    ['title', eventTitle],
+    ['start', valid ? icsStamp(start) : ''],
+    ['end', valid ? icsStamp(end) : ''],
+    ['story', String(storyId)],
+    ['instruction', instruction],
+    ...exampleLines.map((e) => ['example', e]),
+  ]).toString()}`;
 
   const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({
     action: 'TEMPLATE',
@@ -233,13 +208,54 @@ export function CalendarDialog({
           onChange={(e) => setWhen(e.target.value)}
         />
         <div className="story-dialog-buttons">
-          <button type="button" className="lgn-btn" disabled={!valid} onClick={ics}>
+          <a className={`lgn-btn${valid ? '' : ' is-disabled'}`} href={icsUrl}>
             Apple / Outlook
-          </button>
+          </a>
           <a className={`lgn-btn${valid ? '' : ' is-disabled'}`} href={google} target="_blank" rel="noopener noreferrer">
             Google
           </a>
         </div>
+      </div>
+    </LgnDialog>
+  );
+}
+
+/** "Idealist" from https://www.idealist.org/en: the site's name, for the
+ *  option's label. */
+function siteName(url: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    const name = host.split('.')[0];
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * "Go further" -- World practices' one button (Karson, 2026-12), in place of
+ * the links side by side: each of the Universal guide's World links
+ * (`world_links`, "Label | url" lines, admin Site pages > Universal guide) as
+ * "Volunteer near you · Idealist >", opening in a new tab, then a note that
+ * the sites are independent of LGN.
+ */
+export function GoFurtherDialog({ open, onClose, links }: DialogProps & { links: { label: string; url: string }[] }) {
+  return (
+    <LgnDialog open={open} onClose={onClose} className="story-dialog" label="Go further">
+      <div className="story-dialog-body go-further">
+        <ul className="go-further-links">
+          {links.map((link) => {
+            const site = siteName(link.url);
+            return (
+              <li key={link.url}>
+                <a className="lgn-btn" href={link.url} target="_blank" rel="noopener noreferrer">
+                  {site ? `${link.label} · ${site}` : link.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="go-further-note">These links take you to independent sites LGN isn’t affiliated with.</p>
       </div>
     </LgnDialog>
   );
