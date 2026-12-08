@@ -70,3 +70,23 @@
   position: absolute;
   left: -5000px;
 }
+
+/* A film search that isn't open yet (SearchSoon.tsx): the field's box, its
+   note in grey, wrapping when it needs to. */
+.search-soon {
+  display: block;
+  height: auto;
+  min-height: var(--control-height);
+  padding: 5px 8px;
+  color: var(--text-grey);
+  line-height: var(--leading);
+  text-align: left;
+  border-color: var(--text-grey);
+}
+
+.search-soon .rich-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}

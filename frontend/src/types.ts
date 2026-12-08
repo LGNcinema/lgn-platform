@@ -34,6 +34,8 @@ export interface GuideTexts {
   invest_give: string;
   invest_side: string;
   invest_small: string;
+  /** The home page's (i) demo video: a Vimeo or YouTube link (empty: none yet). */
+  demo_video_url: string;
 }
 
 /** One quote on "A witness through time" (GET /api/witness). */
@@ -125,6 +127,12 @@ export interface CapsuleDetail {
   bts_photos?: CapsulePhoto[];
   bts_hero?: CapsulePhoto | null;
   bts_logo?: CapsulePhoto | null;
+  /** The home page card's picture, in place of the video's frame. */
+  poster?: CapsulePhoto | null;
+  /** The home page's card for the story before it goes live. */
+  teaser_title?: string | null;
+  teaser_text?: string | null;
+  teaser_image?: CapsulePhoto | null;
   bts_copyright?: string | null;
   /** One "Role: Name, Name" per line; a blank line starts a new group. */
   bts_credits?: string | null;
@@ -224,4 +232,14 @@ export interface AdminAboutContent extends AboutContent {
   /** Null until the About pages are first published. */
   published_at: string | null;
   has_unpublished_changes: boolean;
+}
+
+/** The home page's card for the next scheduled story, before it goes live
+ *  (`/api/capsules/upcoming`; null when there is none). */
+export interface UpcomingTeaser {
+  month: string;
+  title?: string | null;
+  text?: string | null;
+  /** API-relative. */
+  image_url?: string | null;
 }

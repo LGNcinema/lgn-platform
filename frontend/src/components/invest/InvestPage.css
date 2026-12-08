@@ -1,7 +1,7 @@
 /* Invest. Figma "INVEST", at 1920:
-   - left (x=40): "Invest" in the 48 size (now 36px); ~44px under it the
-     Givebutter widget, 358 wide; ~80px under that the giving details (~340
-     wide) and the grey small print;
+   - left (x=40): "Invest" in the 48 size (now 36px), then the giving
+     details (~340 wide), the grey small print, and the Givebutter widget,
+     358 wide, under them (Justin);
    - right (from the 660 line): the two-line intro, then Build / Share / Give
      as ruled rows with names in the 48 size and a 14px caret; an open row's
      copy, bullet list and button below its name. */
@@ -22,17 +22,15 @@
   line-height: var(--leading-display);
 }
 
-/* Its top just above the bottom of "Build" to the right (Justin, after
-   seeing it live): 44 rather than the frame's ~95. */
 .invest-widget {
   width: calc(358 * var(--dp));
   min-width: 300px;
-  margin-top: calc(44 * var(--vdp));
+  margin-top: calc(56 * var(--vdp));
 }
 
 .invest-side-text {
   max-width: 330px;
-  margin-top: calc(80 * var(--vdp));
+  margin-top: calc(44 * var(--vdp));
 }
 
 .invest-side-text p + p {

@@ -145,6 +145,9 @@ class CapsuleBase(BaseModel):
     bts_process: Optional[str] = None
     reflect_tier: GuideTier = "filmmaker"
     practice_tier: GuideTier = "filmmaker"
+    # The home page's card for it before it goes live (with the teaser photo).
+    teaser_title: Optional[str] = None
+    teaser_text: Optional[str] = None
 
 class CapsuleCreate(CapsuleBase):
     pass
@@ -167,6 +170,8 @@ class CapsuleUpdate(BaseModel):
     bts_process: Optional[str] = None
     reflect_tier: Optional[GuideTier] = None
     practice_tier: Optional[GuideTier] = None
+    teaser_title: Optional[str] = Field(None, max_length=200)
+    teaser_text: Optional[str] = Field(None, max_length=500)
 
 class Capsule(CapsuleBase):
     id: int
@@ -193,14 +198,14 @@ class CapsulePhotoUpdate(BaseModel):
     position: Optional[int] = None
 
 
-PhotoKind = Literal["bts", "hero", "logo"]
+PhotoKind = Literal["bts", "hero", "logo", "poster", "teaser"]
 
 
 class CapsulePhotoCreate(BaseModel):
     # data:image/jpeg;base64,... from the admin's browser (already shrunk).
     image: str = Field(..., max_length=3_000_000)
     caption: Optional[str] = None
-    # 'bts' adds to the gallery; 'hero' and 'logo' replace the story's one.
+    # 'bts' adds to the gallery; the others replace the story's one.
     kind: PhotoKind = "bts"
 
 
@@ -212,8 +217,20 @@ class CapsuleDetail(Capsule):
     bts_photos: List[CapsulePhoto] = []
     bts_hero: Optional[CapsulePhoto] = None
     bts_logo: Optional[CapsulePhoto] = None
+    # The home page card's picture, and its picture before release.
+    poster: Optional[CapsulePhoto] = None
+    teaser_image: Optional[CapsulePhoto] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UpcomingTeaser(BaseModel):
+    """The home page's card for the next scheduled story, before it goes live:
+    only what the admin wrote for it, so nothing else about the story leaks."""
+    month: str
+    title: Optional[str] = None
+    text: Optional[str] = None
+    image_url: Optional[str] = None
 
 # Geme chat schemas (Practice -> Keep Exploring -> Take It Inward)
 class GemeTurn(BaseModel):
@@ -508,6 +525,7 @@ GUIDE_TEXT_KEYS = (
     "world_links", "bts_intention_button", "bts_process_button",
     "filmmakers_intro", "filmmakers_side", "witness_intro",
     "invest_intro", "invest_build", "invest_share", "invest_give", "invest_side", "invest_small",
+    "demo_video_url",
 )
 
 
@@ -536,6 +554,9 @@ class GuideTexts(BaseModel):
     invest_give: str = Field("", max_length=5000)
     invest_side: str = Field("", max_length=5000)
     invest_small: str = Field("", max_length=5000)
+    # The home page's (i) button: a Vimeo or YouTube link to the demo video
+    # (the button's popup says it is on its way while this is empty).
+    demo_video_url: str = Field("", max_length=1000)
 
 
 # "Improve this question" (question_feedback).

@@ -124,7 +124,16 @@ licensed font files (see Fonts).
   Practice. (hover or focus; "Read more about how it works >" -> About >
   LGN Cinema), How these guides are made ("How guides work."; "For
   filmmakers >") and How "LGN Presents" works ("How it works."; "How we
-  choose our films >" -> About > FAQs), as UX confirmed.
+  choose our films >" -> About > FAQs), as UX confirmed. A grey (i) fixed
+  at the bottom right opens the demo video (`guide_texts` `demo_video_url`,
+  admin Site pages > Home page; "on its way" while empty). Film search is
+  held until TMDB: the bar says so (`SearchSoon`), and For filmmakers and
+  the Storyboard form offer LGN's films as chips (`LgnFilmChooser`).
+- **Home cards:** a story's card shows its uploaded poster (admin Details >
+  Poster, `capsule_photos` kind `poster`), else the video's frame. After
+  the newest comes the soonest scheduled story's teaser (Details > Before
+  release: `teaser_title` / `teaser_text` and kind `teaser`, served alone by
+  `/api/capsules/upcoming`), else the "Coming Soon" card.
 - **Story page:** Watch / Reflect / Practice tabs; Reflect and Practice are
   organised as Self / Neighbor / World. Guide versions: Universal (1 dot),
   AI-started, LGN, Filmmaker (4; was "LGN + Filmmaker"). A story's own
@@ -160,7 +169,8 @@ licensed font files (see Fonts).
   updated" is `legal_updated_at` in the snapshot: set by a publish that
   changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
-  in `index.html`; edited in Givebutter, not here) under the title. The text
+  in `index.html`; edited in Givebutter, not here) in the left column under
+  the giving details (on phones after the rows). The text
   is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
   buttons are in the code.
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
@@ -190,12 +200,16 @@ licensed font files (see Fonts).
   A story is about any film: an LGN one (`capsule_id`) or another by title
   (`capsule_id` NULL, `film_title` / `film_year`; `/api/storyboard/other-films`,
   the admin's "Other films", capsule_id 0 in its API). Photos: the author
-  drags to choose the crop, and the browser sends just that, 840x400 (the
-  reader's frame); cards show it small. "Report this story" ->
+  drags and zooms (slider, - / +) to choose the crop, and the browser sends
+  just that, 840x400 (the reader's frame); cards show it small and round,
+  and the reader's opens larger in a popup. "Report this story" ->
   `storyboard_reports`, admin Feedback and requests > Story reports.
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
-  Preview renders the real page in a 1920x1080 iframe. "Save all changes"
+  Preview renders the real page in a 1920x1080 iframe (the story page,
+  Behind the film, and its home page cards). Watch also holds the Beyond
+  the Screen link; Details is Identity, Publishing, Poster and Before
+  release, each card saving on its own. "Save all changes"
   at the top of each editing tab (and About pages / Universal guide) runs
   every section's pending save: each `SaveBar` registers its save while it
   has changes (`registerSaver` in adminClient.ts), so a new form gets it by

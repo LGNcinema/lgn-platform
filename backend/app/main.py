@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Query, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session, defer
 from datetime import datetime
 from typing import List, Optional
@@ -250,9 +250,10 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
     except Exception as e:
         print(f"Error fetching practices relation: {e}")
 
-    bts_photos, bts_hero, bts_logo = [], None, None
+    bts_photos, bts_hero, bts_logo, poster, teaser_image = [], None, None, None, None
     try:
         bts_photos, bts_hero, bts_logo = capsule.bts_photos, capsule.bts_hero, capsule.bts_logo
+        poster, teaser_image = capsule.poster, capsule.teaser_image
     except Exception as e:
         print(f"Error fetching photos relation: {e}")
 
@@ -274,6 +275,8 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         bts_process=capsule.bts_process,
         reflect_tier=capsule.reflect_tier,
         practice_tier=capsule.practice_tier,
+        teaser_title=capsule.teaser_title,
+        teaser_text=capsule.teaser_text,
         created_at=capsule.created_at,
         film=film,
         reflections=reflections,
@@ -281,6 +284,8 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         bts_photos=bts_photos,
         bts_hero=bts_hero,
         bts_logo=bts_logo,
+        poster=poster,
+        teaser_image=teaser_image,
     )
 
 
@@ -386,6 +391,29 @@ def get_active_capsule(response: Response, db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error fetching active capsule: {str(e)}"
         )
+
+@app.get("/api/capsules/upcoming", response_model=Optional[schemas.UpcomingTeaser])
+def upcoming_teaser(response: Response, db: Session = Depends(get_db)):
+    """The home page's card for the next story, before it goes live: the
+    soonest scheduled story's teaser (title, line and picture), or null when
+    none is scheduled or it has no teaser yet. Cached at the edge
+    (PUBLIC_CONTENT_CACHE)."""
+    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    Capsule = models.Capsule
+    capsule = (
+        db.query(Capsule)
+        .filter(Capsule.is_active.isnot(True), Capsule.publish_at > datetime.utcnow())
+        .order_by(Capsule.publish_at)
+        .first()
+    )
+    if capsule is None:
+        return None
+    image = capsule.teaser_image
+    title, text = _clean(capsule.teaser_title), _clean(capsule.teaser_text)
+    if not (title or text or image):
+        return None
+    return schemas.UpcomingTeaser(month=capsule.month, title=title, text=text, image_url=image["url"] if image else None)
+
 
 @app.get("/api/capsules", response_model=List[schemas.Capsule])
 def list_capsules(response: Response, db: Session = Depends(get_db)):
@@ -769,12 +797,17 @@ def storyboard_photo(item_id: int, db: Session = Depends(get_db)):
 
 @app.get("/api/capsule-photos/{photo_id}")
 def capsule_photo(photo_id: int, db: Session = Depends(get_db)):
-    """A published story's behind-the-scenes photo. Drafts' photos are a 404,
-    like the drafts themselves."""
+    """A published story's photo. Drafts' photos are a 404, like the drafts
+    themselves -- except a scheduled story's teaser picture, which the home
+    page shows before it goes live."""
+    Photo, Capsule = models.CapsulePhoto, models.Capsule
     row = (
-        db.query(models.CapsulePhoto.image)
-        .join(models.Capsule, models.Capsule.id == models.CapsulePhoto.capsule_id)
-        .filter(models.CapsulePhoto.id == photo_id, _published_filter())
+        db.query(Photo.image)
+        .join(Capsule, Capsule.id == Photo.capsule_id)
+        .filter(
+            Photo.id == photo_id,
+            or_(_published_filter(), and_(Photo.kind == "teaser", Capsule.publish_at.isnot(None))),
+        )
         .first()
     )
     if not row or not row.image:
