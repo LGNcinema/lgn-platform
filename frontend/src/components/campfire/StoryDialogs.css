@@ -70,14 +70,26 @@
 
 /* "Go further": the links as boxed buttons, one under another, then the
    note in grey. */
+/* The buttons share one width, the longest label's; the ">" at the right
+   edge of each. */
 .go-further-links {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  width: max-content;
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.go-further-links .lgn-btn {
+  display: flex;
+  width: 100%;
+}
+
+.go-further-links .lgn-btn::after {
+  margin-left: auto;
 }
 
 .go-further-note {
