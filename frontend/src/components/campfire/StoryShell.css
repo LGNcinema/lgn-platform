@@ -241,6 +241,8 @@
 
 .story-foot-row > .lgn-btn {
   flex: none;
+  /* The two blocks' buttons the same width (Justin): the wider label's. */
+  width: 176px;
 }
 
 .story-shell-geme {
@@ -414,4 +416,8 @@
 
 :root[data-client='mobile'] .story-foot-row > p {
   max-width: none;
+}
+
+:root[data-client='mobile'] .story-foot-row > .lgn-btn {
+  width: 200px;
 }

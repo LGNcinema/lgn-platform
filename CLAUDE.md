@@ -169,7 +169,8 @@ licensed font files (see Fonts).
   updated" is `legal_updated_at` in the snapshot: set by a publish that
   changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
-  in `index.html`; edited in Givebutter, not here) under the Give row. The text
+  in `index.html`; edited in Givebutter, not here) in the left column under
+  the giving details (on phones after the rows). The text
   is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
   buttons are in the code.
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
@@ -200,11 +201,15 @@ licensed font files (see Fonts).
   (`capsule_id` NULL, `film_title` / `film_year`; `/api/storyboard/other-films`,
   the admin's "Other films", capsule_id 0 in its API). Photos: the author
   drags and zooms (slider, - / +) to choose the crop, and the browser sends
-  just that, 840x400 (the reader's frame); cards show it small and round. "Report this story" ->
+  just that, 840x400 (the reader's frame); cards show it small and round,
+  and the reader's opens larger in a popup. "Report this story" ->
   `storyboard_reports`, admin Feedback and requests > Story reports.
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
-  Preview renders the real page in a 1920x1080 iframe. "Save all changes"
+  Preview renders the real page in a 1920x1080 iframe (the story page,
+  Behind the film, and its home page cards). Watch also holds the Beyond
+  the Screen link; Details is Identity, Publishing, Poster and Before
+  release, each card saving on its own. "Save all changes"
   at the top of each editing tab (and About pages / Universal guide) runs
   every section's pending save: each `SaveBar` registers its save while it
   has changes (`registerSaver` in adminClient.ts), so a new form gets it by

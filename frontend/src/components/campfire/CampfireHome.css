@@ -274,6 +274,7 @@
 
 .cf-card-month {
   margin-top: calc(181 * var(--dp));
+  color: var(--text-grey);
 }
 
 .cf-card-title {
@@ -313,6 +314,8 @@
 .cf-card-credit {
   max-width: 500px;
   margin-top: calc(32.6 * var(--dp));
+  /* Only the title is black on the cards (Justin). */
+  color: var(--text-grey);
 }
 
 /* The frame's credit is all one weight. */

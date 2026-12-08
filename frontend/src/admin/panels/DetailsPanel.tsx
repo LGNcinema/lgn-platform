@@ -1,5 +1,7 @@
-/** DetailsPanel -- story-level metadata, publishing/scheduling, and the Beyond the Screen link.
- *  ("Before the film" moved to the Watch tab: see StoryFieldsForm.) */
+/** DetailsPanel -- the story's identity, publishing / scheduling, and its
+ *  home page card (poster, and the teaser before release). Each card saves on
+ *  its own. ("Before the film" and the Beyond the Screen link are on the Watch
+ *  tab: see StoryFieldsForm.) */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CapsuleDetail, CapsuleSummary } from '../../types';
 import { adminFetch, formatMonth } from '../adminClient';
@@ -34,70 +36,55 @@ import { BtsPhotos } from './BtsPhotos';
 import { StoryFieldsForm } from './StoryFieldsForm';
 import { orNull, str, useEditState, useSaveState } from './formState';
 
-/** The subset of the capsule this panel owns -- and what PATCH returns. */
-type CapsuleFields = Pick<
-  CapsuleDetail,
-  | 'month'
-  | 'title'
-  | 'description'
-  | 'is_active'
-  | 'publish_at'
-  | 'spark_url'
->;
+/** The subset of the capsule this panel's two forms own -- and what PATCH returns. */
+type CapsuleFields = Pick<CapsuleDetail, 'month' | 'title' | 'description' | 'is_active' | 'publish_at'>;
 
-type DetailsDraft = {
+type IdentityDraft = {
   month: string;
   title: string;
   description: string;
+};
+
+type PublishDraft = {
   is_active: boolean;
   /**
    * A `datetime-local` value in the editor's own zone, or `''` for "no schedule".
    * The naive-UTC string the API wants is produced at save time, and only there.
    */
   publish_at: string;
-  spark_url: string;
 };
 
 const MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
-function toDraft(capsule: CapsuleFields): DetailsDraft {
-  return {
-    month: str(capsule.month),
-    title: str(capsule.title),
-    description: str(capsule.description),
-    is_active: capsule.is_active === true,
-    publish_at: publishAtToInput(capsule.publish_at),
-    spark_url: str(capsule.spark_url),
-  };
+function toIdentity(capsule: Pick<CapsuleFields, 'month' | 'title' | 'description'>): IdentityDraft {
+  return { month: str(capsule.month), title: str(capsule.title), description: str(capsule.description) };
+}
+
+function toPublish(capsule: Pick<CapsuleFields, 'is_active' | 'publish_at'>): PublishDraft {
+  return { is_active: capsule.is_active === true, publish_at: publishAtToInput(capsule.publish_at) };
 }
 
 /** The publication the *draft* describes -- i.e. what saving would leave behind. */
-function draftMode(draft: DetailsDraft): PublishMode {
+function draftMode(draft: PublishDraft): PublishMode {
   if (draft.is_active) return 'published';
   return draft.publish_at ? 'scheduled' : 'draft';
 }
 
 export function DetailsPanel({ capsule, onSaved }: PanelProps) {
-  const incoming = useMemo(
-    () =>
-      toDraft({
-        month: capsule.month,
-        title: capsule.title,
-        description: capsule.description,
-        is_active: capsule.is_active,
-        publish_at: capsule.publish_at,
-        spark_url: capsule.spark_url,
-      }),
-    [
-      capsule.month,
-      capsule.title,
-      capsule.description,
-      capsule.is_active,
-      capsule.publish_at,
-      capsule.spark_url,
-    ],
+  // Identity (month, title, description) and Publishing save separately.
+  const identityIncoming = useMemo(
+    () => toIdentity({ month: capsule.month, title: capsule.title, description: capsule.description }),
+    [capsule.month, capsule.title, capsule.description],
   );
-  const { draft, dirty, set, setMany, reset, commit } = useEditState<DetailsDraft>(incoming);
+  const identity = useEditState<IdentityDraft>(identityIncoming);
+  const identitySave = useSaveState();
+  const identityErrorId = useId();
+
+  const incoming = useMemo(
+    () => toPublish({ is_active: capsule.is_active, publish_at: capsule.publish_at }),
+    [capsule.is_active, capsule.publish_at],
+  );
+  const { draft, dirty, set, setMany, reset, commit } = useEditState<PublishDraft>(incoming);
   const save = useSaveState();
   const errorId = useId();
   const scheduleRef = useRef<HTMLInputElement | null>(null);
@@ -190,25 +177,40 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
     [capsule.publish_at, draft.publish_at, mode, save, setMany],
   );
 
-  const monthValid = MONTH_PATTERN.test(draft.month.trim());
-  const invalid = save.error
-    ? {
-        title: draft.title.trim() === '',
-        month: !monthValid,
-        publishAt: mode === 'scheduled' && (draft.publish_at === '' || scheduledDate === null),
-      }
-    : { title: false, month: false, publishAt: false };
+  const monthValid = MONTH_PATTERN.test(identity.draft.month.trim());
+  const invalid = {
+    title: Boolean(identitySave.error) && identity.draft.title.trim() === '',
+    month: Boolean(identitySave.error) && !monthValid,
+    publishAt: Boolean(save.error) && mode === 'scheduled' && (draft.publish_at === '' || scheduledDate === null),
+  };
 
-  const handleSave = () => {
-    if (draft.title.trim() === '') {
-      save.fail('Title is required.');
+  const handleIdentitySave = () => {
+    if (identity.draft.title.trim() === '') {
+      identitySave.fail('Title is required.');
       return;
     }
     if (!monthValid) {
-      save.fail('Month must look like 2026-09 (four-digit year, dash, two-digit month).');
+      identitySave.fail('Month must look like 2026-09 (four-digit year, dash, two-digit month).');
       return;
     }
+    return identitySave.run(async () => {
+      // `month` is UNIQUE in the database. A clash comes back from the server as
+      // an error, and useSaveState surfaces its detail inline rather than
+      // swallowing it.
+      const saved = await adminFetch<CapsuleFields>(`/api/admin/capsules/${capsule.id}`, {
+        method: 'PATCH',
+        body: {
+          month: identity.draft.month.trim(),
+          title: identity.draft.title,
+          description: orNull(identity.draft.description),
+        },
+      });
+      identity.commit(toIdentity(saved));
+      await onSaved();
+    });
+  };
 
+  const handleSave = () => {
     // Local wall clock in, naive UTC out. `undefined` means the picker holds
     // something that is not a date, which must never be saved as "no schedule".
     const publishAt = mode === 'scheduled' ? inputToPublishAt(draft.publish_at) : null;
@@ -218,21 +220,11 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
     }
 
     return save.run(async () => {
-      // `month` is UNIQUE in the database. A clash comes back from the server as
-      // an error, and useSaveState surfaces its detail inline rather than
-      // swallowing it.
       const saved = await adminFetch<CapsuleFields>(`/api/admin/capsules/${capsule.id}`, {
         method: 'PATCH',
-        body: {
-          month: draft.month.trim(),
-          title: draft.title,
-          description: orNull(draft.description),
-          is_active: mode === 'published',
-          publish_at: publishAt,
-          spark_url: orNull(draft.spark_url.trim()),
-        },
+        body: { is_active: mode === 'published', publish_at: publishAt },
       });
-      commit(toDraft(saved));
+      commit(toPublish(saved));
       await onSaved();
     });
   };
@@ -268,7 +260,7 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
 
     if (mode === 'published') {
       const overtaken =
-        newestOtherPublishedMonth !== '' && newestOtherPublishedMonth > draft.month.trim();
+        newestOtherPublishedMonth !== '' && newestOtherPublishedMonth > capsule.month;
       return (
         <Note>
           <strong>Not saved yet.</strong> Saving publishes this story immediately.{' '}
@@ -328,24 +320,24 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
         <FormRow>
           <TextField
             label="Month"
-            value={draft.month}
+            value={identity.draft.month}
             required
             mono
-            disabled={save.saving}
+            disabled={identitySave.saving}
             placeholder="2026-09"
             invalid={invalid.month}
-            errorId={errorId}
-            onChange={(value) => set('month', value)}
+            errorId={identityErrorId}
+            onChange={(value) => identity.set('month', value)}
             help="Format YYYY-MM, e.g. 2026-09. One story per month: saving a month another story already uses will be rejected by the server."
           />
           <TextField
             label="Title"
-            value={draft.title}
+            value={identity.draft.title}
             required
-            disabled={save.saving}
+            disabled={identitySave.saving}
             invalid={invalid.title}
-            errorId={errorId}
-            onChange={(value) => set('title', value)}
+            errorId={identityErrorId}
+            onChange={(value) => identity.set('title', value)}
           />
         </FormRow>
         <div className="apnl-resolved-grid">
@@ -358,11 +350,18 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
         </div>
         <TextArea
           label="Description"
-          value={draft.description}
+          value={identity.draft.description}
           rows={5}
-          disabled={save.saving}
-          onChange={(value) => set('description', value)}
+          disabled={identitySave.saving}
+          onChange={(value) => identity.set('description', value)}
           help="The story blurb. Line breaks are kept as typed."
+        />
+        <SaveBar
+          dirty={identity.dirty}
+          save={identitySave}
+          onSave={handleIdentitySave}
+          onReset={identity.reset}
+          errorId={identityErrorId}
         />
       </Section>
 
@@ -435,28 +434,9 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
             further effect. Choosing <em>Publish now</em> and saving clears it.
           </Note>
         ) : null}
-      </Section>
 
-      <Section title="Beyond the Screen">
-        <TextField
-          label="Beyond the Screen interview (YouTube link)"
-          value={draft.spark_url}
-          mono
-          disabled={save.saving}
-          placeholder="https://www.youtube.com/watch?v=..."
-          onChange={(value) => set('spark_url', value)}
-          help={'The filmmaker\u2019s interview in LGN\u2019s Beyond the Screen series on YouTube. It shows as the \u201cBeyond the Screen\u201d button on the story\u2019s Watch tab; leave empty to hide the button.'}
-        />
+        <SaveBar dirty={dirty} save={save} onSave={handleSave} onReset={reset} errorId={errorId} />
       </Section>
-
-      <SaveBar
-        dirty={dirty}
-        save={save}
-        onSave={handleSave}
-        onReset={reset}
-        sticky
-        errorId={errorId}
-      />
 
       <BtsPhotos capsule={capsule} onSaved={onSaved} kind="poster" />
 
@@ -471,11 +451,11 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
             placeholder: 'Coming soon',
             help: 'While this story is scheduled (and the soonest to go live), the home page shows a card for it after the newest film, laid out like the others. With nothing here or below, that card says "Coming Soon" as before.',
           },
-          { key: 'teaser_text', label: 'Line under it', placeholder: 'A film by ...' },
+          { key: 'teaser_text', label: 'Description', placeholder: 'A film by ...' },
         ]}
-      />
-
-      <BtsPhotos capsule={capsule} onSaved={onSaved} kind="teaser" />
+      >
+        <BtsPhotos capsule={capsule} onSaved={onSaved} kind="teaser" bare />
+      </StoryFieldsForm>
     </div>
   );
 }

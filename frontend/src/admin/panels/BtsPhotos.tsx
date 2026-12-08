@@ -174,13 +174,13 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
   },
   poster: {
     title: 'Poster',
-    note: 'The picture on this story\u2019s card on the home page, in place of the video\u2019s frame. A wide image (16:9) works best; leave empty to keep the frame.',
+    note: 'The picture on this story\u2019s card on the home page, in place of the video\u2019s frame. A wide image (16:9) works best; leave empty to keep the frame. Uploads and deletions save straight away.',
     maxSide: 1600,
     png: false,
   },
   teaser: {
     title: 'Teaser picture',
-    note: 'On the card before the story goes live. A wide image (16:9) works best.',
+    note: 'On the card before the story goes live. A wide image (16:9) works best. Uploads and deletions save straight away.',
     maxSide: 1600,
     png: false,
   },
@@ -202,9 +202,11 @@ function photosOf(capsule: CapsuleDetail, kind: PhotoKind): CapsulePhoto[] {
 
 interface Props extends PanelProps {
   kind: PhotoKind;
+  /** Inside another section (Details > Before release): a label, not a card. */
+  bare?: boolean;
 }
 
-export function BtsPhotos({ capsule, onSaved, kind }: Props) {
+export function BtsPhotos({ capsule, onSaved, kind, bare }: Props) {
   const spec = KINDS[kind];
   const single = kind !== 'bts';
   const photos = photosOf(capsule, kind);
@@ -253,8 +255,8 @@ export function BtsPhotos({ capsule, onSaved, kind }: Props) {
 
   const addLabel = single ? (photos.length ? 'Replace' : '+ Upload') : '+ Add photos';
 
-  return (
-    <Section title={spec.title}>
+  const body = (
+    <>
       <Note>{spec.note}</Note>
       {photos.length > 0 && (
         <ol className="apnl-bts-list">
@@ -285,6 +287,15 @@ export function BtsPhotos({ capsule, onSaved, kind }: Props) {
         />
       </div>
       {error && <Alert>{error}</Alert>}
-    </Section>
+    </>
+  );
+
+  return bare ? (
+    <div className="apnl-subsection">
+      <p className="admin-field-label">{spec.title}</p>
+      {body}
+    </div>
+  ) : (
+    <Section title={spec.title}>{body}</Section>
   );
 }

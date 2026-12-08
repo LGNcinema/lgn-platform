@@ -16,9 +16,9 @@ const GIVEBUTTER_WIDGET_ID = 'Lyl381';
 type Row = { key: string; title: string; body?: ReactNode };
 
 /**
- * Invest. Figma "INVEST": "Invest" and the giving details on the left; on
- * the right an intro, three ruled rows -- Build, Share, Give -- all closed
- * to start (UX), and the Givebutter donation widget under them. The text is the admin's
+ * Invest. Figma "INVEST": "Invest", the giving details and the Givebutter
+ * donation widget on the left; on the right an intro and three ruled rows --
+ * Build, Share, Give -- all closed to start (UX). The text is the admin's
  * (Site pages > Invest); two Give lines there are still placeholders.
  */
 export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
@@ -66,6 +66,11 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
         <h1 className="invest-title">Invest</h1>
         <RichText text={texts?.invest_side} className="invest-side-text" />
         <RichText text={texts?.invest_small} className="invest-small" />
+        {/* Under the giving details (Justin); on phones after the rows.
+            Givebutter's script (index.html) fills this in. */}
+        <div className="invest-widget">
+          <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
+        </div>
       </aside>
 
       <div className="invest-main">
@@ -101,11 +106,6 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
             </section>
           );
         })}
-        {/* Under the rows (Justin), on phones too. Givebutter's script
-            (index.html) fills this in. */}
-        <div className="invest-widget">
-          <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
-        </div>
       </div>
     </div>
   );

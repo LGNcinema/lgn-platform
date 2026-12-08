@@ -151,7 +151,7 @@
   position: absolute;
   top: 20px;
   right: 20px;
-  width: 64px;
+  width: 96px;
   aspect-ratio: 1;
   border-radius: 50%;
   object-fit: cover;
@@ -159,7 +159,7 @@
 }
 
 .storyboard-card--photo .storyboard-card-text {
-  padding-right: 80px;
+  padding-right: 112px;
 }
 
 .storyboard-card-byline {
@@ -300,6 +300,42 @@
   margin-top: 40px;
   object-fit: cover;
   background: var(--placeholder-box);
+}
+
+/* The photo opens larger in a popup. */
+.storyboard-reader-photo-btn {
+  display: block;
+  width: 100%;
+  margin-top: 40px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.storyboard-reader-photo-btn .storyboard-reader-photo {
+  margin-top: 0;
+}
+
+.storyboard-reader-photo-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* At the posted size (840 wide), smaller when the window is, and never
+   taller than it (an older, taller photo is fitted inside). */
+.storyboard-photo-dialog {
+  width: fit-content;
+}
+
+.storyboard-photo-full {
+  display: block;
+  width: min(840px, calc(100vw - 2 * var(--grid-margin) - 40px));
+  height: auto;
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
+  margin-top: 20px;
+  object-fit: contain;
 }
 
 .storyboard-reader-report {
@@ -664,6 +700,14 @@
   margin-top: 68px;
 }
 
+:root[data-client='mobile'] .storyboard-reader-photo-btn {
+  margin-top: 68px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-photo-btn .storyboard-reader-photo {
+  margin-top: 0;
+}
+
 :root[data-client='mobile'] .storyboard-reader-tag {
   order: 1;
   margin-top: 48px;
@@ -883,10 +927,16 @@
 :root[data-client='mobile'] .storyboard-card-photo {
   top: 14px;
   right: 14px;
-  width: 48px;
+  width: 72px;
 }
 
 :root[data-client='mobile'] .storyboard-card--photo .storyboard-card-tag,
 :root[data-client='mobile'] .storyboard-card--photo .storyboard-card-text {
-  padding-right: 60px;
+  padding-right: 84px;
+}
+
+/* Phones: the photo across the sheet's column. */
+:root[data-client='mobile'] .storyboard-photo-full {
+  width: 100%;
+  max-height: none;
 }

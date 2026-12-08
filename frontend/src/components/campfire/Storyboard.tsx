@@ -552,6 +552,7 @@ function StoryReader({
   const ref = useRef<HTMLDialogElement>(null);
   const open = Boolean(story);
   const [reporting, setReporting] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   useEffect(() => setReporting(false), [story?.key]);
 
   useEffect(() => {
@@ -589,7 +590,15 @@ function StoryReader({
             </div>
 
             {story.photo ? (
-              <img className="storyboard-reader-photo" src={story.photo} alt="" />
+              <button
+                type="button"
+                className="storyboard-reader-photo-btn"
+                aria-label="See the photo larger"
+                aria-haspopup="dialog"
+                onClick={() => setPhotoOpen(true)}
+              >
+                <img className="storyboard-reader-photo" src={story.photo} alt="" />
+              </button>
             ) : (
               <div className="storyboard-reader-photo" aria-hidden="true" />
             )}
@@ -645,6 +654,11 @@ function StoryReader({
         </div>
       )}
       {story && <ReportStoryDialog open={reporting} storyId={story.id} onClose={() => setReporting(false)} />}
+      {story?.photo && (
+        <LgnDialog open={photoOpen} onClose={() => setPhotoOpen(false)} className="storyboard-photo-dialog" label="Photo">
+          <img className="storyboard-photo-full" src={story.photo} alt="" />
+        </LgnDialog>
+      )}
     </dialog>
   );
 }

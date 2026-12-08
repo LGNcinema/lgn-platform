@@ -315,16 +315,19 @@ interface FilmCardProps {
   /** Only the centred card is in the tab order; the others are reached by the arrows. */
   interactive: boolean;
   onClick: () => void;
+  /** The picture's address in place of the public one (the admin's preview
+   *  of an unpublished story, whose photos aren't public). */
+  stillSrc?: string;
 }
 
 /** A month's film: its month just above the title, then the credit line and still. The whole card is
  *  the button (the title's ::after covers it), so the heading stays a heading
  *  and screen readers hear a short name. */
-function FilmCard({ story, detail, interactive, onClick }: FilmCardProps) {
+export function FilmCard({ story, detail, interactive, onClick, stillSrc }: FilmCardProps) {
   const film = detail && detail !== 'failed' ? detail.film : undefined;
   // The poster uploaded in the admin, else the video's frame.
   const poster = detail && detail !== 'failed' ? detail.poster : undefined;
-  const thumbnail = poster ? `${API_URL}${poster.url}` : film?.thumbnail_url?.trim();
+  const thumbnail = stillSrc ?? (poster ? `${API_URL}${poster.url}` : film?.thumbnail_url?.trim());
   // A broken thumbnail URL falls back to the same grey block as "no still yet".
   const [stillFailed, setStillFailed] = useState(false);
 
@@ -355,17 +358,27 @@ function FilmCard({ story, detail, interactive, onClick }: FilmCardProps) {
 /** The next story's card before it goes live: laid out like a film's card,
  *  with the teaser's title, line and picture (admin: Details > Before
  *  release). It doesn't open; a click on it beside the centre brings it in. */
-function TeaserCard({ teaser, onClick }: { teaser: UpcomingTeaser; onClick?: () => void }) {
+export function TeaserCard({
+  teaser,
+  onClick,
+  stillSrc,
+}: {
+  teaser: UpcomingTeaser;
+  onClick?: () => void;
+  /** As FilmCard's. */
+  stillSrc?: string;
+}) {
+  const src = stillSrc ?? (teaser.image_url ? `${API_URL}${teaser.image_url}` : undefined);
   const [stillFailed, setStillFailed] = useState(false);
   return (
     <article className={`cf-card cf-card--film cf-card--teaser${onClick ? '' : ' is-still'}`} onClick={onClick}>
       <p className="cf-card-month lgn-label">{monthLabel(teaser.month)}</p>
       <h3 className="cf-card-title">{teaser.title || 'Coming soon'}</h3>
       {teaser.text && <p className="cf-card-credit lgn-label">{teaser.text}</p>}
-      {teaser.image_url && !stillFailed ? (
+      {src && !stillFailed ? (
         <img
           className="cf-card-still"
-          src={`${API_URL}${teaser.image_url}`}
+          src={src}
           alt=""
           loading="lazy"
           onError={() => setStillFailed(true)}

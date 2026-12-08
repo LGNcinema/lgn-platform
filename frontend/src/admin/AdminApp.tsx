@@ -413,6 +413,19 @@ export function AdminApp() {
                   },
                 ]}
               />
+              <StoryFieldsForm
+                {...props}
+                title="Beyond the Screen"
+                fields={[
+                  {
+                    key: 'spark_url',
+                    label: 'Beyond the Screen interview (YouTube link)',
+                    mono: true,
+                    placeholder: 'https://www.youtube.com/watch?v=...',
+                    help: 'The filmmaker\u2019s interview in LGN\u2019s Beyond the Screen series on YouTube: the \u201cMeet the filmmaker\u201d button at the foot of the story\u2019s Watch tab. Leave empty to hide that block.',
+                  },
+                ]}
+              />
             </div>
           </div>
         );
