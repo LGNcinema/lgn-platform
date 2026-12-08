@@ -113,7 +113,11 @@ export function WatchMode({ capsule, onExit }: Props) {
   return (
     <div className="watch-mode" ref={rootRef}>
       {watching && film ? (
-        <>
+        // Phones: this fills the screen, and turns sideways while the phone
+        // is held upright (WatchMode.css), so the film plays as large as the
+        // screen allows; turning the phone puts it the right way up. An
+        // iPhone can't be made to rotate, or a page made full screen.
+        <div className="watch-mode-screen">
         {/* Not in the frame: once the card is gone, the page still needs a way
             out. It sits in the top page margin, in the card label's style. */}
         <button type="button" className="watch-mode-back lgn-label" aria-label="Back" onClick={onExit}>
@@ -129,7 +133,7 @@ export function WatchMode({ capsule, onExit }: Props) {
         >
           <VideoPlayer film={film} className="watch-mode-player" autoStart />
         </div>
-        </>
+        </div>
       ) : (
         <section className="watch-mode-frame" aria-labelledby="watch-mode-prompt">
           {still && (

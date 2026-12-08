@@ -180,3 +180,41 @@
 :root[data-client='mobile'] .watch-mode-back::after {
   content: '\00a0 Back';
 }
+
+/* -- Phones while watching ------------------------------------------- */
+/* The film fills the screen in black, "< Back" over its top left. Held
+   upright, the whole screen turns a quarter clockwise, so the film plays
+   across the phone's length: turn the phone to its left to watch (iPhones
+   can't be rotated by a page, and only a video element goes full screen).
+   Turned sideways, the page is landscape and nothing is rotated. On desktop
+   the wrapper is a plain box. */
+:root[data-client='mobile'] .watch-mode-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+}
+
+:root[data-client='mobile'] .watch-mode-screen .watch-mode-stage {
+  height: 100%;
+  min-height: 0;
+}
+
+:root[data-client='mobile'] .watch-mode-screen .watch-mode-back {
+  z-index: 2;
+  left: 16px;
+  height: 44px;
+  color: #fff;
+}
+
+@media (orientation: portrait) {
+  :root[data-client='mobile'] .watch-mode-screen {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
