@@ -141,14 +141,7 @@ export function formatRuntime(seconds: number | undefined): string | null {
   return `${minutes} min`;
 }
 
-/**
- * The Vimeo player's address. `fullScreenOnPlay` (phones): an iPhone plays the
- * film in its own full-screen player as soon as it starts, rather than in the
- * page, so it turns with the phone and needs no hunting for Vimeo's
- * full-screen button (Justin, 2026-12). Autoplay may then wait for a tap on
- * play. Android ignores it (WatchMode makes the page full screen there).
- */
-export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean, fullScreenOnPlay = false): string {
+export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean): string {
   const params = new URLSearchParams();
   if (source.hash) params.set('h', source.hash);
   params.set('title', '0');
@@ -158,7 +151,6 @@ export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean, fullScreen
   params.set('autopause', '0');
   params.set('dnt', '1');
   params.set('autoplay', autoplay ? '1' : '0');
-  if (fullScreenOnPlay) params.set('playsinline', '0');
   return `https://player.vimeo.com/video/${source.id}?${params.toString()}`;
 }
 
