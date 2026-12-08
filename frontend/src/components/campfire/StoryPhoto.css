@@ -1,0 +1,17 @@
+/* FramedImg (StoryPhoto.tsx): the frame is the outer box, sized by the
+   picture's own class; the picture fills it, placed and zoomed by its crop,
+   and the frame clips what spills over. */
+.framed-img {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.framed-img > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

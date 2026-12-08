@@ -5,12 +5,18 @@
  * (upload replaces, delete clears). 'poster' and 'teaser' are the story's
  * pictures on the home page (Details tab), single in the same way.
  *
+ * Each picture but the logo can be placed in its frame on the page ("Adjust"):
+ * dragged and zoomed as on the Storyboard (PhotoCropper), kept as the
+ * photo's `crop`; the file stays whole.
+ *
  * Photos are shrunk in this browser before upload (longest side 2400px for
  * the large picture, 1600px otherwise; JPEG, or PNG for a logo so its
  * transparency survives), so a phone photo never travels at full size.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { CapsuleDetail, CapsulePhoto } from '../../types';
+import type { CapsuleDetail, CapsulePhoto, PhotoCrop } from '../../types';
+import { PhotoCropper } from '../../components/campfire/PhotoCropper';
+import type { LoadedPhoto } from '../../components/campfire/campfire';
 import { API_URL, adminFetch, getToken } from '../adminClient';
 import { Alert, Note, Section } from './Fields';
 import type { PanelProps } from './Fields';
@@ -43,8 +49,11 @@ async function shrink(file: File, maxSide: number, png: boolean): Promise<string
   }
 }
 
-/** The photo, fetched with the admin token (drafts' photos aren't public). */
-function AdminPhoto({ id, contain }: { id: number; contain?: boolean }) {
+const CENTRED: PhotoCrop = { x: 0.5, y: 0.5, zoom: 1 };
+
+/** The photo as an object URL, fetched with the admin token (drafts' photos
+ *  aren't public). */
+function useAdminPhotoSrc(id: number): string | null {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let url: string | null = null;
@@ -63,11 +72,50 @@ function AdminPhoto({ id, contain }: { id: number; contain?: boolean }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [id]);
-  return <span className={`apnl-bts-thumb${contain ? ' apnl-bts-thumb--contain' : ''}`}>{src ? <img src={src} alt="" /> : null}</span>;
+  return src;
+}
+
+/** The thumbnail: the logo whole; the others in their frame's shape, placed
+ *  as on the page. */
+function AdminPhoto({ src, ratio, crop }: { src: string | null; ratio?: number; crop?: PhotoCrop }) {
+  const at = crop ? `${crop.x * 100}% ${crop.y * 100}%` : undefined;
+  return (
+    <span className={`apnl-bts-thumb${ratio ? '' : ' apnl-bts-thumb--contain'}`} style={ratio ? { height: 160 / ratio } : undefined}>
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          style={crop ? { objectPosition: at, transformOrigin: at, transform: crop.zoom > 1 ? `scale(${crop.zoom})` : undefined } : undefined}
+        />
+      ) : null}
+    </span>
+  );
+}
+
+/** The photo's size, for the cropper (it is shown filling its frame). */
+function usePhotoSize(src: string | null, wanted: boolean): LoadedPhoto | null {
+  const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
+  useEffect(() => {
+    if (!src || !wanted) return;
+    let cancelled = false;
+    const img = new Image();
+    img.src = src;
+    img
+      .decode()
+      .then(() => {
+        if (!cancelled) setPhoto({ src, width: img.naturalWidth, height: img.naturalHeight });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [src, wanted]);
+  return photo;
 }
 
 function PhotoRow({
   photo,
+  ratio,
   single,
   first,
   last,
@@ -75,6 +123,8 @@ function PhotoRow({
   onChanged,
 }: {
   photo: CapsulePhoto;
+  /** Its frame's shape on the page (width / height); none for the logo. */
+  ratio?: number;
   /** The large picture or the logo: no caption, nothing to reorder. */
   single: boolean;
   first: boolean;
@@ -86,6 +136,10 @@ function PhotoRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dirty = caption !== (photo.caption ?? '');
+  const src = useAdminPhotoSrc(photo.id);
+  // "Adjust": the crop being chosen, or null while closed.
+  const [crop, setCrop] = useState<PhotoCrop | null>(null);
+  const loaded = usePhotoSize(src, crop !== null);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -102,7 +156,7 @@ function PhotoRow({
 
   return (
     <li className="apnl-bts-row">
-      <AdminPhoto id={photo.id} contain={single} />
+      <AdminPhoto src={src} ratio={ratio} crop={photo.crop} />
       <div className="apnl-bts-fields">
         {!single && (
           <>
@@ -139,6 +193,11 @@ function PhotoRow({
               </button>
             </>
           )}
+          {ratio && crop === null && (
+            <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => setCrop(photo.crop ?? CENTRED)}>
+              Adjust
+            </button>
+          )}
           <button
             type="button"
             className="apnl-btn apnl-btn--ghost apnl-btn--danger"
@@ -152,6 +211,29 @@ function PhotoRow({
             Delete
           </button>
         </div>
+        {crop !== null && ratio && (
+          <div className="apnl-crop">
+            {loaded ? <PhotoCropper photo={loaded} crop={crop} onChange={setCrop} ratio={ratio} /> : <Note>Loading the photo...</Note>}
+            <div className="apnl-bts-actions">
+              <button
+                type="button"
+                className="apnl-btn apnl-btn--primary"
+                disabled={busy || !loaded}
+                onClick={() =>
+                  void run(async () => {
+                    await adminFetch(`/api/admin/capsule-photos/${photo.id}`, { method: 'PATCH', body: { crop } });
+                    setCrop(null);
+                  })
+                }
+              >
+                Save position
+              </button>
+              <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => setCrop(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         {error && <Alert>{error}</Alert>}
       </div>
     </li>
@@ -159,12 +241,13 @@ function PhotoRow({
 }
 
 /** Each kind's place on the page, and how it is uploaded. */
-const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; png: boolean }> = {
+const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; png: boolean; ratio?: number }> = {
   hero: {
     title: 'Large picture',
     note: 'Across the top of the page, under "< [film]". A wide still (16:9) works best.',
     maxSide: 2400,
     png: false,
+    ratio: 1841 / 1060,
   },
   logo: {
     title: 'Distributor / production company logo',
@@ -177,18 +260,21 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
     note: 'The picture on this story\u2019s card on the home page, in place of the video\u2019s frame. A wide image (16:9) works best; leave empty to keep the frame. Uploads and deletions save straight away.',
     maxSide: 1600,
     png: false,
+    ratio: 595 / 335,
   },
   teaser: {
     title: 'Teaser picture',
     note: 'On the card before the story goes live. A wide image (16:9) works best. Uploads and deletions save straight away.',
     maxSide: 1600,
     png: false,
+    ratio: 595 / 335,
   },
   bts: {
     title: 'Gallery',
     note: `Up to ${MAX_GALLERY} photos, three to a row, in this order.`,
     maxSide: 1600,
     png: false,
+    ratio: 599 / 337,
   },
 };
 
@@ -264,6 +350,7 @@ export function BtsPhotos({ capsule, onSaved, kind, bare }: Props) {
             <PhotoRow
               key={photo.id}
               photo={photo}
+              ratio={spec.ratio}
               single={single}
               first={i === 0}
               last={i === photos.length - 1}
