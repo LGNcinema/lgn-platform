@@ -117,6 +117,11 @@ licensed font files (see Fonts).
 - Photos (story Behind the film photos, storyboard photos) are stored as bytea,
   shrunk in the browser before upload, and served with CDN caching (`s-maxage`)
   so views don't draw on Neon's 5 GB/month transfer.
+  A story's pictures (poster, teaser, large picture, gallery; not the logo)
+  keep the whole file; the admin's "Adjust" drags and zooms each in its
+  frame's shape (`PhotoCropper`, as on the Storyboard), saved as
+  `capsule_photos.crop_x / crop_y / crop_zoom` and applied by `FramedImg`
+  (StoryPhoto.tsx). Storyboard photos are cut to their crop before upload.
 
 ## Features at a glance
 

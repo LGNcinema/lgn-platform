@@ -175,7 +175,7 @@ function CardsPreview({ capsule }: { capsule: CapsuleDetail }) {
         <div>
           <p className="lgn-label" style={{ marginBottom: 16 }}>Before release</p>
           <div style={slot}>
-            <TeaserCard teaser={{ month: capsule.month, title, text }} stillSrc={teaserImage} />
+            <TeaserCard teaser={{ month: capsule.month, title, text, image_crop: capsule.teaser_image?.crop }} stillSrc={teaserImage} />
           </div>
         </div>
       )}

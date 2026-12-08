@@ -88,11 +88,22 @@ export interface Reflection {
   dimension?: Dimension | null;
 }
 
+/** Where a picture sits in its frame: x / y across what spills over (0..1,
+ *  0.5 the centre) and how far it is zoomed past filling the frame (1..3).
+ *  The Storyboard cuts its photos to this; a story's pictures keep it
+ *  (chosen in the admin) and the page shows that part. */
+export interface PhotoCrop {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export interface CapsulePhoto {
   id: number;
   url: string;
   caption?: string | null;
   position: number;
+  crop?: PhotoCrop;
 }
 
 export interface Practice {
@@ -242,4 +253,5 @@ export interface UpcomingTeaser {
   text?: string | null;
   /** API-relative. */
   image_url?: string | null;
+  image_crop?: PhotoCrop | null;
 }

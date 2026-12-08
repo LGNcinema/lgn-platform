@@ -5,7 +5,7 @@
  * name and only the UI speaks of stories.
  */
 import { API_URL } from '../../api';
-import type { Dimension } from '../../types';
+import type { Dimension, PhotoCrop } from '../../types';
 
 export type { Dimension };
 
@@ -274,13 +274,7 @@ export async function loadPhoto(file: File): Promise<LoadedPhoto> {
   }
 }
 
-/** Where the frame sits over the photo: x / y across its spare width and
- *  height (0..1), and how far it is zoomed in past filling the frame (1..). */
-export interface PhotoCrop {
-  x: number;
-  y: number;
-  zoom: number;
-}
+export type { PhotoCrop } from '../../types';
 
 /**
  * The part of `photo` that fills PHOTO_FRAME, as a JPEG data URL: the photo

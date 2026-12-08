@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, LargeBinary, String, Text, and_, or_
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, and_, or_
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import deferred, relationship
 
@@ -93,7 +93,8 @@ class Capsule(Base):
 
     def _photo_refs(self, kind):
         return [
-            {"id": p.id, "url": f"/api/capsule-photos/{p.id}", "caption": p.caption, "position": p.position}
+            {"id": p.id, "url": f"/api/capsule-photos/{p.id}", "caption": p.caption, "position": p.position,
+             "crop": {"x": p.crop_x, "y": p.crop_y, "zoom": p.crop_zoom}}
             for p in self.photos
             if p.kind == kind
         ]
@@ -243,6 +244,10 @@ class CapsulePhoto(Base):
     position = Column(Integer, nullable=False, default=0)
     image = deferred(Column(LargeBinary, nullable=False))
     caption = Column(Text, nullable=True)
+    # Where it sits in its frame on the page (see schemas.PhotoCrop).
+    crop_x = Column(Float, nullable=False, default=0.5, server_default="0.5")
+    crop_y = Column(Float, nullable=False, default=0.5, server_default="0.5")
+    crop_zoom = Column(Float, nullable=False, default=1.0, server_default="1")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     capsule = relationship("Capsule", back_populates="photos")

@@ -1,0 +1,119 @@
+/* The photo crop (PhotoCropper.tsx): the photo in its frame (the Storyboard
+   reader's, or an admin picture's place on the page), dragged to choose what
+   shows, zoomed with the slider under it. The admin's frames set their shape
+   inline. */
+.photo-crop {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.photo-crop-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 600 / 285;
+  overflow: hidden;
+  background: var(--placeholder-box);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo-crop-frame:active {
+  cursor: grabbing;
+}
+
+.photo-crop-frame:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.photo-crop-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* The hint at the left, the zoom (- slider +) at the right. */
+.photo-crop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.photo-crop-hint {
+  color: var(--text-grey);
+}
+
+.photo-crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.photo-crop-zoom-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--primary);
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photo-crop-zoom-btn:disabled {
+  border-color: var(--text-grey);
+  color: var(--text-grey);
+  cursor: default;
+}
+
+/* A thin black track and a small square thumb, in the site's style. */
+.photo-crop-slider {
+  width: 140px;
+  height: 24px;
+  margin: 0;
+  background: none;
+  accent-color: var(--primary);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.photo-crop-slider::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--primary);
+}
+
+.photo-crop-slider::-moz-range-track {
+  height: 1px;
+  background: var(--primary);
+}
+
+.photo-crop-slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -5.5px;
+  border: none;
+  border-radius: 0;
+  background: var(--primary);
+  -webkit-appearance: none;
+}
+
+.photo-crop-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 0;
+  background: var(--primary);
+}
+
+.photo-crop-slider:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

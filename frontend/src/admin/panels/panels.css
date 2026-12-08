@@ -906,7 +906,7 @@
   display: block;
 }
 
-/* The large picture and the logo: shown whole, not cropped. */
+/* The logo: shown whole, not cropped. */
 .admin-portal .apnl-bts-thumb--contain img {
   object-fit: contain;
 }
@@ -922,6 +922,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* "Adjust": the picture in its frame's shape, dragged and zoomed
+   (PhotoCropper), the buttons under it. */
+.admin-portal .apnl-crop {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.admin-portal .apnl-crop .photo-crop {
+  margin-top: 0;
 }
 
 @media (max-width: 900px) {

@@ -9,6 +9,7 @@ import { LgnDialog } from '../LgnDialog';
 import { VideoPlayer } from '../VideoPlayer';
 import { useGuideTexts } from './guide';
 import { comingSoonMonths, storiesInOrder } from './campfire';
+import { FramedImg } from './StoryPhoto';
 import { FILMS_EMAIL, SearchSoon } from '../forms/SearchSoon';
 import { useSwipe } from '../../mobile/useSwipe';
 
@@ -341,13 +342,7 @@ export function FilmCard({ story, detail, interactive, onClick, stillSrc }: Film
       </h3>
       {film && <FilmCredit film={film} className="cf-card-credit lgn-label" />}
       {thumbnail && !stillFailed ? (
-        <img
-          className="cf-card-still"
-          src={thumbnail}
-          alt=""
-          loading="lazy"
-          onError={() => setStillFailed(true)}
-        />
+        <FramedImg className="cf-card-still" src={thumbnail} crop={poster?.crop} onError={() => setStillFailed(true)} />
       ) : (
         <div className="cf-card-still" aria-hidden="true" />
       )}
@@ -376,13 +371,7 @@ export function TeaserCard({
       <h3 className="cf-card-title">{teaser.title || 'Coming soon'}</h3>
       {teaser.text && <p className="cf-card-credit lgn-label">{teaser.text}</p>}
       {src && !stillFailed ? (
-        <img
-          className="cf-card-still"
-          src={src}
-          alt=""
-          loading="lazy"
-          onError={() => setStillFailed(true)}
-        />
+        <FramedImg className="cf-card-still" src={src} crop={teaser.image_crop} onError={() => setStillFailed(true)} />
       ) : (
         <div className="cf-card-still" aria-hidden="true" />
       )}
