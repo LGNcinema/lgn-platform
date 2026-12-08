@@ -82,6 +82,15 @@
   margin: 0;
 }
 
+/* Links go grey on hover rather than underlined (Justin), as on phones
+   while pressed. Only where there is a pointer to hover with. */
+@media (hover: hover) {
+  .lgn-footer .lgn-link:hover {
+    color: var(--text-grey);
+    text-decoration-line: none;
+  }
+}
+
 /* Two columns, then one. The bottom-row text stays with its column. */
 @media (max-width: 1024px) {
   .footer-grid {
