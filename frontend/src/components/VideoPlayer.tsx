@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Film } from '../types';
+import { useClient } from '../client';
 import {
   PRECONNECT_HOSTS,
   PROVIDER_LABEL,
@@ -43,6 +44,9 @@ interface Props {
 export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false }) => {
   const source = useMemo(() => resolveVideoSource(film), [film]);
   const posters = useMemo(() => posterCandidates(film, source), [film, source]);
+  // Phones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
+  // on iPhones, its embed not asking to play inline.
+  const mobile = useClient() === 'mobile';
 
   const [phase, setPhase] = useState<Phase>(autoStart ? 'active' : 'idle');
   const [embedLoaded, setEmbedLoaded] = useState(false);
@@ -201,7 +205,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     }
 
     const embedUrl =
-      source.provider === 'vimeo' ? vimeoEmbedUrl(source, true) : youtubeEmbedUrl(source, true);
+      source.provider === 'vimeo' ? vimeoEmbedUrl(source, true, mobile) : youtubeEmbedUrl(source, true);
 
     return (
       <div className={rootClass} style={frameStyle}>

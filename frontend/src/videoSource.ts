@@ -141,7 +141,15 @@ export function formatRuntime(seconds: number | undefined): string | null {
   return `${minutes} min`;
 }
 
-export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean): string {
+/**
+ * The Vimeo player's address. `fullScreenOnPlay` (phones): an iPhone plays the
+ * film in its own full-screen player when it starts, rather than in the page,
+ * so it turns with the phone and needs no hunting for Vimeo's full-screen
+ * button (Justin, 2026-12). The film doesn't start by itself then: an iPhone
+ * only lets a film start unprompted inside the page, so the viewer's own tap
+ * on Vimeo's play button is what opens full screen.
+ */
+export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean, fullScreenOnPlay = false): string {
   const params = new URLSearchParams();
   if (source.hash) params.set('h', source.hash);
   params.set('title', '0');
@@ -150,11 +158,12 @@ export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean): string {
   params.set('badge', '0');
   params.set('autopause', '0');
   params.set('dnt', '1');
-  params.set('autoplay', autoplay ? '1' : '0');
+  params.set('autoplay', autoplay && !fullScreenOnPlay ? '1' : '0');
   // No picture-in-picture or AirPlay buttons (Justin): fewer controls, so
   // phones' narrow player has more room outside Vimeo's overflow menu.
   params.set('pip', '0');
   params.set('airplay', '0');
+  if (fullScreenOnPlay) params.set('playsinline', '0');
   return `https://player.vimeo.com/video/${source.id}?${params.toString()}`;
 }
 
