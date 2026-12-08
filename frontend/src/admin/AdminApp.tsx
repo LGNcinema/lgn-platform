@@ -21,6 +21,9 @@ import { AboutPanel } from './panels/AboutPanel';
 import { GuidePanel } from './panels/GuidePanel';
 import { SaveAllBar } from './panels/Fields';
 import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
+import { StoryReportsPanel } from './panels/StoryReportsPanel';
+import { HomePagePanel } from './panels/HomePagePanel';
+import { InvestPagePanel } from './panels/InvestPagePanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
@@ -126,6 +129,7 @@ export function AdminApp() {
   /** Filmmaker claim requests not yet answered. */
   const [waitingRequests, setWaitingRequests] = useState(0);
   const [waitingFeedback, setWaitingFeedback] = useState(0);
+  const [waitingReports, setWaitingReports] = useState(0);
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stayRef = useRef<HTMLButtonElement | null>(null);
@@ -219,6 +223,8 @@ export function AdminApp() {
       setWaitingRequests(requests.waiting);
       const feedback = await adminFetch<{ waiting: number }>('/api/admin/question-feedback/waiting');
       setWaitingFeedback(feedback.waiting);
+      const reports = await adminFetch<{ waiting: number }>('/api/admin/storyboard-reports/waiting');
+      setWaitingReports(reports.waiting);
     } catch {
       // Badges are a convenience; the Storyboard tab itself still loads.
     }
@@ -407,6 +413,19 @@ export function AdminApp() {
                   },
                 ]}
               />
+              <StoryFieldsForm
+                {...props}
+                title="Beyond the Screen"
+                fields={[
+                  {
+                    key: 'spark_url',
+                    label: 'Beyond the Screen interview (YouTube link)',
+                    mono: true,
+                    placeholder: 'https://www.youtube.com/watch?v=...',
+                    help: 'The filmmaker\u2019s interview in LGN\u2019s Beyond the Screen series on YouTube: the \u201cMeet the filmmaker\u201d button at the foot of the story\u2019s Watch tab. Leave empty to hide that block.',
+                  },
+                ]}
+              />
             </div>
           </div>
         );
@@ -567,6 +586,7 @@ export function AdminApp() {
               active={sitePage}
               waitingRequests={waitingRequests}
               waitingFeedback={waitingFeedback}
+              waitingReports={waitingReports}
               onOpen={(page) => {
                 if (sitePage === page) return;
                 runGuarded('Leaving this page will discard them.', () => {
@@ -594,6 +614,14 @@ export function AdminApp() {
                 <SaveAllBar />
                 <FilmmakersPagePanel />
               </div>
+            ) : sitePage === 'home' ? (
+              <div className="admin-panel">
+                <HomePagePanel />
+              </div>
+            ) : sitePage === 'invest' ? (
+              <div className="admin-panel">
+                <InvestPagePanel />
+              </div>
             ) : sitePage === 'witness' ? (
               <div className="admin-panel">
                 <SaveAllBar />
@@ -607,6 +635,10 @@ export function AdminApp() {
             ) : sitePage === 'feedback' ? (
               <div className="admin-panel">
                 <QuestionFeedbackPanel onReviewed={() => void refreshCounts()} />
+              </div>
+            ) : sitePage === 'reports' ? (
+              <div className="admin-panel">
+                <StoryReportsPanel onReviewed={() => void refreshCounts()} />
               </div>
             ) : sitePage === 'requests' ? (
               <div className="admin-panel">

@@ -1,13 +1,14 @@
 /**
  * StoryFieldsForm -- a small editor for a few story-level (capsule) fields,
  * saved on their own. Used where a tab needs one or two of the story's own
- * fields next to its other content: "Before the film" on Watch, the copyright
+ * fields next to its other content: "Before the film" and Beyond the Screen
+ * on Watch, "Before release" on Details, the copyright
  * cast and crew and the three sections on Behind the film.
  *
  * It PATCHes only its own keys, so it never overwrites a field another panel
  * owns.
  */
-import { useId, useMemo } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import type { CapsuleDetail } from '../../types';
 import { adminFetch } from '../adminClient';
 import { SaveBar, Section, TextArea, TextField } from './Fields';
@@ -21,7 +22,10 @@ export type StoryTextKey =
   | 'bts_credits'
   | 'bts_filmmaker'
   | 'bts_intention'
-  | 'bts_process';
+  | 'bts_process'
+  | 'teaser_title'
+  | 'teaser_text'
+  | 'spark_url';
 
 export interface StoryFieldSpec {
   key: StoryTextKey;
@@ -30,16 +34,20 @@ export interface StoryFieldSpec {
   rows?: number;
   help?: string;
   placeholder?: string;
+  /** A link or code: monospaced, and trimmed on save. */
+  mono?: boolean;
 }
 
 interface Props extends PanelProps {
   title: string;
   fields: StoryFieldSpec[];
+  /** More of the section, under the fields and above its Save (e.g. a photo). */
+  children?: ReactNode;
 }
 
 type Draft = Record<string, string>;
 
-export function StoryFieldsForm({ capsule, onSaved, title, fields }: Props) {
+export function StoryFieldsForm({ capsule, onSaved, title, fields, children }: Props) {
   const keys = fields.map((f) => f.key).join(',');
   const incoming = useMemo(() => {
     const out: Draft = {};
@@ -55,7 +63,7 @@ export function StoryFieldsForm({ capsule, onSaved, title, fields }: Props) {
   const handleSave = () =>
     save.run(async () => {
       const body: Record<string, string | null> = {};
-      for (const f of fields) body[f.key] = orNull(draft[f.key]);
+      for (const f of fields) body[f.key] = orNull(f.mono ? draft[f.key].trim() : draft[f.key]);
       await adminFetch(`/api/admin/capsules/${capsule.id}`, { method: 'PATCH', body });
       commit(draft);
       await onSaved();
@@ -82,11 +90,13 @@ export function StoryFieldsForm({ capsule, onSaved, title, fields }: Props) {
             value={draft[f.key]}
             help={f.help}
             placeholder={f.placeholder}
+            mono={f.mono}
             disabled={save.saving}
             onChange={(value) => set(f.key, value)}
           />
         ),
       )}
+      {children}
       <SaveBar dirty={dirty} save={save} onSave={handleSave} onReset={reset} errorId={errorId} />
     </Section>
   );

@@ -989,3 +989,11 @@
   align-items: center;
   gap: 14px;
 }
+
+/* A photo inside another section (Details > Before release): its label,
+   note and upload, spaced like the fields above it. */
+.admin-portal .apnl-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

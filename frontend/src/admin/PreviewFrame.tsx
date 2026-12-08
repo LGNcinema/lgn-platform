@@ -14,6 +14,7 @@
  * directly shows an empty page: nothing unpublished is exposed by this route.
  */
 import { useEffect, useState } from 'react';
+import { FilmCard, TeaserCard } from '../components/campfire/CampfireHome';
 import { hasBehindTheScenes, StoryBehind } from '../components/campfire/StoryBehind';
 import { PhotoLoaderContext } from '../components/campfire/StoryPhoto';
 import { StoryPractice } from '../components/campfire/StoryPractice';
@@ -80,6 +81,8 @@ export function PreviewFrame() {
   if (data.type === 'lgn-preview-about') return <AboutPreview content={data.content} sub={data.sub} />;
   const { capsule } = data;
 
+  if (new URLSearchParams(window.location.search).get('section') === 'cards') return <CardsPreview capsule={capsule} />;
+
   // Watch is immersive on the site too: no header or footer.
   if (watching) return <WatchMode capsule={capsule} onExit={() => setWatching(false)} />;
 
@@ -121,6 +124,62 @@ export function PreviewFrame() {
         <SiteFooter theme="light" onNavigate={noop} onOpenAbout={noop} />
       </div>
     </>
+  );
+}
+
+/** A story photo as an object URL fetched with the admin token (an
+ *  unpublished story's photos aren't public). */
+function useAdminPhotoUrl(photo: CapsulePhoto | null | undefined): string | undefined {
+  const [url, setUrl] = useState<string>();
+  const id = photo?.id;
+  useEffect(() => {
+    if (!photo) {
+      setUrl(undefined);
+      return;
+    }
+    let made: string | undefined;
+    let alive = true;
+    void loadAdminPhoto(photo).then((blob) => {
+      if (!blob || !alive) return;
+      made = URL.createObjectURL(blob);
+      setUrl(made);
+    });
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+    // The photo is the same while its id is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  return url;
+}
+
+/** The story's cards on the home page, at their size there: as it shows once
+ *  live, and (when it has one) its teaser before release. */
+function CardsPreview({ capsule }: { capsule: CapsuleDetail }) {
+  const poster = useAdminPhotoUrl(capsule.poster);
+  const teaserImage = useAdminPhotoUrl(capsule.teaser_image);
+  const title = capsule.teaser_title?.trim();
+  const text = capsule.teaser_text?.trim();
+  const hasTeaser = Boolean(title || text || capsule.teaser_image);
+  const slot = { width: 'calc(642 * var(--dp))', height: 'calc(825 * var(--dp))' };
+  return (
+    <div className="campfire-home" style={{ display: 'flex', gap: 'calc(78 * var(--dp))', padding: '80px calc(80 * var(--dp))' }}>
+      <div>
+        <p className="lgn-label" style={{ marginBottom: 16 }}>Live</p>
+        <div style={slot}>
+          <FilmCard story={capsule} detail={capsule} interactive={false} onClick={noop} stillSrc={capsule.poster ? poster ?? '' : undefined} />
+        </div>
+      </div>
+      {hasTeaser && (
+        <div>
+          <p className="lgn-label" style={{ marginBottom: 16 }}>Before release</p>
+          <div style={slot}>
+            <TeaserCard teaser={{ month: capsule.month, title, text }} stillSrc={teaserImage} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

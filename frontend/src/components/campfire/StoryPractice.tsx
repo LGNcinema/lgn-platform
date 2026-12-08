@@ -4,7 +4,7 @@ import type { CapsuleDetail } from '../../types';
 import { splitLines } from '../../filmInfo';
 import { DimensionSections } from './DimensionSections';
 import { byDimension, DIMENSIONS, type Dimension } from './campfire';
-import { CalendarDialog } from './StoryDialogs';
+import { CalendarDialog, GoFurtherDialog } from './StoryDialogs';
 import { guideLinks, universalText, useGuideTexts, useSectionVersion } from './guide';
 import { RichText } from '../RichText';
 import { ImproveQuestion } from './ImproveQuestion';
@@ -30,8 +30,10 @@ export function StoryPractice({ capsule }: Props) {
       : groups[dimension].flatMap((p) => splitLines(p.steps));
   const tipsFor = (dimension: Dimension) =>
     version === 'universal' ? [] : groups[dimension].map((p) => p.tips?.trim()).filter(Boolean);
-  // Every World practice offers these in place of "Add to calendar".
+  // Every World practice offers these, through "Go further", in place of
+  // "Add to calendar".
   const worldLinks = guideLinks(texts?.world_links);
+  const [goFurtherOpen, setGoFurtherOpen] = useState(false);
   // The circle whose "Add to Calendar" popup is open.
   const [calendarFor, setCalendarFor] = useState<Dimension | null>(null);
   const calendarSteps = calendarFor ? stepsFor(calendarFor) : [];
@@ -47,41 +49,31 @@ export function StoryPractice({ capsule }: Props) {
         onVersion={setVersion}
         renderBody={(dimension) => {
           const steps = stepsFor(dimension);
-          const tips = tipsFor(dimension);
+          const extras = [...steps.slice(1), ...tipsFor(dimension).flatMap((tip) => splitLines(tip))];
           return steps.length > 0 ? (
             <>
-              {/* Figma "PRACTICE": the instruction in black, then the grey
-                  "For example:" options, as square bullets like Invest's. Until the practice model
-                  settles (UX), the first line is the instruction and the
-                  rest are the options. */}
+              {/* The instruction in black, then the rest in grey, as square
+                  bullets like Invest's, under one heading by the guide's
+                  version (Karson, 2026-12): Universal and AI-started guides
+                  are open practices, so "For example:" ways to do them; LGN
+                  and Filmmaker guides are specific, so "Tips:" for doing them
+                  well. A practice's own Tips field joins the same list. */}
               <p className="practice-instruction">{steps[0]}</p>
-              {steps.length > 1 && (
+              {extras.length > 0 && (
                 <div className="practice-examples">
-                  <p>For example:</p>
+                  <p>{version === 'universal' || version === 'ai' ? 'For example:' : 'Tips:'}</p>
                   <ul>
-                    {steps.slice(1).map((step, i) => (
-                      <li key={i}>{step.replace(/^for example[,:]?\s*/i, '')}</li>
+                    {extras.map((item, i) => (
+                      <li key={i}>{item.replace(/^(for example|tips?)[,:]?\s*/i, '')}</li>
                     ))}
                   </ul>
                 </div>
               )}
-              {tips.length > 0 && (
-                <div className="practice-tips">
-                  <p className="lgn-label">Tips</p>
-                  {tips.map((tip, i) => (
-                    <p key={i} className="practice-tips-text">
-                      {tip}
-                    </p>
-                  ))}
-                </div>
-              )}
               <div className="question-actions practice-actions">
                 {dimension === 'world' && worldLinks.length > 0 ? (
-                  worldLinks.map((link) => (
-                    <a key={link.url} className="lgn-btn" href={link.url} target="_blank" rel="noopener noreferrer">
-                      {link.label}
-                    </a>
-                  ))
+                  <button type="button" className="lgn-btn" onClick={() => setGoFurtherOpen(true)}>
+                    Go further
+                  </button>
                 ) : (
                   <button type="button" className="lgn-btn" onClick={() => setCalendarFor(dimension)}>
                     Add to calendar
@@ -101,6 +93,7 @@ export function StoryPractice({ capsule }: Props) {
           );
         }}
       />
+      <GoFurtherDialog open={goFurtherOpen} onClose={() => setGoFurtherOpen(false)} links={worldLinks} />
       <CalendarDialog
         open={calendarFor !== null}
         onClose={() => setCalendarFor(null)}

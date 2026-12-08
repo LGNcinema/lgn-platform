@@ -160,7 +160,7 @@ export function PreviewPanel({ capsule }: PanelProps) {
     <div className="apnl apnl--wide">
       <PanelHead
         title="Preview"
-        description="How this story will look on the public site, rendered with the site's own components: the story page, then its Behind the film page (its “+ Cast and Crew” opens the popup). Nothing here is visible to anyone else until the story is published."
+        description="How this story will look on the public site, rendered with the site's own components: the story page, its Behind the film page (its “+ Cast and Crew” opens the popup), and its cards on the home page. Nothing here is visible to anyone else until the story is published."
       />
 
       <Note>
@@ -197,6 +197,14 @@ export function PreviewPanel({ capsule }: PanelProps) {
           Add content on the <strong>Behind the film</strong> tab.
         </Note>
       )}
+
+      <PreviewWindow
+        message={message}
+        src="/admin/preview-frame?section=cards"
+        label="Home page cards"
+        status={<StatusPill state={state} />}
+        stateLine="Its card in LGN Presents once live, and before release when Details has a teaser."
+      />
 
     </div>
   );

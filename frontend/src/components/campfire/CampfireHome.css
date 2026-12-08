@@ -48,72 +48,33 @@
   height: auto;
 }
 
-/* "Watch. Reflect. Practice." and its hover panel, centred under it. */
+/* "Watch. Reflect. Practice.", centred under the wordmark: a button that
+   opens its pop-up (the shared LgnDialog), lighter on hover like "How it
+   works." */
 .cf-wrp {
-  position: relative;
   margin-top: calc(24 * var(--vdp));
 }
 
 .cf-hero-tagline {
-  cursor: default;
+  color: var(--primary);
   transition: color 0.15s;
 }
 
-/* Lighter on hover, like "How it works." (and while its popup is open from
-   the keyboard). */
-.cf-wrp:hover .cf-hero-tagline,
-.cf-hero-tagline:focus {
+/* Grey on hover, like "How it works." (after the shared .cf-text-btn hover,
+   so it wins). */
+.cf-hero-tagline.cf-text-btn:hover {
   color: var(--text-grey);
 }
 
-.cf-hero-tagline:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.cf-wrp-pop {
-  position: absolute;
-  top: calc(100% + 12px);
-  left: 50%;
-  z-index: 20;
+/* The pop-up: the size and spacing of How "LGN Presents" works. It sits in
+   the centred hero, so its text is set left again. */
+.cf-wrp-dialog {
   width: 630px;
-  padding: 22px 24px 24px;
-  background: var(--panel);
   text-align: left;
-  transform: translateX(-50%);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.15s, visibility 0.15s;
 }
 
-/* Open while hovered, or while the tagline or the popup's button has keyboard
-   focus, so the button can be reached by pointer and by Tab. */
-.cf-wrp:hover .cf-wrp-pop,
-.cf-hero-tagline:focus + .cf-wrp-pop,
-.cf-wrp-pop:focus-within {
-  opacity: 1;
-  visibility: visible;
-}
-
-/* Bridges the 12px gap above the popup, so moving down to its button doesn't
-   leave the hover area and close it. */
-.cf-wrp-pop::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 12px;
-}
-
-/* On hover it opens only after the pointer rests a moment, so passing over
-   the tagline on the way to the search field doesn't open it. */
-.cf-wrp:hover .cf-wrp-pop {
-  transition-delay: 0.25s;
-}
-
-.cf-wrp-lead {
-  margin-top: 18px;
+.cf-wrp-body {
+  margin-top: 28px;
 }
 
 .cf-wrp-steps {
@@ -129,12 +90,11 @@
   margin-top: 28px;
 }
 
-.cf-wrp-pop strong {
+.cf-wrp-dialog strong {
   font-weight: var(--weight-display);
 }
 
-/* A little more room under the tagline (UX: easy to catch its hover on the
-   way to the field): 32 rather than 24. */
+/* A little more room under the tagline (UX): 32 rather than 24. */
 .cf-search {
   display: flex;
   gap: 12px;
@@ -145,10 +105,6 @@
   width: 360px;
 }
 
-/* type=search adds a clear button and rounding in some browsers. */
-.cf-search-field::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-}
 
 .cf-hero-note {
   margin-top: 16px;
@@ -173,6 +129,15 @@
 
 .cf-presents-text .cf-text-btn:hover {
   color: var(--text-grey);
+}
+
+/* "How guides work." and "How it works.": the two links inside running text
+   are underlined, so they read as links (Karson, 2026-12) -- on desktop and
+   phones. Colour and hover as before. */
+.cf-inline-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 .cf-text-btn:focus-visible {
@@ -309,6 +274,7 @@
 
 .cf-card-month {
   margin-top: calc(181 * var(--dp));
+  color: var(--text-grey);
 }
 
 .cf-card-title {
@@ -348,6 +314,8 @@
 .cf-card-credit {
   max-width: 500px;
   margin-top: calc(32.6 * var(--dp));
+  /* Only the title is black on the cards (Justin). */
+  color: var(--text-grey);
 }
 
 /* The frame's credit is all one weight. */
@@ -364,6 +332,11 @@
   margin-left: 1px;
   object-fit: cover;
   background: var(--placeholder-box);
+}
+
+/* The next story's teaser: a film card that doesn't open. */
+.cf-card--teaser.is-still {
+  cursor: default;
 }
 
 /* The coming-soon card: centred grey caps. */
@@ -481,6 +454,47 @@ button.cf-card--coming {
   }
 }
 
+/* The (i) demo button: a grey disc fixed at the bottom right of the home
+   page, on the grid margin. */
+.cf-demo-btn {
+  position: fixed;
+  right: var(--grid-margin);
+  bottom: 32px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--text-grey);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: var(--weight-display);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.cf-demo-btn:hover {
+  background: #5c5c5c;
+}
+
+.cf-demo-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.cf-demo-dialog {
+  width: 960px;
+}
+
+.cf-demo-body {
+  margin-top: 28px;
+}
+
 /* ---- Mobile (Figma mobile "HOME", at 402) ----
    - the wordmark across the column, its top 208px down;
    - "Watch. Reflect. Practice." ~86px under it: a tap opens its pop-up;
@@ -504,10 +518,6 @@ button.cf-card--coming {
   margin-top: 40px;
 }
 
-:root[data-client='mobile'] .cf-hero-tagline {
-  text-align: center;
-  color: var(--primary);
-}
 
 /* Pressed with a finger: grey, as the desktop hover turns it. */
 :root[data-client='mobile'] .cf-hero-tagline:active {
@@ -516,10 +526,6 @@ button.cf-card--coming {
 
 :root[data-client='mobile'] .cf-wrp-lead {
   margin-top: 0;
-}
-
-:root[data-client='mobile'] .cf-wrp-dialog {
-  text-align: left;
 }
 
 :root[data-client='mobile'] .cf-wrp-steps {
@@ -544,10 +550,6 @@ button.cf-card--coming {
 
 :root[data-client='mobile'] .cf-wrp-more {
   margin-top: 40px;
-}
-
-:root[data-client='mobile'] .cf-wrp-dialog strong {
-  font-weight: var(--weight-display);
 }
 
 :root[data-client='mobile'] .cf-search {
@@ -627,4 +629,17 @@ button.cf-card--coming {
 /* The carets sit in the margins, centred on the card. */
 :root[data-client='mobile'] .cf-caret {
   padding: 12px 8px;
+}
+
+/* The (i): a little in from the corner, without a hover colour. */
+:root[data-client='mobile'] .cf-demo-btn {
+  bottom: 24px;
+}
+
+:root[data-client='mobile'] .cf-demo-btn:hover {
+  background: var(--text-grey);
+}
+
+:root[data-client='mobile'] .cf-demo-btn:focus-visible {
+  outline: none;
 }

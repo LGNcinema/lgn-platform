@@ -127,9 +127,6 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
               />
             </h1>
             <Sections items={sections('life-numbers')} />
-            <button type="button" className="lgn-btn about-cta" onClick={() => onSelect('lgn-cinema')}>
-              Explore LGN Cinema
-            </button>
           </>
         )}
 

@@ -145,6 +145,23 @@
   overflow-wrap: anywhere;
 }
 
+/* A story's photo, small and round, at the card's top right (Karson,
+   2026-12; the middle of the reader's crop), the text kept clear of it. */
+.storyboard-card-photo {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 96px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--placeholder-box);
+}
+
+.storyboard-card--photo .storyboard-card-text {
+  padding-right: 112px;
+}
+
 .storyboard-card-byline {
   margin-top: auto;
 }
@@ -285,11 +302,51 @@
   background: var(--placeholder-box);
 }
 
+/* The photo opens larger in a popup. */
+.storyboard-reader-photo-btn {
+  display: block;
+  width: 100%;
+  margin-top: 40px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.storyboard-reader-photo-btn .storyboard-reader-photo {
+  margin-top: 0;
+}
+
+.storyboard-reader-photo-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* At the posted size (840 wide), smaller when the window is, and never
+   taller than it (an older, taller photo is fitted inside). */
+.storyboard-photo-dialog {
+  width: fit-content;
+}
+
+.storyboard-photo-full {
+  display: block;
+  width: min(840px, calc(100vw - 2 * var(--grid-margin) - 40px));
+  height: auto;
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
+  margin-top: 20px;
+  object-fit: contain;
+}
+
 .storyboard-reader-report {
   align-self: flex-start;
   margin-top: 10px;
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--text-grey);
   text-decoration: none;
+  cursor: pointer;
 }
 
 .storyboard-reader-report:hover {
@@ -422,12 +479,6 @@
   align-items: center;
   gap: 8px 24px;
   margin-top: 8px;
-}
-
-.storyboard-form-thumb {
-  width: 28px;
-  height: 28px;
-  object-fit: cover;
 }
 
 .storyboard-file {
@@ -647,7 +698,14 @@
 
 :root[data-client='mobile'] .storyboard-reader-photo {
   margin-top: 68px;
-  aspect-ratio: 342 / 154;
+}
+
+:root[data-client='mobile'] .storyboard-reader-photo-btn {
+  margin-top: 68px;
+}
+
+:root[data-client='mobile'] .storyboard-reader-photo-btn .storyboard-reader-photo {
+  margin-top: 0;
 }
 
 :root[data-client='mobile'] .storyboard-reader-tag {
@@ -736,4 +794,149 @@
 :root[data-client='mobile'] .storyboard-form .form-row,
 :root[data-client='mobile'] .film-picker-row {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- The photo crop (PhotoCropper.tsx): the photo in the reader's frame,
+   dragged to choose what shows, zoomed with the slider under it. */
+.photo-crop {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.photo-crop-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 600 / 285;
+  overflow: hidden;
+  background: var(--placeholder-box);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo-crop-frame:active {
+  cursor: grabbing;
+}
+
+.photo-crop-frame:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.photo-crop-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* The hint at the left, the zoom (- slider +) at the right. */
+.photo-crop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.photo-crop-hint {
+  color: var(--text-grey);
+}
+
+.photo-crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.photo-crop-zoom-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--primary);
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photo-crop-zoom-btn:disabled {
+  border-color: var(--text-grey);
+  color: var(--text-grey);
+  cursor: default;
+}
+
+/* A thin black track and a small square thumb, in the site's style. */
+.photo-crop-slider {
+  width: 140px;
+  height: 24px;
+  margin: 0;
+  background: none;
+  accent-color: var(--primary);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.photo-crop-slider::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--primary);
+}
+
+.photo-crop-slider::-moz-range-track {
+  height: 1px;
+  background: var(--primary);
+}
+
+.photo-crop-slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -5.5px;
+  border: none;
+  border-radius: 0;
+  background: var(--primary);
+  -webkit-appearance: none;
+}
+
+.photo-crop-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 0;
+  background: var(--primary);
+}
+
+.photo-crop-slider:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---- Report this story (the pop-up over the reader). */
+.storyboard-report-note {
+  height: 96px;
+}
+
+.storyboard-report-send {
+  margin-top: 20px;
+}
+
+/* Phones: a smaller photo on the card, beside the film tag. */
+:root[data-client='mobile'] .storyboard-card-photo {
+  top: 14px;
+  right: 14px;
+  width: 72px;
+}
+
+:root[data-client='mobile'] .storyboard-card--photo .storyboard-card-tag,
+:root[data-client='mobile'] .storyboard-card--photo .storyboard-card-text {
+  padding-right: 84px;
+}
+
+/* Phones: the photo across the sheet's column. */
+:root[data-client='mobile'] .storyboard-photo-full {
+  width: 100%;
+  max-height: none;
 }

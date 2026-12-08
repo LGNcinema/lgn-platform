@@ -1,12 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import './CampfireHome.css';
 import { API_URL } from '../../api';
-import type { CapsuleDetail, CapsuleSummary } from '../../types';
+import type { CapsuleDetail, CapsuleSummary, Film, UpcomingTeaser } from '../../types';
+import { loadJson } from '../../prefetch';
 import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
 import { LgnDialog } from '../LgnDialog';
+import { VideoPlayer } from '../VideoPlayer';
+import { useGuideTexts } from './guide';
 import { comingSoonMonths, storiesInOrder } from './campfire';
-import { useClient } from '../../client';
+import { FILMS_EMAIL, SearchSoon } from '../forms/SearchSoon';
 import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
@@ -51,7 +54,7 @@ const HOVER_REARM_PX = 48;
 
 type Slide =
   | { kind: 'story'; story: CapsuleSummary }
-  | { kind: 'coming'; number: number; month?: string };
+  | { kind: 'coming'; number: number; month?: string; teaser?: UpcomingTeaser };
 
 /**
  * The landing page (UX, 2026-11: the old introductory home page is retired;
@@ -73,7 +76,6 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
   const [selected, setSelected] = useState<number | null>(null);
   const [guidesOpen, setGuidesOpen] = useState(false);
   const [presentsOpen, setPresentsOpen] = useState(false);
-  const [searchNote, setSearchNote] = useState<string | null>(null);
 
   // Keyed on the id list rather than the array so a parent re-render that hands
   // us an equal-but-new array does not refetch every story.
@@ -97,27 +99,32 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
     return () => controller.abort();
   }, [idKey]);
 
-  // Every published film, then a placeholder for the next month. Not a real
-  // upcoming story -- the public API hides unpublished ones.
+  // The next scheduled story's teaser, if the admin wrote one (only that
+  // card's own text and picture are public before it goes live).
+  const [teaser, setTeaser] = useState<UpcomingTeaser | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadJson<UpcomingTeaser>('/api/capsules/upcoming').then((t) => alive && setTeaser(t));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Every published film, then the next one: its teaser, or a "Coming Soon"
+  // placeholder for the month after the newest.
   const slides = useMemo<Slide[]>(() => {
     const out: Slide[] = ordered.map((story) => ({ kind: 'story', story }));
     const latest = ordered[ordered.length - 1];
     if (latest) {
       const [month] = comingSoonMonths(latest.month, 1);
-      out.push({ kind: 'coming', number: ordered.length + 1, month });
+      out.push({ kind: 'coming', number: ordered.length + 1, month, teaser: teaser ?? undefined });
     }
     return out;
-  }, [ordered]);
+  }, [ordered, teaser]);
 
   // The newest film leads unless the visitor has moved the row.
   const newest = Math.max(0, ordered.length - 1);
   const active = selected !== null && selected < slides.length ? selected : newest;
-
-  const onSearch = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const query = String(new FormData(e.currentTarget).get('film') ?? '').trim();
-    setSearchNote(query ? 'Guides for any film are on their way. For now, see LGN Presents below.' : null);
-  };
 
   return (
     <div className="campfire-home">
@@ -138,27 +145,18 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
           </button>
         </h1>
         <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
-        <form className="cf-search" role="search" onSubmit={onSearch}>
-          <input
-            className="lgn-field cf-search-field"
-            type="search"
-            name="film"
-            placeholder="Film title"
-            aria-label="Film title"
-            autoComplete="off"
-            onChange={() => setSearchNote(null)}
-          />
-          <button type="submit" className="lgn-btn cf-search-btn">Search</button>
-        </form>
-        <p className="cf-hero-note cf-grey" role="status">
-          {searchNote ?? (
-            <>
-              Take any film beyond the screen.{' '}
-              <button type="button" className="cf-text-btn" onClick={() => setGuidesOpen(true)}>
-                How guides work.
-              </button>
-            </>
-          )}
+        {/* Film search waits on TMDB (Karson, 2026-12): the bar says so. */}
+        <div className="cf-search">
+          <SearchSoon className="cf-search-field">Film search is on its way. For now, reach us at {FILMS_EMAIL}.</SearchSoon>
+          <button type="button" className="lgn-btn cf-search-btn" disabled>
+            Search
+          </button>
+        </div>
+        <p className="cf-hero-note cf-grey">
+          Take any film beyond the screen.{' '}
+          <button type="button" className="cf-text-btn cf-inline-link" onClick={() => setGuidesOpen(true)}>
+            How guides work.
+          </button>
         </p>
       </section>
 
@@ -167,7 +165,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
         <p className="cf-presents-text">
           One short film a month. Guided by its filmmaker.
           <br />
-          <button type="button" className="cf-text-btn" onClick={() => setPresentsOpen(true)}>
+          <button type="button" className="cf-text-btn cf-inline-link" onClick={() => setPresentsOpen(true)}>
             How it works.
           </button>
         </p>
@@ -185,6 +183,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
         )}
       </section>
 
+      <DemoVideo />
       <GuidesDialog open={guidesOpen} onClose={() => setGuidesOpen(false)} onOpenFilmmakers={onOpenFilmmakers} />
       <PresentsDialog
         open={presentsOpen}
@@ -280,6 +279,8 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
                   interactive={isActive}
                   onClick={() => (isActive ? onOpen(slide.story.id) : onSelect(i))}
                 />
+              ) : slide.teaser ? (
+                <TeaserCard teaser={slide.teaser} onClick={isActive ? undefined : () => onSelect(i)} />
               ) : (
                 <ComingSoonCard
                   number={slide.number}
@@ -314,14 +315,19 @@ interface FilmCardProps {
   /** Only the centred card is in the tab order; the others are reached by the arrows. */
   interactive: boolean;
   onClick: () => void;
+  /** The picture's address in place of the public one (the admin's preview
+   *  of an unpublished story, whose photos aren't public). */
+  stillSrc?: string;
 }
 
 /** A month's film: its month just above the title, then the credit line and still. The whole card is
  *  the button (the title's ::after covers it), so the heading stays a heading
  *  and screen readers hear a short name. */
-function FilmCard({ story, detail, interactive, onClick }: FilmCardProps) {
+export function FilmCard({ story, detail, interactive, onClick, stillSrc }: FilmCardProps) {
   const film = detail && detail !== 'failed' ? detail.film : undefined;
-  const thumbnail = film?.thumbnail_url?.trim();
+  // The poster uploaded in the admin, else the video's frame.
+  const poster = detail && detail !== 'failed' ? detail.poster : undefined;
+  const thumbnail = stillSrc ?? (poster ? `${API_URL}${poster.url}` : film?.thumbnail_url?.trim());
   // A broken thumbnail URL falls back to the same grey block as "no still yet".
   const [stillFailed, setStillFailed] = useState(false);
 
@@ -349,11 +355,46 @@ function FilmCard({ story, detail, interactive, onClick }: FilmCardProps) {
   );
 }
 
-/** The card after the newest film. Figma: centred grey caps. */
+/** The next story's card before it goes live: laid out like a film's card,
+ *  with the teaser's title, line and picture (admin: Details > Before
+ *  release). It doesn't open; a click on it beside the centre brings it in. */
+export function TeaserCard({
+  teaser,
+  onClick,
+  stillSrc,
+}: {
+  teaser: UpcomingTeaser;
+  onClick?: () => void;
+  /** As FilmCard's. */
+  stillSrc?: string;
+}) {
+  const src = stillSrc ?? (teaser.image_url ? `${API_URL}${teaser.image_url}` : undefined);
+  const [stillFailed, setStillFailed] = useState(false);
+  return (
+    <article className={`cf-card cf-card--film cf-card--teaser${onClick ? '' : ' is-still'}`} onClick={onClick}>
+      <p className="cf-card-month lgn-label">{monthLabel(teaser.month)}</p>
+      <h3 className="cf-card-title">{teaser.title || 'Coming soon'}</h3>
+      {teaser.text && <p className="cf-card-credit lgn-label">{teaser.text}</p>}
+      {src && !stillFailed ? (
+        <img
+          className="cf-card-still"
+          src={src}
+          alt=""
+          loading="lazy"
+          onError={() => setStillFailed(true)}
+        />
+      ) : (
+        <div className="cf-card-still" aria-hidden="true" />
+      )}
+    </article>
+  );
+}
+
+/** The card after the newest film when it has no teaser. Figma: centred grey caps. */
 function ComingSoonCard({ number, month, onClick }: { number: number; month?: string; onClick?: () => void }) {
   const text = (
     <span className="cf-coming-text lgn-label">
-      <span>Life is Greater than<br />Numbers, Inc.</span>
+      <span>Life is Greater than<br />Numbers</span>
       <span>LGN Presents</span>
       <span>
         Film No. {number}
@@ -379,61 +420,40 @@ function ComingSoonCard({ number, month, onClick }: { number: number; month?: st
 }
 
 /**
- * "Watch. Reflect. Practice." under the wordmark, with its explanation on
- * hover or keyboard focus (Figma popup 1, "watch reflect practice—hover").
- * Phones have no hover: there the line opens the same text as a pop-up, the
- * mobile template's own example, with "Read more about how it works".
+ * "Watch. Reflect. Practice." under the wordmark. A click (or tap) opens its
+ * explanation as a pop-up like the page's others (Karson, 2026-12: no hover
+ * panel), with "Read more about how it works >" to About > LGN Cinema.
  */
 function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
-  const id = useId();
-  const mobile = useClient() === 'mobile';
   const [open, setOpen] = useState(false);
-
-  if (mobile) {
-    return (
-      <div className="cf-wrp">
-        <button
-          type="button"
-          className="cf-text-btn cf-hero-tagline"
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-          // iOS Safari shows :active (the grey press) only on elements with
-          // a touch listener.
-          onTouchStart={() => {}}
-        >
-          Watch. Reflect. Practice.
-        </button>
-        <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
-          <div>
-            <WatchReflectPracticeText />
-            <button
-              type="button"
-              className="lgn-btn cf-wrp-more"
-              onClick={() => {
-                setOpen(false);
-                onReadMore();
-              }}
-            >
-              Read more about how it works
-            </button>
-          </div>
-        </LgnDialog>
-      </div>
-    );
-  }
-
   return (
     <div className="cf-wrp">
-      <p className="cf-hero-tagline" tabIndex={0} aria-describedby={id}>
+      <button
+        type="button"
+        className="cf-text-btn cf-hero-tagline"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        // iOS Safari shows :active (the grey press) only on elements with a
+        // touch listener.
+        onTouchStart={() => {}}
+      >
         Watch. Reflect. Practice.
-      </p>
-      <div className="cf-wrp-pop" id={id} role="group" aria-label="Watch. Reflect. Practice.">
-        <p className="lgn-label">Watch. Reflect. Practice.</p>
-        <WatchReflectPracticeText />
-        <button type="button" className="lgn-btn cf-wrp-more" onClick={onReadMore}>
-          Read more about how it works
-        </button>
-      </div>
+      </button>
+      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-wrp-dialog" label="Watch. Reflect. Practice.">
+        <div className="cf-wrp-body">
+          <WatchReflectPracticeText />
+          <button
+            type="button"
+            className="lgn-btn cf-wrp-more"
+            onClick={() => {
+              setOpen(false);
+              onReadMore();
+            }}
+          >
+            Read more about how it works
+          </button>
+        </div>
+      </LgnDialog>
     </div>
   );
 }
@@ -457,6 +477,39 @@ function WatchReflectPracticeText() {
           for the world.
         </li>
       </ol>
+    </>
+  );
+}
+
+/**
+ * The grey (i) at the bottom right of the home page (Karson, 2026-12): a
+ * popup with the demo video, its link set in the admin (Site pages > Home
+ * page). The player mounts only while the popup is open, so closing it stops
+ * the video, and the click that opened it lets the video start at once.
+ */
+function DemoVideo() {
+  const [open, setOpen] = useState(false);
+  const url = useGuideTexts()?.demo_video_url.trim();
+  const film = useMemo<Film | null>(
+    () => (url ? { id: 0, capsule_id: 0, title: 'How LGN Cinema works', director: '', video_url: url } : null),
+    [url],
+  );
+  return (
+    <>
+      <button
+        type="button"
+        className="cf-demo-btn"
+        aria-label="How LGN Cinema works (video)"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        i
+      </button>
+      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-demo-dialog" label="How LGN Cinema works">
+        <div className="cf-demo-body">
+          {open && (film ? <VideoPlayer film={film} autoStart /> : <p>The video is on its way.</p>)}
+        </div>
+      </LgnDialog>
     </>
   );
 }

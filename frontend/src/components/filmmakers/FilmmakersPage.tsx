@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import './FilmmakersPage.css';
 import { API_URL } from '../../api';
 import type { CapsuleSummary } from '../../types';
-import { FilmPicker, type PickedFilm } from '../forms/FilmPicker';
+import type { PickedFilm } from '../forms/FilmPicker';
+import { LgnFilmChooser } from '../forms/LgnFilmChooser';
+import { FILMS_EMAIL } from '../forms/SearchSoon';
 import { RichText } from '../RichText';
 import { useGuideTexts } from '../campfire/guide';
 
@@ -105,7 +107,11 @@ export function FilmmakersPage({ films }: Props) {
                   </button>
                 </div>
               ) : (
-                <FilmPicker films={films} onPick={setFilm} />
+                <LgnFilmChooser
+                  note={<>Film search is on its way. For now, reach us at {FILMS_EMAIL}.</>}
+                  films={films}
+                  onPick={setFilm}
+                />
               )}
             </section>
 
