@@ -220,23 +220,11 @@ export function CalendarDialog({
   );
 }
 
-/** "Idealist" from https://www.idealist.org/en: the site's name, for the
- *  option's label. */
-function siteName(url: string): string {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '');
-    const name = host.split('.')[0];
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  } catch {
-    return '';
-  }
-}
-
 /**
  * "Go further" -- World practices' one button (Karson, 2026-12), in place of
  * the links side by side: each of the Universal guide's World links
  * (`world_links`, "Label | url" lines, admin Site pages > Universal guide) as
- * "Volunteer near you · Idealist >", opening in a new tab, then a note that
+ * "Volunteer near you >", opening in a new tab, then a note that
  * the sites are independent of LGN.
  */
 export function GoFurtherDialog({ open, onClose, links }: DialogProps & { links: { label: string; url: string }[] }) {
@@ -244,16 +232,13 @@ export function GoFurtherDialog({ open, onClose, links }: DialogProps & { links:
     <LgnDialog open={open} onClose={onClose} className="story-dialog" label="Go further">
       <div className="story-dialog-body go-further">
         <ul className="go-further-links">
-          {links.map((link) => {
-            const site = siteName(link.url);
-            return (
-              <li key={link.url}>
-                <a className="lgn-btn" href={link.url} target="_blank" rel="noopener noreferrer">
-                  {site ? `${link.label} · ${site}` : link.label}
-                </a>
-              </li>
-            );
-          })}
+          {links.map((link) => (
+            <li key={link.url}>
+              <a className="lgn-btn" href={link.url} target="_blank" rel="noopener noreferrer">
+                {link.label}
+              </a>
+            </li>
+          ))}
         </ul>
         <p className="go-further-note">These links take you to independent sites LGN isn’t affiliated with.</p>
       </div>
