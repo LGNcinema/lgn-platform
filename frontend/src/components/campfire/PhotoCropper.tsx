@@ -1,10 +1,14 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import './PhotoCropper.css';
 import { PHOTO_FRAME, type LoadedPhoto, type PhotoCrop } from './campfire';
 
 interface Props {
   photo: LoadedPhoto;
   crop: PhotoCrop;
   onChange: (crop: PhotoCrop) => void;
+  /** The frame's shape, width / height: the Storyboard's when left out; a
+   *  story's pictures in the admin pass their place's on the page. */
+  ratio?: number;
 }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -19,15 +23,17 @@ const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, z));
  * filling it as it will on the board. Drag it, or use the arrow keys, to
  * choose what shows, and zoom in with the slider or - / + (Karson, 2026-12:
  * check and adjust the crop before posting). The same crop is cut on submit
- * (cropPhoto), so what's shown here is what's posted.
+ * (cropPhoto), so what's shown here is what's posted. The admin uses it too,
+ * to place a story's pictures in their frames (kept as the photo's `crop`,
+ * the file left whole).
  */
-export function PhotoCropper({ photo, crop, onChange }: Props) {
+export function PhotoCropper({ photo, crop, onChange, ratio }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; from: PhotoCrop } | null>(null);
 
   // The photo's size as a share of the frame's (1 = the frame's width /
   // height): covering it, then zoomed.
-  const frameRatio = PHOTO_FRAME.width / PHOTO_FRAME.height;
+  const frameRatio = ratio ?? PHOTO_FRAME.width / PHOTO_FRAME.height;
   const photoRatio = photo.width / photo.height;
   const w = Math.max(1, photoRatio / frameRatio) * crop.zoom;
   const h = Math.max(1, frameRatio / photoRatio) * crop.zoom;
@@ -83,6 +89,7 @@ export function PhotoCropper({ photo, crop, onChange }: Props) {
       <div
         ref={frame}
         className="photo-crop-frame"
+        style={ratio ? { aspectRatio: ratio } : undefined}
         role="img"
         tabIndex={0}
         aria-label="Your photo as it will show. Drag it, or use the arrow keys, to choose what shows; + and - zoom."

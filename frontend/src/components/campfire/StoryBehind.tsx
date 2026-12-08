@@ -79,7 +79,7 @@ export function StoryBehind({ capsule, onBack }: Props) {
         &lt;
       </button>
 
-      {capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" />}
+      {capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />}
 
       <div className="story-behind-columns">
         <div className="story-behind-film">
@@ -138,7 +138,7 @@ export function StoryBehind({ capsule, onBack }: Props) {
             <SlideRow page={Math.min(photoPage, photos.length - 1)} count={photos.length} onPage={setPhotoPage} label="Photos">
               {photos.map((photo, i) => (
                 <li key={photo.id} inert={i !== Math.min(photoPage, photos.length - 1)}>
-                  <StoryPhoto photo={photo} className="story-behind-photo" />
+                  <StoryPhoto photo={photo} className="story-behind-photo" framed />
                 </li>
               ))}
             </SlideRow>
@@ -147,7 +147,7 @@ export function StoryBehind({ capsule, onBack }: Props) {
           <ul className="story-behind-gallery" aria-label="Photos from the making of the film">
             {photos.map((photo) => (
               <li key={photo.id}>
-                <StoryPhoto photo={photo} className="story-behind-photo" />
+                <StoryPhoto photo={photo} className="story-behind-photo" framed />
               </li>
             ))}
           </ul>

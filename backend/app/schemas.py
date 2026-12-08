@@ -185,17 +185,28 @@ class Capsule(CapsuleBase):
     model_config = ConfigDict(from_attributes=True)
 
 # Detailed Capsule with all relation models loaded (useful for frontend homepage)
+class PhotoCrop(BaseModel):
+    """Where a picture sits in its frame on the page, chosen in the admin by
+    dragging and zooming: x / y across what spills over (0..1, 0.5 the
+    centre) and the zoom past filling the frame (1..3). The file is whole."""
+    x: float = Field(0.5, ge=0, le=1)
+    y: float = Field(0.5, ge=0, le=1)
+    zoom: float = Field(1.0, ge=1, le=3)
+
+
 class CapsulePhoto(BaseModel):
     """A behind-the-scenes photo, by reference: `url` is API-relative."""
     id: int
     url: str
     caption: Optional[str] = None
     position: int = 0
+    crop: PhotoCrop = PhotoCrop()
 
 
 class CapsulePhotoUpdate(BaseModel):
     caption: Optional[str] = None
     position: Optional[int] = None
+    crop: Optional[PhotoCrop] = None
 
 
 PhotoKind = Literal["bts", "hero", "logo", "poster", "teaser"]
@@ -231,6 +242,7 @@ class UpcomingTeaser(BaseModel):
     title: Optional[str] = None
     text: Optional[str] = None
     image_url: Optional[str] = None
+    image_crop: Optional[PhotoCrop] = None
 
 # Geme chat schemas (Practice -> Keep Exploring -> Take It Inward)
 class GemeTurn(BaseModel):

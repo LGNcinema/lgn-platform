@@ -412,7 +412,10 @@ def upcoming_teaser(response: Response, db: Session = Depends(get_db)):
     title, text = _clean(capsule.teaser_title), _clean(capsule.teaser_text)
     if not (title or text or image):
         return None
-    return schemas.UpcomingTeaser(month=capsule.month, title=title, text=text, image_url=image["url"] if image else None)
+    return schemas.UpcomingTeaser(
+        month=capsule.month, title=title, text=text,
+        image_url=image["url"] if image else None, image_crop=image["crop"] if image else None,
+    )
 
 
 @app.get("/api/capsules", response_model=List[schemas.Capsule])
@@ -1004,7 +1007,10 @@ MAX_GALLERY_PHOTOS = 9
 
 
 def _photo_out(photo: models.CapsulePhoto) -> schemas.CapsulePhoto:
-    return schemas.CapsulePhoto(id=photo.id, url=f"/api/capsule-photos/{photo.id}", caption=photo.caption, position=photo.position)
+    return schemas.CapsulePhoto(
+        id=photo.id, url=f"/api/capsule-photos/{photo.id}", caption=photo.caption, position=photo.position,
+        crop=schemas.PhotoCrop(x=photo.crop_x, y=photo.crop_y, zoom=photo.crop_zoom),
+    )
 
 
 @app.post(
@@ -1068,6 +1074,8 @@ def admin_update_capsule_photo(
         photo.caption = _clean(changes["caption"])
     if changes.get("position") is not None:
         photo.position = changes["position"]
+    if updates.crop is not None:
+        photo.crop_x, photo.crop_y, photo.crop_zoom = updates.crop.x, updates.crop.y, updates.crop.zoom
     db.commit()
     db.refresh(photo)
     return _photo_out(photo)
