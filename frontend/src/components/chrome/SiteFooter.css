@@ -51,13 +51,6 @@
   outline-offset: 4px;
 }
 
-.footer-heading {
-  margin: 0 0 1.1em;
-  font-size: var(--text-20);
-  font-weight: 400;
-  line-height: var(--leading);
-}
-
 .footer-list {
   list-style: none;
   margin: 0;
@@ -73,19 +66,14 @@
   font-style: normal;
 }
 
-/* The field and a boxed "Submit" side by side (Figma "HOME" footer); the
-   status line wraps under them. */
-.join-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-  width: 100%;
+/* Givebutter's signup form, in the "Join us" popup. */
+.footer-join-dialog {
+  width: 480px;
 }
 
-.join-form-field {
-  width: 227px;
-  max-width: 100%;
+.footer-join-widget {
+  min-height: 200px;
+  margin-top: 20px;
 }
 
 /* The bottom row's text sits on the wordmark's baseline. */
@@ -94,24 +82,13 @@
   margin: 0;
 }
 
-/* Mailchimp's anti-bot field: present in the form, invisible and unreachable. */
-.join-form-trap {
-  position: absolute;
-  left: -5000px;
-}
-
-.join-form-status {
-  flex-basis: 100%;
-  margin: 0;
-  line-height: var(--leading);
-}
-
-.join-form-status:empty {
-  display: none;
-}
-
-.join-form-status.is-error {
-  color: #b3261e; /* no error token exists */
+/* Links go grey on hover rather than underlined (Justin), as on phones
+   while pressed. Only where there is a pointer to hover with. */
+@media (hover: hover) {
+  .lgn-footer .lgn-link:hover {
+    color: var(--text-grey);
+    text-decoration-line: none;
+  }
 }
 
 /* Two columns, then one. The bottom-row text stays with its column. */
@@ -159,20 +136,7 @@
   margin-top: 2.2em;
 }
 
-:root[data-client='mobile'] .footer-heading {
-  margin-bottom: 16px;
-}
-
-:root[data-client='mobile'] .join-form {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-:root[data-client='mobile'] .join-form-field {
-  width: 100%;
-}
-
-:root[data-client='mobile'] .join-form-submit {
+:root[data-client='mobile'] .footer-join {
   min-width: 118px;
 }
 

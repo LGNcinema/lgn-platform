@@ -151,6 +151,9 @@ export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean): string {
   params.set('autopause', '0');
   params.set('dnt', '1');
   params.set('autoplay', autoplay ? '1' : '0');
+  // No picture-in-picture button (Justin): one less control, so phones' narrow
+  // player has room for full screen outside Vimeo's overflow menu.
+  params.set('pip', '0');
   return `https://player.vimeo.com/video/${source.id}?${params.toString()}`;
 }
 

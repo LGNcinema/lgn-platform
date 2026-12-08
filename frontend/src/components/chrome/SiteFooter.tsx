@@ -1,13 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import './SiteFooter.css';
+import { LgnDialog } from '../LgnDialog';
 import type { AboutSubView, SiteView } from './SiteHeader';
-import { MAILCHIMP_BOT_FIELD, subscribeEmail } from './mailchimp';
-
-type JoinState =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'done'; already?: boolean }
-  | { kind: 'error'; message: string };
 
 interface Props {
   theme: 'light' | 'dark';
@@ -18,35 +12,21 @@ interface Props {
 
 const CONTACT_EMAIL = 'info@lgncinema.org';
 
+/** Givebutter's signup form (edited in Givebutter). */
+const GIVEBUTTER_SIGNUP_ID = 'L4E1vw';
+
 /**
  * Global footer. Figma "FOOTER V3": a 1px rule across the page, then three
- * columns on the 40 / 660 / 1280 lines -- links; contact and address; Join
- * us -- and a bottom row of the wordmark, the EIN and the copyright.
+ * columns on the 40 / 660 / 1280 lines -- links; contact and address; a
+ * "Join us" button (Givebutter's signup form in a popup) -- and a bottom row of the wordmark, the EIN and the copyright.
  *
  * Where it deliberately does NOT follow the frame: the frame spells the
  * social link "Youtube"; the brand is "YouTube".
  */
 export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
-  const [join, setJoin] = useState<JoinState>({ kind: 'idle' });
-
-  const handleJoin = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    // A filled-in trap field means a bot: look successful, send nothing.
-    if (String(data.get(MAILCHIMP_BOT_FIELD) ?? '')) {
-      setJoin({ kind: 'done' });
-      return;
-    }
-    setJoin({ kind: 'sending' });
-    const result = await subscribeEmail(String(data.get('EMAIL') ?? '').trim());
-    if (result.ok) {
-      form.reset();
-      setJoin({ kind: 'done', already: result.alreadySubscribed });
-    } else {
-      setJoin({ kind: 'error', message: result.message });
-    }
-  };
+  const [joinOpen, setJoinOpen] = useState(false);
+  // Stays true once opened, so the form isn't reloaded on every open.
+  const [joinMounted, setJoinMounted] = useState(false);
 
   const link = (label: string, onClick: () => void) => (
     <li>
@@ -58,6 +38,12 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
 
   return (
     <footer className="lgn-footer">
+      <LgnDialog open={joinOpen} onClose={() => setJoinOpen(false)} className="footer-join-dialog" label="Join us">
+        {/* Mounted at the first open, so pages don't load Givebutter's form
+            until someone asks for it. Givebutter's script (index.html) fills
+            it in. */}
+        <div className="footer-join-widget">{joinMounted && <givebutter-widget id={GIVEBUTTER_SIGNUP_ID}></givebutter-widget>}</div>
+      </LgnDialog>
       <div className="footer-grid">
         <nav className="footer-col col-nav" aria-label="Footer">
           <ul className="footer-list">
@@ -95,42 +81,19 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
         </div>
 
         <div className="footer-col col-join">
-          <h2 className="footer-heading">Join us</h2>
-          {/* Mailchimp signup in our own markup, sent in the background (see
-              mailchimp.ts) with the result shown here. The hidden field is
-              Mailchimp's bot trap. */}
-          <form className="join-form" onSubmit={(e) => void handleJoin(e)}>
-            <input
-              className="lgn-field join-form-field"
-              type="email"
-              name="EMAIL"
-              placeholder="Email Address"
-              aria-label="Email address"
-              autoComplete="email"
-              required
-              onChange={() => {
-                if (join.kind === 'done' || join.kind === 'error') setJoin({ kind: 'idle' });
-              }}
-            />
-            <div aria-hidden="true" className="join-form-trap">
-              <input type="text" name={MAILCHIMP_BOT_FIELD} tabIndex={-1} defaultValue="" autoComplete="off" />
-            </div>
-            <button
-              type="submit"
-              className="lgn-btn join-form-submit"
-              disabled={join.kind === 'sending'}
-              aria-busy={join.kind === 'sending' || undefined}
-            >
-              {join.kind === 'sending' ? 'Sending…' : 'Submit'}
-            </button>
-            <p className={`join-form-status${join.kind === 'error' ? ' is-error' : ''}`} role="status">
-              {join.kind === 'done' &&
-                (join.already
-                  ? 'You’re already on the list — thank you!'
-                  : 'Thank you! Check your inbox to confirm.')}
-              {join.kind === 'error' && join.message}
-            </p>
-          </form>
+          {/* Signups go to Givebutter, which feeds the donor records (Karson,
+              2026-12); its form keeps its own style, so it opens in a popup. */}
+          <button
+            type="button"
+            className="lgn-btn footer-join"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setJoinMounted(true);
+              setJoinOpen(true);
+            }}
+          >
+            Join us
+          </button>
         </div>
 
         {/* Every LGN logo leads home (UX). */}
