@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import './WatchMode.css';
 import type { CapsuleDetail } from '../../types';
 import { VideoPlayer } from '../VideoPlayer';
+import { useClient } from '../../client';
 import { posterCandidates, resolveVideoSource } from '../../videoSource';
 
 interface Props {
@@ -37,6 +38,8 @@ export function WatchMode({ capsule, onExit }: Props) {
   const [posterIndex, setPosterIndex] = useState(0);
   const watchButtonRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mobile = useClient() === 'mobile';
 
   const posters = useMemo(
     () => (film ? posterCandidates(film, resolveVideoSource(film)) : []),
@@ -84,8 +87,31 @@ export function WatchMode({ capsule, onExit }: Props) {
     '--watch-ratio': parseAspectRatio(film?.video_aspect_ratio),
   } as CSSProperties;
 
+  // Phones (Karson, 2026-12): "Ready to watch" puts the page in full screen
+  // and turns it to landscape where the browser allows (Android Chrome); it
+  // must be asked for inside the tap. iPhones allow full screen only on a
+  // video element, not the page, so there the player's own full-screen
+  // control stays the way in. Leaving undoes both.
+  const enterFullScreen = () => {
+    const root = rootRef.current;
+    if (!mobile || !root?.requestFullscreen || document.fullscreenElement) return;
+    root
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+      .catch(() => {
+        /* Not allowed here: the film plays in the page as before. */
+      });
+  };
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+      screen.orientation?.unlock?.();
+    },
+    [],
+  );
+
   return (
-    <div className="watch-mode">
+    <div className="watch-mode" ref={rootRef}>
       {watching && film ? (
         <>
         {/* Not in the frame: once the card is gone, the page still needs a way
@@ -129,7 +155,10 @@ export function WatchMode({ capsule, onExit }: Props) {
                 ref={watchButtonRef}
                 type="button"
                 className="lgn-btn watch-mode-watch"
-                onClick={() => setWatching(true)}
+                onClick={() => {
+                  enterFullScreen();
+                  setWatching(true);
+                }}
               >
                 Ready to watch
               </button>

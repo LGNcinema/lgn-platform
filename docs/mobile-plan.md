@@ -131,3 +131,19 @@ LGN Presents.
   links without one go grey while pressed, never underlined.
 - Reflect / Practice: one gap (--dim-gap, 48px) from the film's details to
   the intro, the intro to the versions, and the versions to Self.
+
+## 10. Karson's round (2026-12-04)
+
+On `mobile` (phones only): "Ready to watch" goes full screen and turns to
+landscape where the browser allows (Android Chrome; iPhones only allow full
+screen on a video, so there the player's own control stays the way in);
+"< Back" on the story, Behind the film and watch pages; swiping between
+stories in the Storyboard reader (the way the arrows point). Shared with
+desktop, on `ui-v3` and merged in: see CLAUDE.md (Practice, Storyboard,
+Invest text, calendar).
+
+Not ready yet (waiting on UX / other work): clickable text styling (2, and
+the footer links, 21); the LGN Presents teaser image (3); Behind the film /
+Beyond the Screen order and CTAs (5); custom Behind the film buttons (6,
+nice-to-have); TMDB search in the Storyboard form and For filmmakers (13,
+Cooper's branch); Givebutter placement (16); the floating demo (i) (17).

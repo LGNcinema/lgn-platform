@@ -154,3 +154,29 @@
   width: min(100cqw, 100cqh * var(--watch-ratio));
   border-radius: 0;
 }
+
+/* -- Full screen (phones: "Ready to watch", see WatchMode.tsx) ------- */
+/* The page fills the screen in black, the player letterboxed across it,
+   "<" over its top left. */
+.watch-mode:fullscreen {
+  padding: 0;
+  background: #000;
+}
+
+.watch-mode:fullscreen .watch-mode-stage {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.watch-mode:fullscreen .watch-mode-back {
+  z-index: 2;
+  left: 16px;
+  height: 44px;
+  color: #fff;
+}
+
+/* Phones: "< Back" (as on the story pages). */
+:root[data-client='mobile'] .watch-mode-back::after {
+  content: '\00a0 Back';
+}

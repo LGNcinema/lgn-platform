@@ -407,6 +407,12 @@
   max-width: 5em;
 }
 
+/* Phones: "< Back" rather than a bare "<", an easier target to read and hit
+   (Karson, 2026-12). The button's aria-label already names where it goes. */
+:root[data-client='mobile'] .story-shell-back::after {
+  content: '\00a0 Back';
+}
+
 /* Phones: each section's button under its text, the column being too narrow
    for both side by side. */
 :root[data-client='mobile'] .story-foot-row {
