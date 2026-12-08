@@ -173,6 +173,10 @@ licensed font files (see Fonts).
   the giving details (on phones after the rows). The text
   is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
   buttons are in the code.
+- **Footer "Join us":** a button opening Givebutter's signup form
+  (`<givebutter-widget id="L4E1vw">`) in a popup, loaded at the first open;
+  signups feed LGN's donor records. The Storyboard form's monthly-email
+  checkbox still goes to Mailchimp (`mailchimp.ts`).
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
   `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
   requests (`filmmaker_requests`) are reviewed in Feedback and requests >

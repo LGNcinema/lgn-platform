@@ -46,6 +46,12 @@
   color: #b3261e; /* no error token exists */
 }
 
+/* Who runs the site, quietly under the form (Karson, 2026-12). */
+.site-gate-legal {
+  margin-top: 8px;
+  color: var(--text-grey);
+}
+
 :root[data-client='mobile'] .site-gate {
   padding: 208px var(--grid-margin) 64px;
 }

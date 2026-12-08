@@ -89,6 +89,7 @@ export function SiteGate({ children }: { children: ReactNode }) {
       <p className="site-gate-error" role="alert">
         {error}
       </p>
+      <p className="site-gate-legal">Life is Greater than Numbers is a 501(c)(3) nonprofit organization. EIN: 33-2376438</p>
     </main>
   );
 }
