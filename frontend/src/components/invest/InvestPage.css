@@ -1,10 +1,10 @@
 /* Invest. Figma "INVEST", at 1920:
-   - left (x=40): "Invest" in the 48 size (now 36px); ~44px under it the
-     Givebutter widget, 358 wide; ~80px under that the giving details (~340
-     wide) and the grey small print;
+   - left (x=40): "Invest" in the 48 size (now 36px), then the giving
+     details (~340 wide) and the grey small print;
    - right (from the 660 line): the two-line intro, then Build / Share / Give
-     as ruled rows with names in the 48 size and a 14px caret; an open row's
-     copy, bullet list and button below its name. */
+     as ruled rows with names in the 48 size and a 14px caret (an open row's
+     copy, bullet list and button below its name), then the Givebutter
+     widget, 358 wide (moved from the left column, Justin). */
 
 .invest {
   display: grid;
@@ -22,17 +22,16 @@
   line-height: var(--leading-display);
 }
 
-/* Its top just above the bottom of "Build" to the right (Justin, after
-   seeing it live): 44 rather than the frame's ~95. */
+/* Under the Give row, which a rule closes. */
 .invest-widget {
   width: calc(358 * var(--dp));
   min-width: 300px;
-  margin-top: calc(44 * var(--vdp));
+  margin-top: calc(48 * var(--vdp));
 }
 
 .invest-side-text {
   max-width: 330px;
-  margin-top: calc(80 * var(--vdp));
+  margin-top: calc(44 * var(--vdp));
 }
 
 .invest-side-text p + p {
@@ -53,6 +52,10 @@
 
 .invest-row {
   border-top: 1px solid var(--rule);
+}
+
+.invest-row:last-of-type {
+  border-bottom: 1px solid var(--rule);
 }
 
 /* The intro: its first line level with "Invest" beside it (capital tops
@@ -130,8 +133,8 @@
 
 /* ---- Mobile (no frame yet: a POC in the mobile frames' type and
    spacing). One column: the title, the intro and the Build / Share / Give
-   rows, then the Givebutter widget (UX: after the rows), then the gift and
-   tax lines at the foot. */
+   rows with the Givebutter widget under them, then the gift and tax lines
+   at the foot. */
 :root[data-client='mobile'] .invest {
   display: flex;
   flex-direction: column;
@@ -147,10 +150,13 @@
 }
 
 :root[data-client='mobile'] .invest-widget {
-  order: 3;
   width: 100%;
   min-width: 0;
   margin-top: 56px;
+}
+
+:root[data-client='mobile'] .invest-row:last-of-type {
+  border-bottom: none;
 }
 
 :root[data-client='mobile'] .invest-main {

@@ -2,7 +2,8 @@
  * BtsPhotos -- photos for the story's behind-the-scenes page ("How this film
  * was made"): the gallery (up to nine; upload, caption, reorder, delete), or,
  * with `kind` 'hero' / 'logo', the page's one large picture or its logo
- * (upload replaces, delete clears).
+ * (upload replaces, delete clears). 'poster' and 'teaser' are the story's
+ * pictures on the home page (Details tab), single in the same way.
  *
  * Photos are shrunk in this browser before upload (longest side 2400px for
  * the large picture, 1600px otherwise; JPEG, or PNG for a logo so its
@@ -14,7 +15,7 @@ import { API_URL, adminFetch, getToken } from '../adminClient';
 import { Alert, Note, Section } from './Fields';
 import type { PanelProps } from './Fields';
 
-export type PhotoKind = 'bts' | 'hero' | 'logo';
+export type PhotoKind = 'bts' | 'hero' | 'logo' | 'poster' | 'teaser';
 
 /** The gallery is a 3 x 3 grid; the server holds it to this too. */
 const MAX_GALLERY = 9;
@@ -171,6 +172,18 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
     maxSide: 1200,
     png: true,
   },
+  poster: {
+    title: 'Poster',
+    note: 'The picture on this story\u2019s card on the home page, in place of the video\u2019s frame. A wide image (16:9) works best; leave empty to keep the frame.',
+    maxSide: 1600,
+    png: false,
+  },
+  teaser: {
+    title: 'Teaser picture',
+    note: 'On the card before the story goes live. A wide image (16:9) works best.',
+    maxSide: 1600,
+    png: false,
+  },
   bts: {
     title: 'Gallery',
     note: `Up to ${MAX_GALLERY} photos, three to a row, in this order.`,
@@ -182,6 +195,8 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
 function photosOf(capsule: CapsuleDetail, kind: PhotoKind): CapsulePhoto[] {
   if (kind === 'hero') return capsule.bts_hero ? [capsule.bts_hero] : [];
   if (kind === 'logo') return capsule.bts_logo ? [capsule.bts_logo] : [];
+  if (kind === 'poster') return capsule.poster ? [capsule.poster] : [];
+  if (kind === 'teaser') return capsule.teaser_image ? [capsule.teaser_image] : [];
   return capsule.bts_photos ?? [];
 }
 

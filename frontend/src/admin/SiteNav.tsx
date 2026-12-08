@@ -3,11 +3,11 @@
  * - Feedback and requests (first, as it is what needs answering): notes from
  *   "Improve this question / section", reports on Storyboard stories, and
  *   filmmakers' requests to claim a guide;
- * - Site pages: the About pages, the pages of their own (A witness through
+ * - Site pages: the home page's demo video, the About pages, the pages of their own (A witness through
  *   time, Privacy / terms / accessibility, For filmmakers, Invest) and the
  *   Universal guide every story's Reflect and Practice share.
  */
-export const SITE_PAGES = ['about', 'witness', 'legal', 'filmmakers', 'invest', 'guide', 'feedback', 'reports', 'requests'] as const;
+export const SITE_PAGES = ['home', 'about', 'witness', 'legal', 'filmmakers', 'invest', 'guide', 'feedback', 'reports', 'requests'] as const;
 export type SitePage = (typeof SITE_PAGES)[number];
 
 interface SiteNavProps {
@@ -33,6 +33,7 @@ const GROUPS: { title: string; pages: { id: SitePage; title: string; sub: string
   {
     title: 'Site pages',
     pages: [
+      { id: 'home', title: 'Home page', sub: 'The (i) demo video' },
       { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
       { id: 'witness', title: 'A witness through time', sub: 'The intro and the quotes, by era' },
       { id: 'legal', title: 'Privacy, terms, accessibility', sub: 'From the footer' },

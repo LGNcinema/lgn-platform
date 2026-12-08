@@ -257,10 +257,12 @@ interface StoryFootProps {
 }
 
 /**
- * The buttons at the foot of the panel's left column. Watch: "Beyond the
- * Screen" (the filmmaker's interview in LGN's YouTube series, when the story
- * has one) over "Behind the film". Reflect and Practice: "Add to the
- * storyboard".
+ * The foot of the panel's left column. Reflect and Practice: "Add to the
+ * storyboard". Watch (Karson's mock, 2026-12): two short sections, each a
+ * caps label over a rule, a line of text and its button, so the steps after
+ * the film aren't missed -- "Behind the film" (the story's Behind the film
+ * page) over "Beyond the Screen" (the filmmaker's interview in LGN's YouTube
+ * series), each shown when the story has it.
  */
 export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }: StoryFootProps) {
   if (section !== 'watch') {
@@ -274,15 +276,27 @@ export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }:
   if (!interview && !onOpenMaking) return null;
   return (
     <>
-      {interview && (
-        <a className="lgn-btn" href={interview} target="_blank" rel="noopener noreferrer">
-          Beyond the Screen
-        </a>
-      )}
       {onOpenMaking && (
-        <button type="button" className="lgn-btn" onClick={onOpenMaking}>
-          Behind the film
-        </button>
+        <section className="story-foot-block" aria-label="Behind the film">
+          <p className="lgn-label story-foot-label">Behind the film</p>
+          <div className="story-foot-row">
+            <p>Who made it, why, and how.</p>
+            <button type="button" className="lgn-btn" onClick={onOpenMaking}>
+              Take a closer look
+            </button>
+          </div>
+        </section>
+      )}
+      {interview && (
+        <section className="story-foot-block" aria-label="Beyond the Screen">
+          <p className="lgn-label story-foot-label">Beyond the Screen</p>
+          <div className="story-foot-row">
+            <p>The filmmaker goes first with the reflection questions and practices they chose.</p>
+            <a className="lgn-btn" href={interview} target="_blank" rel="noopener noreferrer">
+              Meet the filmmaker
+            </a>
+          </div>
+        </section>
       )}
     </>
   );

@@ -60,7 +60,9 @@
   transition: color 0.15s;
 }
 
-.cf-hero-tagline:hover {
+/* Grey on hover, like "How it works." (after the shared .cf-text-btn hover,
+   so it wins). */
+.cf-hero-tagline.cf-text-btn:hover {
   color: var(--text-grey);
 }
 
@@ -103,10 +105,6 @@
   width: 360px;
 }
 
-/* type=search adds a clear button and rounding in some browsers. */
-.cf-search-field::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-}
 
 .cf-hero-note {
   margin-top: 16px;
@@ -131,6 +129,15 @@
 
 .cf-presents-text .cf-text-btn:hover {
   color: var(--text-grey);
+}
+
+/* "How guides work." and "How it works.": the two links inside running text
+   are underlined, so they read as links (Karson, 2026-12) -- on desktop and
+   phones. Colour and hover as before. */
+.cf-inline-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 .cf-text-btn:focus-visible {
@@ -324,6 +331,11 @@
   background: var(--placeholder-box);
 }
 
+/* The next story's teaser: a film card that doesn't open. */
+.cf-card--teaser.is-still {
+  cursor: default;
+}
+
 /* The coming-soon card: centred grey caps. */
 .cf-card--coming {
   display: flex;
@@ -437,6 +449,47 @@ button.cf-card--coming {
   .cf-search > .lgn-btn {
     align-self: flex-start;
   }
+}
+
+/* The (i) demo button: a grey disc fixed at the bottom right of the home
+   page, on the grid margin. */
+.cf-demo-btn {
+  position: fixed;
+  right: var(--grid-margin);
+  bottom: 32px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--text-grey);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: var(--weight-display);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.cf-demo-btn:hover {
+  background: #5c5c5c;
+}
+
+.cf-demo-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.cf-demo-dialog {
+  width: 960px;
+}
+
+.cf-demo-body {
+  margin-top: 28px;
 }
 
 /* ---- Mobile (Figma mobile "HOME", at 402) ----
@@ -573,4 +626,17 @@ button.cf-card--coming {
 /* The carets sit in the margins, centred on the card. */
 :root[data-client='mobile'] .cf-caret {
   padding: 12px 8px;
+}
+
+/* The (i): a little in from the corner, without a hover colour. */
+:root[data-client='mobile'] .cf-demo-btn {
+  bottom: 24px;
+}
+
+:root[data-client='mobile'] .cf-demo-btn:hover {
+  background: var(--text-grey);
+}
+
+:root[data-client='mobile'] .cf-demo-btn:focus-visible {
+  outline: none;
 }

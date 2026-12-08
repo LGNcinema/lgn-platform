@@ -21,7 +21,9 @@ export type StoryTextKey =
   | 'bts_credits'
   | 'bts_filmmaker'
   | 'bts_intention'
-  | 'bts_process';
+  | 'bts_process'
+  | 'teaser_title'
+  | 'teaser_text';
 
 export interface StoryFieldSpec {
   key: StoryTextKey;

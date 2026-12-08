@@ -13,14 +13,12 @@ interface Props {
 /** The Givebutter donation widget's id (edited in Givebutter). */
 const GIVEBUTTER_WIDGET_ID = 'Lyl381';
 
-const GIVE_URL = 'https://donate.stripe.com/cNi9AT2g6fxc6j1bs4cjS00';
-
 type Row = { key: string; title: string; body?: ReactNode };
 
 /**
- * Invest. Figma "INVEST": "Invest", the Givebutter donation widget and the
- * giving details on the left; on the right an intro and three ruled rows --
- * Build, Share, Give -- all closed to start (UX). The text is the admin's
+ * Invest. Figma "INVEST": "Invest" and the giving details on the left; on
+ * the right an intro, three ruled rows -- Build, Share, Give -- all closed
+ * to start (UX), and the Givebutter donation widget under them. The text is the admin's
  * (Site pages > Invest); two Give lines there are still placeholders.
  */
 export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
@@ -58,14 +56,7 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
     {
       key: 'give',
       title: 'Give',
-      body: (
-        <>
-          <RichText text={texts?.invest_give} className="invest-row-text" />
-          <a className="lgn-btn invest-btn" href={GIVE_URL} target="_blank" rel="noopener noreferrer">
-            Give here
-          </a>
-        </>
-      ),
+      body: <RichText text={texts?.invest_give} className="invest-row-text" />,
     },
   ];
 
@@ -73,10 +64,6 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
     <div className="invest">
       <aside className="invest-side">
         <h1 className="invest-title">Invest</h1>
-        {/* Givebutter's script (index.html) fills this in. */}
-        <div className="invest-widget">
-          <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
-        </div>
         <RichText text={texts?.invest_side} className="invest-side-text" />
         <RichText text={texts?.invest_small} className="invest-small" />
       </aside>
@@ -114,6 +101,11 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
             </section>
           );
         })}
+        {/* Under the rows (Justin), on phones too. Givebutter's script
+            (index.html) fills this in. */}
+        <div className="invest-widget">
+          <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
+        </div>
       </div>
     </div>
   );

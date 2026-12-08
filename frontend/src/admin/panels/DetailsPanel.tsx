@@ -30,6 +30,8 @@ import {
   TextField,
 } from './Fields';
 import type { PanelProps } from './Fields';
+import { BtsPhotos } from './BtsPhotos';
+import { StoryFieldsForm } from './StoryFieldsForm';
 import { orNull, str, useEditState, useSaveState } from './formState';
 
 /** The subset of the capsule this panel owns -- and what PATCH returns. */
@@ -455,6 +457,25 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
         sticky
         errorId={errorId}
       />
+
+      <BtsPhotos capsule={capsule} onSaved={onSaved} kind="poster" />
+
+      <StoryFieldsForm
+        capsule={capsule}
+        onSaved={onSaved}
+        title="Before release"
+        fields={[
+          {
+            key: 'teaser_title',
+            label: 'Title on the card',
+            placeholder: 'Coming soon',
+            help: 'While this story is scheduled (and the soonest to go live), the home page shows a card for it after the newest film, laid out like the others. With nothing here or below, that card says "Coming Soon" as before.',
+          },
+          { key: 'teaser_text', label: 'Line under it', placeholder: 'A film by ...' },
+        ]}
+      />
+
+      <BtsPhotos capsule={capsule} onSaved={onSaved} kind="teaser" />
     </div>
   );
 }

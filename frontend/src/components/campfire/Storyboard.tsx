@@ -4,7 +4,8 @@ import './StoryDialogs.css';
 import { PhotoCropper } from './PhotoCropper';
 import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
 import { LgnDialog } from '../LgnDialog';
-import { FilmPicker, type PickedFilm } from '../forms/FilmPicker';
+import type { PickedFilm } from '../forms/FilmPicker';
+import { LgnFilmChooser } from '../forms/LgnFilmChooser';
 import { subscribeEmail } from '../chrome/mailchimp';
 import {
   DIMENSIONS,
@@ -13,6 +14,7 @@ import {
   fetchOtherFilmStories,
   fetchStoryboard,
   cropPhoto,
+  type PhotoCrop,
   loadPhoto,
   reportStory,
   type LoadedPhoto,
@@ -777,7 +779,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
   const [agreed, setAgreed] = useState(false);
   // The chosen photo, and where its crop sits (see PhotoCropper).
   const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
-  const [crop, setCrop] = useState({ x: 0.5, y: 0.5 });
+  const [crop, setCrop] = useState<PhotoCrop>({ x: 0.5, y: 0.5, zoom: 1 });
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -812,7 +814,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
     if (!file) return;
     try {
       setPhoto(await loadPhoto(file));
-      setCrop({ x: 0.5, y: 0.5 });
+      setCrop({ x: 0.5, y: 0.5, zoom: 1 });
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'That photo couldn’t be used.');
     } finally {
@@ -903,7 +905,14 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
           <section className="form-section">
             <p className="form-section-label lgn-label">Film tag</p>
             <p className="form-prompt">*Find and tag the film you’d like to reference in your post.</p>
-            {(!film || picking) && <FilmPicker films={films} onPick={pick} />}
+            {(!film || picking) && (
+              <LgnFilmChooser
+                note="Tagging any film is on its way."
+                films={films}
+                exclude={[film?.capsuleId, ...others.map((o) => o.capsuleId)].filter((id): id is number => id !== undefined)}
+                onPick={pick}
+              />
+            )}
             {(film || others.length > 0) && (
               <>
                 <p className="form-prompt">Your selected films</p>
@@ -991,7 +1000,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                 onChange={(e) => void handlePhoto(e.target.files?.[0])}
               />
             </div>
-            {photo && <PhotoCropper photo={photo} position={crop} onChange={setCrop} />}
+            {photo && <PhotoCropper photo={photo} crop={crop} onChange={setCrop} />}
             {photoError && (
               <p className="storyboard-form-error" role="alert">
                 {photoError}

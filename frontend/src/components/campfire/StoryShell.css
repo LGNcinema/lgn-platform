@@ -215,6 +215,34 @@
   padding-top: 32px;
 }
 
+/* Watch's sections at the foot (StoryFoot): a caps label over a rule, then
+   the line of text on the left and its button on the right. */
+.story-shell-foot:has(.story-foot-block) {
+  align-items: stretch;
+  gap: 28px;
+}
+
+.story-foot-label {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.story-foot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.story-foot-row > p {
+  max-width: 260px;
+}
+
+.story-foot-row > .lgn-btn {
+  flex: none;
+}
+
 .story-shell-geme {
   margin-top: auto;
   padding: 0;
@@ -375,4 +403,15 @@
 
 :root[data-client='mobile'] .story-shell-labels--foot .story-shell-support {
   max-width: 5em;
+}
+
+/* Phones: each section's button under its text, the column being too narrow
+   for both side by side. */
+:root[data-client='mobile'] .story-foot-row {
+  flex-direction: column;
+  gap: 14px;
+}
+
+:root[data-client='mobile'] .story-foot-row > p {
+  max-width: none;
 }

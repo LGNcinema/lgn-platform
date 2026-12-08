@@ -22,6 +22,7 @@ import { GuidePanel } from './panels/GuidePanel';
 import { SaveAllBar } from './panels/Fields';
 import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
 import { StoryReportsPanel } from './panels/StoryReportsPanel';
+import { HomePagePanel } from './panels/HomePagePanel';
 import { InvestPagePanel } from './panels/InvestPagePanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
@@ -599,6 +600,10 @@ export function AdminApp() {
               <div className="admin-panel">
                 <SaveAllBar />
                 <FilmmakersPagePanel />
+              </div>
+            ) : sitePage === 'home' ? (
+              <div className="admin-panel">
+                <HomePagePanel />
               </div>
             ) : sitePage === 'invest' ? (
               <div className="admin-panel">

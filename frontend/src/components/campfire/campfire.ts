@@ -274,18 +274,27 @@ export async function loadPhoto(file: File): Promise<LoadedPhoto> {
   }
 }
 
+/** Where the frame sits over the photo: x / y across its spare width and
+ *  height (0..1), and how far it is zoomed in past filling the frame (1..). */
+export interface PhotoCrop {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 /**
- * The part of `photo` that fills PHOTO_FRAME, as a JPEG data URL. `position`
- * is where the frame sits over the photo's spare width / height, 0..1 on
- * each axis -- exactly what CSS `object-position: x% y%` with `object-fit:
- * cover` shows, so the crop matches the preview the author dragged.
+ * The part of `photo` that fills PHOTO_FRAME, as a JPEG data URL: the photo
+ * scaled to cover the frame, times `zoom`, with the frame at x / y across
+ * what spills over -- the same sums PhotoCropper's preview uses, so the crop
+ * matches what the author chose.
  */
-export async function cropPhoto(photo: LoadedPhoto, position: { x: number; y: number }): Promise<string> {
+
+export async function cropPhoto(photo: LoadedPhoto, position: PhotoCrop): Promise<string> {
   const img = new Image();
   img.src = photo.src;
   await img.decode();
   const { width: W, height: H } = PHOTO_FRAME;
-  const scale = Math.max(W / photo.width, H / photo.height);
+  const scale = Math.max(W / photo.width, H / photo.height) * position.zoom;
   const sw = W / scale;
   const sh = H / scale;
   const sx = (photo.width - sw) * position.x;

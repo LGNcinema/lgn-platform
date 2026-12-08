@@ -55,6 +55,10 @@ class Capsule(Base):
     # site-wide version in guide_texts, is always offered beside them.
     reflect_tier = Column(String(16), nullable=False, default="filmmaker")
     practice_tier = Column(String(16), nullable=False, default="filmmaker")
+    # The card for this story on the home page before it goes live (with the
+    # 'teaser' photo; migrations/20261208120000_story_poster_and_teaser.sql).
+    teaser_title = Column(Text, nullable=True)
+    teaser_text = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     @hybrid_property
@@ -109,6 +113,16 @@ class Capsule(Base):
     def bts_logo(self):
         """The distributor / production company logo on that page."""
         return next(iter(self._photo_refs("logo")), None)
+
+    @property
+    def poster(self):
+        """The picture on the home page's card, in place of the video's frame."""
+        return next(iter(self._photo_refs("poster")), None)
+
+    @property
+    def teaser_image(self):
+        """The picture on the home page's card before the story goes live."""
+        return next(iter(self._photo_refs("teaser")), None)
 
 class Film(Base):
     __tablename__ = "films"
