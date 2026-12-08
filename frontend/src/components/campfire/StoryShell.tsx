@@ -149,7 +149,13 @@ export function StoryShell({
   );
 
   const back = (
-    <button type="button" className="story-shell-back" aria-label="Back to Go Beyond" onClick={onBackToCampfire}>
+    <button
+      type="button"
+      className="story-shell-back"
+      aria-label="Back to LGN Presents"
+      data-label="LGN Presents"
+      onClick={onBackToCampfire}
+    >
       &lt;
     </button>
   );

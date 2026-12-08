@@ -496,16 +496,23 @@ button.cf-card--coming {
 }
 
 /* ---- Mobile (Figma mobile "HOME", at 402) ----
-   - the wordmark across the column, its top 208px down;
-   - "Watch. Reflect. Practice." ~86px under it: a tap opens its pop-up;
-   - the search field across the column, "Go beyond" centred under it, and
-     the grey note on two lines;
-   - "LGN Presents" under a rule, its two lines, then one card at a time
-     across the column (342 x 440), "<" / ">" in the margins either side.
+   - the first screen holds only the wordmark, "Watch. Reflect. Practice.",
+     the search and its note, centred top to bottom (UX, 2026-12): "LGN
+     Presents" starts below the fold;
+   - "LGN Presents" under a rule, its two lines, then one card at a time,
+     taller and narrower than the column and set on its left edge (UX mock,
+     2026-12), with ">" in the room beside it and "<" in the left margin.
      Swipe or tap the carets to move; tap the card to open the film. */
 :root[data-client='mobile'] .campfire-home {
-  padding: 208px var(--grid-margin) 128px;
+  padding: 0 var(--grid-margin) 128px;
   overflow-x: clip;
+}
+
+:root[data-client='mobile'] .cf-hero {
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 72px 0 40px;
 }
 
 :root[data-client='mobile'] .cf-hero-logo,
@@ -581,7 +588,7 @@ button.cf-card--coming {
 :root[data-client='mobile'] .cf-presents {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "heading" "text" "cards";
-  margin-top: 125px;
+  margin-top: 64px;
   padding-top: 8px;
 }
 
@@ -591,12 +598,14 @@ button.cf-card--coming {
 
 :root[data-client='mobile'] .cf-carousel {
   container-type: inline-size;
-  --card-w: 100cqw;
-  --card-h: 440px;
-  --gap: var(--grid-margin);
+  /* 310 x 500 on a 402 screen: the card from the column's left edge, ">"
+     centred in the 36px left beside it; the next card starts off screen. */
+  --card-w: calc(100cqw - 36px);
+  --card-h: 500px;
+  --gap: calc(100cqw - var(--card-w) + var(--grid-margin));
   --side-scale: 1;
-  --centre: 50%;
-  margin-top: 90px;
+  --centre: calc(var(--card-w) / 2);
+  margin-top: 72px;
 }
 
 :root[data-client='mobile'] .cf-slide:not(.is-active):not(.is-hidden):hover,
@@ -605,30 +614,44 @@ button.cf-card--coming {
 }
 
 :root[data-client='mobile'] .cf-card--film {
-  padding: 16px 16px 16px 18px;
+  padding: 16px;
 }
 
-/* The month at the card's top (the frame), the title just under it. */
+/* The month and title a fifth of the way down, the credit under them, the
+   picture at the foot (the mock). Month and credit the same size. */
 :root[data-client='mobile'] .cf-card-month {
-  margin-top: 0;
+  margin-top: 88px;
 }
 
 :root[data-client='mobile'] .cf-card-title {
   margin-top: 8px;
 }
 
+:root[data-client='mobile'] .cf-card-month,
 :root[data-client='mobile'] .cf-card-credit {
-  margin-top: auto;
+  font-size: var(--text-12);
+}
+
+:root[data-client='mobile'] .cf-card-credit {
+  margin-top: 40px;
 }
 
 :root[data-client='mobile'] .cf-card-still {
   width: 100%;
-  margin: 20px 0 0;
+  margin: auto 0 0;
 }
 
-/* The carets sit in the margins, centred on the card. */
+/* ">" in the room right of the card; "<" in the left margin. */
 :root[data-client='mobile'] .cf-caret {
   padding: 12px 8px;
+}
+
+:root[data-client='mobile'] .cf-caret--next {
+  left: calc(var(--card-w) + (100cqw - var(--card-w)) / 2);
+}
+
+:root[data-client='mobile'] .cf-caret--prev {
+  left: calc(var(--grid-margin) / -2);
 }
 
 /* The (i): a little in from the corner, without a hover colour. */

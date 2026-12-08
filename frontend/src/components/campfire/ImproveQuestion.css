@@ -104,3 +104,16 @@
 .improve-form .improve-prompt + .improve-message {
   margin-top: 16px;
 }
+
+/* Phones: "Improve this question." on its own line right under the
+   circle's button, rather than at the right (UX, 2026-12, as on desktop). */
+:root[data-client='mobile'] .question-actions,
+:root[data-client='mobile'] .reflect-actions {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+:root[data-client='mobile'] .improve-question-link {
+  margin-left: 0;
+}

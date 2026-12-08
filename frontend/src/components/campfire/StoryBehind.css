@@ -176,8 +176,24 @@
 
 :root[data-client='mobile'] .story-behind-section {
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 8px;
-  padding-bottom: 40px;
+  /* UX, 2026-12: a blank line between a section's heading and its text,
+     more room before its button, and more between sections. */
+  row-gap: 28px;
+  padding-bottom: 64px;
+}
+
+:root[data-client='mobile'] .story-behind-section-btn {
+  margin-top: 48px;
+}
+
+:root[data-client='mobile'] .story-behind-section-body p + p {
+  margin-top: 1.4em;
+}
+
+/* The distributor / production company logo smaller (UX, 2026-12). */
+:root[data-client='mobile'] .story-behind-logo {
+  max-width: min(100%, 120px);
+  max-height: 44px;
 }
 
 /* The gallery: one photo at a time (SlideRow), across the column. */

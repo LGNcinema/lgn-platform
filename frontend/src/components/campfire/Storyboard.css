@@ -571,7 +571,8 @@
 }
 
 /* ---- Mobile (Figma mobile "STORYBOARD" and its reader, at 402) ----
-   The list: "Storyboard" (32px) over a rule; the tagline, the search field
+   The list: "Storyboard" (32px) with no rule under it, as on Invest (UX,
+   2026-12, with their spacing mock); the tagline, the search field
    across the column, the filters with "Newest First" at the right, then
    "Add to the storyboard". Each month: its name over a rule, one 224px card
    (the film tag at its top, the story in 20px, the byline, "READ MORE >"),
@@ -583,7 +584,8 @@
 }
 
 :root[data-client='mobile'] .storyboard-heading {
-  padding-bottom: 6px;
+  padding-bottom: 0;
+  border-bottom: none;
   font-size: var(--text-48);
   letter-spacing: var(--track-48);
 }
@@ -593,17 +595,17 @@
   gap: 0;
   flex-direction: column;
   align-items: stretch;
-  margin-top: 18px;
+  margin-top: 44px;
 }
 
 :root[data-client='mobile'] .storyboard-search {
-  margin-top: 12px;
+  margin-top: 20px;
 }
 
 :root[data-client='mobile'] .storyboard-filters {
   order: 1;
   gap: 22px;
-  margin-top: 14px;
+  margin-top: 20px;
 }
 
 :root[data-client='mobile'] .storyboard-sort {
@@ -615,7 +617,7 @@
   align-self: flex-start;
   width: auto;
   min-width: 212px;
-  margin-top: 46px;
+  margin-top: 42px;
 }
 
 :root[data-client='mobile'] .storyboard-thanks {
@@ -624,7 +626,7 @@
 
 :root[data-client='mobile'] .storyboard-note,
 :root[data-client='mobile'] .storyboard-month {
-  margin-top: 60px;
+  margin-top: 104px;
 }
 
 :root[data-client='mobile'] .storyboard-month + .storyboard-month {
