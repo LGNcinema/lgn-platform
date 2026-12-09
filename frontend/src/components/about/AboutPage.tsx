@@ -5,11 +5,11 @@ import type { AboutContent, AboutPageKey, AboutSection, Person, PersonCategory }
 import type { AboutSubView } from '../chrome/SiteHeader';
 import { RichText } from '../RichText';
 import { useClient } from '../../client';
+import { LifeRotator } from './LifeRotator';
 
 interface Props {
   sub: AboutSubView;
   onSelect: (sub: AboutSubView) => void;
-  theme: 'light' | 'dark';
   /** Render this content instead of fetching the published pages (the
    *  admin's preview of the working copy). */
   content?: AboutContent;
@@ -58,7 +58,7 @@ export function useAboutContent(content?: AboutContent): AboutLoad {
  * The text is edited in the admin's About pages (sections and people), so
  * it is fetched; the layout, menu and photos are fixed.
  */
-export function AboutPage({ sub, onSelect, theme, content }: Props) {
+export function AboutPage({ sub, onSelect, content }: Props) {
   const load = useAboutContent(content);
   const mobile = useClient() === 'mobile';
 
@@ -121,10 +121,7 @@ export function AboutPage({ sub, onSelect, theme, content }: Props) {
         {sub === 'life-numbers' && (
           <>
             <h1 className="about-wordmark">
-              <img
-                src={theme === 'dark' ? '/images/lgn-logo-registered-white.svg' : '/images/lgn-logo-registered.svg'}
-                alt="Life > Numbers"
-              />
+              <LifeRotator />
             </h1>
             <Sections items={sections('life-numbers')} />
           </>
@@ -198,9 +195,12 @@ function Sections({ items }: { items: AboutSection[] }) {
 }
 
 /** A name and role on the left; the bio and "A film that moved him: ..." on
- *  the right; a rule above each. */
+ *  the right; a rule above each. A "why" follows the year as its own
+ *  sentence: "... (2012). Why it moved them." */
 function PersonRow({ person }: { person: Person }) {
   const film = person.film_title?.trim();
+  const year = person.film_year?.trim();
+  const why = person.film_why?.trim();
   return (
     <article className="about-person">
       <div className="about-person-id">
@@ -219,7 +219,8 @@ function PersonRow({ person }: { person: Person }) {
             ) : (
               <span className="rich-link">{film}</span>
             )}
-            {person.film_year && ` (${person.film_year})`}
+            {year && ` (${year})`}
+            {why && `. ${/[.!?]["'”’)]*$/.test(why) ? why : `${why}.`}`}
           </p>
         )}
       </div>

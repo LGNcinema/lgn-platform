@@ -222,6 +222,15 @@
   gap: 28px;
 }
 
+/* Where the column is too narrow for a block's text and button side by side
+   (about 1600px windows and narrower), it squeezes; keep it clear of the
+   video (Karson, 2026-12: they touched). One column below 1025px. */
+@media (min-width: 1025px) {
+  .story-shell-foot:has(.story-foot-block) {
+    max-width: calc(100% - 32px);
+  }
+}
+
 .story-foot-label {
   padding-bottom: 4px;
   border-bottom: 1px solid var(--rule);

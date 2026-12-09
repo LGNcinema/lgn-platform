@@ -322,7 +322,7 @@
   outline-offset: 2px;
 }
 
-/* At the posted size (840 wide), smaller when the window is, and never
+/* 840 wide (the photo is sent at 1260), smaller when the window is, and never
    taller than it (an older, taller photo is fitted inside). */
 .storyboard-photo-dialog {
   width: fit-content;
