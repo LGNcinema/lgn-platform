@@ -359,7 +359,7 @@ export function FilmPanel({ capsule, onSaved }: PanelProps) {
             disabled={save.saving}
             placeholder="https://i.vimeocdn.com/video/..."
             onChange={(value) => setDerived('thumbnail_url', value)}
-            help="Usually leave blank: for Vimeo, saving auto-fetches the real poster frame (and the runtime) from Vimeo. Only fill this in to override that."
+            help="Usually leave blank: for Vimeo, saving auto-fetches the real poster frame (and the runtime) from Vimeo. Only fill this in to override that. To use a picture of your own, upload a Video still below; it takes the place of this one."
           />
           <TextField
             label="Captions URL"

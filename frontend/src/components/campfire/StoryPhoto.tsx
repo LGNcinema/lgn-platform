@@ -41,20 +41,25 @@ export function FramedImg({
   crop,
   alt = '',
   onError,
+  eager,
 }: {
   className: string;
   src: string;
   crop?: PhotoCrop | null;
   alt?: string;
   onError?: () => void;
+  /** Load straight away (a picture at the top of the page), not lazily. */
+  eager?: boolean;
 }) {
+  const loading = eager ? undefined : ('lazy' as const);
+  const decoding = eager ? undefined : ('async' as const);
   if (!crop || crop.zoom <= 1) {
     const at = crop && (crop.x !== 0.5 || crop.y !== 0.5) ? { objectPosition: `${crop.x * 100}% ${crop.y * 100}%` } : undefined;
-    return <img className={className} src={src} alt={alt} loading="lazy" decoding="async" style={at} onError={onError} />;
+    return <img className={className} src={src} alt={alt} loading={loading} decoding={decoding} style={at} onError={onError} />;
   }
   return (
     <span className={`framed-img ${className}`}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" style={framedStyle(crop)} onError={onError} />
+      <img src={src} alt={alt} loading={loading} decoding={decoding} style={framedStyle(crop)} onError={onError} />
     </span>
   );
 }
