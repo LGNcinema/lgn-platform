@@ -149,8 +149,8 @@
   order: 3;
   width: 100%;
   min-width: 0;
-  /* Half the earlier 96px under the rows (UX, 2026-12). */
-  margin-top: 48px;
+  /* Close under the rows (UX, 2026-12). */
+  margin-top: 24px;
 }
 
 :root[data-client='mobile'] .invest-main {
