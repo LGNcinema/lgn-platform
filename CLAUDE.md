@@ -180,7 +180,7 @@ licensed font files (see Fonts).
   changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
   in `index.html`; edited in Givebutter, not here) in the left column under
-  the giving details (on phones after the rows). The text
+  the giving details (on phones inside the Give row). The text
   is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
   buttons are in the code.
 - **Footer "Join us":** a button opening Givebutter's signup form

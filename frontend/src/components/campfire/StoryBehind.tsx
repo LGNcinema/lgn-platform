@@ -75,7 +75,13 @@ export function StoryBehind({ capsule, onBack }: Props) {
 
   return (
     <div className="story-behind">
-      <button type="button" className="story-shell-back" aria-label={`Back to ${capsule.title}`} onClick={onBack}>
+      <button
+        type="button"
+        className="story-shell-back"
+        aria-label={`Back to ${capsule.title}`}
+        data-label={capsule.title}
+        onClick={onBack}
+      >
         &lt;
       </button>
 

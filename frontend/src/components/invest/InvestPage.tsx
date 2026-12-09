@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import './InvestPage.css';
 import { RichText } from '../RichText';
 import { useGuideTexts } from '../campfire/guide';
+import { useClient } from '../../client';
 
 interface Props {
   /** "Storyboard >" under Share. */
@@ -20,10 +21,20 @@ type Row = { key: string; title: string; body?: ReactNode };
  * donation widget on the left; on the right an intro and three ruled rows --
  * Build, Share, Give -- all closed to start (UX). The text is the admin's
  * (Site pages > Invest); two Give lines there are still placeholders.
+ * Phones: one column, the widget inside the Give row.
  */
 export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const ids = useId();
+  const mobile = useClient() === 'mobile';
+
+  // Givebutter's script (index.html) fills this in. Under the giving details
+  // on desktop (Justin); on phones inside the Give row (UX, 2026-12).
+  const widget = (
+    <div className="invest-widget">
+      <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
+    </div>
+  );
 
   // The text is edited in the admin (Site pages > Invest); the titles and
   // buttons are fixed here.
@@ -56,7 +67,12 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
     {
       key: 'give',
       title: 'Give',
-      body: <RichText text={texts?.invest_give} className="invest-row-text" />,
+      body: (
+        <>
+          <RichText text={texts?.invest_give} className="invest-row-text" />
+          {mobile && widget}
+        </>
+      ),
     },
   ];
 
@@ -66,11 +82,7 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
         <h1 className="invest-title">Invest</h1>
         <RichText text={texts?.invest_side} className="invest-side-text" />
         <RichText text={texts?.invest_small} className="invest-small" />
-        {/* Under the giving details (Justin); on phones after the rows.
-            Givebutter's script (index.html) fills this in. */}
-        <div className="invest-widget">
-          <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
-        </div>
+        {!mobile && widget}
       </aside>
 
       <div className="invest-main">

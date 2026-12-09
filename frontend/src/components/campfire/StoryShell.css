@@ -338,7 +338,8 @@
   min-height: 0;
   gap: 0;
   margin-top: 20px;
-  padding: 11px 15px 11px 14px;
+  /* A little more room around everything in the panel (UX, 2026-12). */
+  padding: 16px 20px;
 }
 
 :root[data-client='mobile'] .story-shell-labels {
@@ -346,6 +347,12 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
+}
+
+/* The four corner labels a size down from the 12px caps (UX, 2026-12). */
+:root[data-client='mobile'] .story-shell-labels,
+:root[data-client='mobile'] .story-shell-label-btn {
+  font-size: 11px;
 }
 
 :root[data-client='mobile'] .story-shell-tier {
@@ -416,17 +423,28 @@
   max-width: 5em;
 }
 
-/* Phones: "< Back" rather than a bare "<", an easier target to read and hit
-   (Karson, 2026-12). The button's aria-label already names where it goes. */
+/* Phones: "<" with where it goes, an easier target to read and hit: "<
+   LGN Presents" on the film page, "< (the film's title)" on Behind the film
+   (UX, 2026-12). The text is the button's data-label. */
 :root[data-client='mobile'] .story-shell-back::after {
-  content: '\00a0 Back';
+  content: '\00a0 ' attr(data-label);
 }
 
-/* Phones: each section's button under its text, the column being too narrow
-   for both side by side. */
+/* Phones (UX mock, 2026-12): each block a caps label over its rule, the
+   line of text, then its button well under the text; the two blocks set
+   further apart. */
+:root[data-client='mobile'] .story-shell-foot:has(.story-foot-block) {
+  gap: 64px;
+}
+
+:root[data-client='mobile'] .story-foot-label {
+  padding-bottom: 6px;
+}
+
 :root[data-client='mobile'] .story-foot-row {
   flex-direction: column;
-  gap: 14px;
+  gap: 28px;
+  margin-top: 16px;
 }
 
 :root[data-client='mobile'] .story-foot-row > p {
@@ -434,5 +452,5 @@
 }
 
 :root[data-client='mobile'] .story-foot-row > .lgn-btn {
-  width: 200px;
+  width: 184px;
 }

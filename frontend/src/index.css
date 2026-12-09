@@ -482,6 +482,9 @@ textarea.lgn-field {
   --text-48: 32px;
   --control-height: 36px;
   --btn-min-width: 140px;
+  /* Body copy one step looser than desktop's ratio (UX, 2026-12: 16/20,
+     closer to how desktop's lines read). Display sizes keep 1.1. */
+  --leading: 1.25;
   /* The floating header is the 28px icon, 28px down. */
   --header-top: 28px;
   --header-pill-height: 28px;
@@ -794,7 +797,7 @@ textarea.lgn-field {
    the era (on its first entry), the source, the date in grey, the words. */
 :root[data-client='mobile'] .timeline-view-wrapper {
   padding: 150px var(--grid-margin) 120px;
-  line-height: 18px;
+  line-height: 19px;
 }
 
 :root[data-client='mobile'] .timeline-header-grid,
