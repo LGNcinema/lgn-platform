@@ -1,7 +1,7 @@
-/* "Improve this question." -- small grey text at the right of an open
-   circle, level with its buttons (Figma "PRACTICE"). */
+/* "Improve this question." -- small grey text on its own line right under
+   an open circle's button (UX, 2026-12; it was at the right, level with
+   the button, in Figma "PRACTICE"). */
 .improve-question-link {
-  margin-left: auto;
   padding: 0;
   border: none;
   background: none;
@@ -22,12 +22,12 @@
   outline-offset: 2px;
 }
 
-/* The row it shares with the circle's buttons. */
+/* The circle's button with "Improve this question." under it. */
 .question-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
 
 /* Figma popup 8: the reasons as chips, then the better question, a name to
@@ -103,17 +103,4 @@
 
 .improve-form .improve-prompt + .improve-message {
   margin-top: 16px;
-}
-
-/* Phones: "Improve this question." on its own line right under the
-   circle's button, rather than at the right (UX, 2026-12, as on desktop). */
-:root[data-client='mobile'] .question-actions,
-:root[data-client='mobile'] .reflect-actions {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-:root[data-client='mobile'] .improve-question-link {
-  margin-left: 0;
 }

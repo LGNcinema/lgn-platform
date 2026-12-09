@@ -165,7 +165,7 @@ On `mobile` (phones only; desktop renders unchanged):
 - Storyboard: no rule under the title; the top section spaced to UX's mock.
 - Film page: "< LGN Presents" back link; more padding in the grey panel;
   the four corner labels at 11px; "Improve this question." on its own line
-  under the button; Behind the film / Beyond the Screen spaced to UX's mock.
+  under the button (desktop too, since 2026-12-09); Behind the film / Beyond the Screen spaced to UX's mock.
 - Behind the film: "< (film title)" back link; a blank line between each
   section's heading and text, more room before its button and between
   sections; the distributor / production logo smaller (120 x 44 max).
