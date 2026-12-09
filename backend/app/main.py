@@ -121,7 +121,7 @@ app = FastAPI(
 
 @app.middleware("http")
 async def site_gate_middleware(request: Request, call_next):
-    if not site_gate.is_active() or not site_gate.needs_pass(request.url.path) or request.method == "OPTIONS":
+    if not site_gate.is_active() or not site_gate.needs_pass(request.url.path, request.method) or request.method == "OPTIONS":
         return await call_next(request)
     if not site_gate.verify_cookie(request.cookies.get(site_gate.COOKIE_NAME)):
         return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": "site_locked"})

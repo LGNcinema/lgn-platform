@@ -4,7 +4,7 @@
    below the baseline for the words' descenders (294 units, ~22px); the
    negative margins keep the L's top and baseline where the logo's were. */
 .life-rotator {
-  position: relative;
+  display: block;
   width: calc(520 * var(--dp));
   max-width: 100%;
   margin-top: calc(-3 * var(--dp));
@@ -13,6 +13,7 @@
 
 .life-rotator-frames {
   position: relative;
+  display: block;
   aspect-ratio: 6830 / 1241;
 }
 
@@ -24,26 +25,18 @@
   mask: var(--frame) no-repeat 0 0 / 100% 100%;
 }
 
-/* Pause / Play: a small grey caps label under the end of the box. */
-.life-rotator-pause {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  padding: 4px 0;
+/* The words are the pause / play button. */
+.life-rotator--toggle {
+  padding: 0;
   border: none;
   background: none;
-  color: var(--text-grey);
-  font-family: inherit;
+  color: inherit;
   cursor: pointer;
 }
 
-.life-rotator-pause:hover {
-  color: var(--primary);
-}
-
-.life-rotator-pause:focus-visible {
+.life-rotator--toggle:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 /* Phones: as wide, letter for letter, as the logo was across the frame. */
@@ -53,6 +46,6 @@
   margin-bottom: calc(-22 / 604 * 100%);
 }
 
-:root[data-client='mobile'] .life-rotator-pause:focus-visible {
+:root[data-client='mobile'] .life-rotator--toggle:focus-visible {
   outline: none;
 }

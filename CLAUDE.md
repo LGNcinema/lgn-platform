@@ -235,9 +235,10 @@ licensed font files (see Fonts).
   3 Jan 2027): the whole site behind one password, `SITE_PASSWORD` in
   Vercel's environment (none set: no gate). The API refuses `/api` without
   the pass (an HttpOnly cookie) except `/api/site-access` and the admin's;
-  an admin login also gives the pass. Gated responses can't be CDN-cached
-  (photos keep only their browser max-age), so pages are slower until
-  launch. `app/site_gate.py` and
+  an admin login also gives the pass. Reading published stories and photos
+  is open (`OPEN_READS`, GET only) so Vercel's CDN can cache them; other
+  gated responses can't be CDN-cached (they keep only their browser
+  max-age). `app/site_gate.py` and
   `components/chrome/SiteGate.tsx`. It opens by itself at launch; then
   retire it: delete both, the middleware and endpoints in `main.py`,
   `SITE_PASSWORD` in config and on Vercel.

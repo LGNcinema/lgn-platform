@@ -9,7 +9,8 @@ import './LifeRotator.css';
  * theme included).
  *
  * Accessibility, as delivered: never more than three changes a second
- * (WCAG 2.3.1), a Pause / Play button because it loops (2.2.2), the still
+ * (WCAG 2.3.1), pause / play by clicking the words because it loops
+ * (2.2.2, the button's title says which), the still
  * "Life > Money" for reduced motion, and one label for screen readers.
  */
 const WORDS = ['money', 'data', 'tech', 'scores', 'age', 'odds', 'speed'] as const;
@@ -37,35 +38,35 @@ export function LifeRotator() {
   }, [stopped]);
 
   const shown = reducedMotion ? 0 : index;
+  const frames = (
+    <span
+      className="life-rotator-frames"
+      role="img"
+      aria-label="Life is greater than money, data, tech, scores, age, odds and speed."
+    >
+      {WORDS.map((word, i) => (
+        <span
+          key={word}
+          aria-hidden="true"
+          className="life-rotator-frame"
+          style={{
+            ['--frame' as string]: `url(/tenets/life-${word}.svg)`,
+            visibility: i === shown ? 'visible' : 'hidden',
+          }}
+        />
+      ))}
+    </span>
+  );
+  if (reducedMotion) return <span className="life-rotator">{frames}</span>;
+  // Clicking (or Enter / Space on) the words pauses and plays them.
   return (
-    <div className="life-rotator">
-      <div
-        className="life-rotator-frames"
-        role="img"
-        aria-label="Life is greater than money, data, tech, scores, age, odds and speed."
-      >
-        {WORDS.map((word, i) => (
-          <span
-            key={word}
-            aria-hidden="true"
-            className="life-rotator-frame"
-            style={{
-              ['--frame' as string]: `url(/tenets/life-${word}.svg)`,
-              visibility: i === shown ? 'visible' : 'hidden',
-            }}
-          />
-        ))}
-      </div>
-      {!reducedMotion && (
-        <button
-          type="button"
-          className="lgn-label life-rotator-pause"
-          aria-pressed={paused}
-          onClick={() => setPaused((p) => !p)}
-        >
-          {paused ? 'Play' : 'Pause'}
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      className="life-rotator life-rotator--toggle"
+      title={paused ? 'Play' : 'Pause'}
+      onClick={() => setPaused((p) => !p)}
+    >
+      {frames}
+    </button>
   );
 }

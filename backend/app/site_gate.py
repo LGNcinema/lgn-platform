@@ -5,7 +5,8 @@ It closes the API, not just the page: this repository is public, so a gate
 that only hid the screen could be read around. Every ``/api`` request needs
 the gate's cookie except the gate's own endpoint and the admin's, which has
 its own password (an admin login also sets the cookie, so the admin's
-Preview tab -- the real page in an iframe -- keeps working).
+Preview tab -- the real page in an iframe -- keeps working), and the
+published stories and photos (below).
 
 * ``SITE_PASSWORD`` (environment) switches it on. Empty: no gate (local
   development, and any deploy that hasn't set it).
@@ -24,6 +25,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 from datetime import datetime, timezone
 
 from app.config import settings
@@ -34,6 +36,14 @@ PUBLIC_LAUNCH = datetime(2027, 1, 3, 8, 0, tzinfo=timezone.utc)
 COOKIE_NAME = "lgn_site"
 # The gate's endpoint and the admin's are reachable without the cookie.
 OPEN_PATHS = ("/api/site-access", "/api/admin/")
+# Reading published stories and their photos is open too (Justin, 2026-12):
+# a gated response can't be kept at Vercel's CDN (it would hand it to anyone,
+# skipping the check), so behind the gate every story and picture came from
+# Neon on every view and the home page was slow. These would be public on
+# 3 January anyway, and the site's pages still need the pass. GET only.
+OPEN_READS = re.compile(
+    r"/api/(capsules(/(\d+|active|upcoming))?|capsule-photos/\d+|storyboard/photos/\d+)"
+)
 
 
 def _password() -> str:
@@ -88,6 +98,8 @@ def verify_cookie(value: str | None) -> bool:
     return isinstance(expiry, int) and datetime.now(timezone.utc).timestamp() < expiry
 
 
-def needs_pass(path: str) -> bool:
+def needs_pass(path: str, method: str = "GET") -> bool:
     """Whether a request to `path` must carry the pass while the gate is up."""
+    if method in ("GET", "HEAD") and OPEN_READS.fullmatch(path):
+        return False
     return path.startswith("/api") and not path.startswith(OPEN_PATHS)
