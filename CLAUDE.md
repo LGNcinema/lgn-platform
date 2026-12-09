@@ -119,7 +119,8 @@ licensed font files (see Fonts).
   else JPEG; story pictures 3200px for the large one, 2000px otherwise),
   and served with CDN caching (`s-maxage`)
   so views don't draw on Neon's 5 GB/month transfer.
-  A story's pictures (poster, teaser, large picture, gallery; not the logo)
+  A story's pictures (poster, teaser, video still, large picture, gallery;
+  not the logo)
   keep the whole file; the admin's "Adjust" drags and zooms each in its
   frame's shape (`PhotoCropper`, as on the Storyboard), saved as
   `capsule_photos.crop_x / crop_y / crop_zoom` and applied by `FramedImg`
@@ -137,7 +138,10 @@ licensed font files (see Fonts).
   held until TMDB: the bar says so (`SearchSoon`), and For filmmakers and
   the Storyboard form offer LGN's films as chips (`LgnFilmChooser`).
 - **Home cards:** a story's card shows its uploaded poster (admin Details >
-  Poster, `capsule_photos` kind `poster`), else the video's frame. After
+  Poster, `capsule_photos` kind `poster`), else its video still, else the
+  video's frame. The **video still** (admin Watch > Video still, kind
+  `still`) is the picture on the Watch tab's player and behind the Watch
+  screen, in place of `films.thumbnail_url` (Vimeo's frame). After
   the newest comes the soonest scheduled story's teaser (Details > Before
   release: `teaser_title` / `teaser_text` and kind `teaser`, served alone by
   `/api/capsules/upcoming`), else the "Coming Soon" card.

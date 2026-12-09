@@ -209,7 +209,7 @@ class CapsulePhotoUpdate(BaseModel):
     crop: Optional[PhotoCrop] = None
 
 
-PhotoKind = Literal["bts", "hero", "logo", "poster", "teaser"]
+PhotoKind = Literal["bts", "hero", "logo", "poster", "teaser", "still"]
 
 
 class CapsulePhotoCreate(BaseModel):
@@ -230,6 +230,8 @@ class CapsuleDetail(Capsule):
     bts_logo: Optional[CapsulePhoto] = None
     # The home page card's picture, and its picture before release.
     poster: Optional[CapsulePhoto] = None
+    # The Watch tab's picture on the player, in place of the video's frame.
+    still: Optional[CapsulePhoto] = None
     teaser_image: Optional[CapsulePhoto] = None
 
     model_config = ConfigDict(from_attributes=True)

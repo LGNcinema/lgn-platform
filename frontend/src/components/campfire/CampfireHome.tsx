@@ -326,8 +326,9 @@ interface FilmCardProps {
  *  and screen readers hear a short name. */
 export function FilmCard({ story, detail, interactive, onClick, stillSrc }: FilmCardProps) {
   const film = detail && detail !== 'failed' ? detail.film : undefined;
-  // The poster uploaded in the admin, else the video's frame.
-  const poster = detail && detail !== 'failed' ? detail.poster : undefined;
+  // The poster uploaded in the admin, else the Watch tab's video still, else
+  // the video's frame.
+  const poster = detail && detail !== 'failed' ? (detail.poster ?? detail.still) : undefined;
   const thumbnail = stillSrc ?? (poster ? `${API_URL}${poster.url}` : film?.thumbnail_url?.trim());
   // A broken thumbnail URL falls back to the same grey block as "no still yet".
   const [stillFailed, setStillFailed] = useState(false);

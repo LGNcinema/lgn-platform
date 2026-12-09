@@ -1,5 +1,7 @@
 import './StoryWatch.css';
 import type { CapsuleDetail } from '../../types';
+import { API_URL } from '../../api';
+import { FramedImg } from './StoryPhoto';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -24,6 +26,9 @@ function PlayMark() {
  * button. Figma: [CAMPFIRE]-LIGHTPOLES (1187 x 667 at x=660, y=342, 5px
  * corners -- i.e. the full width of the shell's right column).
  *
+ * The still is the picture uploaded in the admin (Watch > Video still), placed
+ * in the frame as chosen there, else the video's own frame (thumbnail_url).
+ *
  * The whole still is one <button>: clicking anywhere on it opens WatchMode.
  * The player itself is not mounted here, so the page never loads a Vimeo
  * iframe just to show a poster.
@@ -43,17 +48,19 @@ export function StoryWatch({ capsule, onEnterWatch }: Props) {
     );
   }
 
+  const upload = capsule.still;
+  const still = upload ? `${API_URL}${upload.url}` : film.thumbnail_url?.trim();
   return (
     <button
       type="button"
-      className={`story-watch${film.thumbnail_url ? '' : ' story-watch-no-still'}`}
+      className={`story-watch${still ? '' : ' story-watch-no-still'}`}
       style={{ aspectRatio }}
       onClick={onEnterWatch}
       aria-label={film.title ? `Watch ${film.title}` : 'Watch the film'}
     >
-      {film.thumbnail_url && (
+      {still && (
         // Decorative: the button's label already names the film.
-        <img className="story-watch-still" src={film.thumbnail_url} alt="" />
+        <FramedImg className="story-watch-still" src={still} crop={upload?.crop} eager />
       )}
       <PlayMark />
     </button>

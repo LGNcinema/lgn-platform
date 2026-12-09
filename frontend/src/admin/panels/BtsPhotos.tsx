@@ -3,7 +3,8 @@
  * was made"): the gallery (up to nine; upload, caption, reorder, delete), or,
  * with `kind` 'hero' / 'logo', the page's one large picture or its logo
  * (upload replaces, delete clears). 'poster' and 'teaser' are the story's
- * pictures on the home page (Details tab), single in the same way.
+ * pictures on the home page (Details tab), and 'still' the picture on the
+ * Watch tab's player (Watch tab), single in the same way.
  *
  * Each picture but the logo can be placed in its frame on the page ("Adjust"):
  * dragged and zoomed as on the Storyboard (PhotoCropper), kept as the
@@ -22,7 +23,7 @@ import { API_URL, adminFetch, getToken } from '../adminClient';
 import { Alert, Note, Section } from './Fields';
 import type { PanelProps } from './Fields';
 
-export type PhotoKind = 'bts' | 'hero' | 'logo' | 'poster' | 'teaser';
+export type PhotoKind = 'bts' | 'hero' | 'logo' | 'poster' | 'teaser' | 'still';
 
 /** The gallery is a 3 x 3 grid; the server holds it to this too. */
 const MAX_GALLERY = 9;
@@ -270,6 +271,13 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
     png: false,
     ratio: 595 / 335,
   },
+  still: {
+    title: 'Video still',
+    note: 'The picture on the player on the Watch tab, before it\u2019s pressed, in place of the video\u2019s own frame (the Thumbnail URL above). Also on the home page card when there\u2019s no poster. A wide image (16:9) works best; leave empty to keep the video\u2019s frame. Uploads and deletions save straight away.',
+    maxSide: 3200,
+    png: false,
+    ratio: 16 / 9,
+  },
   bts: {
     title: 'Gallery',
     note: `Up to ${MAX_GALLERY} photos, three to a row, in this order.`,
@@ -284,6 +292,7 @@ function photosOf(capsule: CapsuleDetail, kind: PhotoKind): CapsulePhoto[] {
   if (kind === 'logo') return capsule.bts_logo ? [capsule.bts_logo] : [];
   if (kind === 'poster') return capsule.poster ? [capsule.poster] : [];
   if (kind === 'teaser') return capsule.teaser_image ? [capsule.teaser_image] : [];
+  if (kind === 'still') return capsule.still ? [capsule.still] : [];
   return capsule.bts_photos ?? [];
 }
 
