@@ -605,7 +605,8 @@ button.cf-card--coming {
   --gap: calc(100cqw - var(--card-w) + var(--grid-margin));
   --side-scale: 1;
   --centre: calc(var(--card-w) / 2);
-  margin-top: 72px;
+  /* About half the earlier gap under "How it works." (UX mock, 2026-12). */
+  margin-top: 36px;
 }
 
 :root[data-client='mobile'] .cf-slide:not(.is-active):not(.is-hidden):hover,
@@ -644,6 +645,8 @@ button.cf-card--coming {
 /* ">" in the room right of the card; "<" in the left margin. */
 :root[data-client='mobile'] .cf-caret {
   padding: 12px 8px;
+  /* The size of the back links' "<" (UX, 2026-12). */
+  font-size: var(--text-20);
 }
 
 :root[data-client='mobile'] .cf-caret--next {
