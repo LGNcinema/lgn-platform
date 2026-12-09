@@ -160,8 +160,8 @@ On `mobile` (phones only; desktop renders unchanged):
   left edge, ">" beside them, "<" in the left margin; month and credit the
   same 12px. "How guides work." was already underlined on phones.
 - About: more room between paragraphs, sections and people; FAQs unchanged.
-- Invest: the intro closer under "Invest"; the Givebutter widget inside the
-  Give row; the two disclaimers closer.
+- Invest: the intro closer under "Invest"; the two disclaimers closer. (The
+  Givebutter widget went inside the Give row, then back after the rows.)
 - Storyboard: no rule under the title; the top section spaced to UX's mock.
 - Film page: "< LGN Presents" back link; more padding in the grey panel;
   the four corner labels at 11px; "Improve this question." on its own line
