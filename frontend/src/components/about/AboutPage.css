@@ -403,24 +403,32 @@
 }
 
 :root[data-client='mobile'] .about-section + .about-section {
-  margin-top: 36px;
+  margin-top: 56px;
+}
+
+/* More room between paragraphs on phones (UX, 2026-12). The FAQs keep
+   theirs. */
+:root[data-client='mobile'] .about:not(.about--faqs) .about-body p + p,
+:root[data-client='mobile'] .about:not(.about--faqs) .about-body .rich-list,
+:root[data-client='mobile'] .about:not(.about--faqs) .about-body .rich-list + p {
+  margin-top: 1.4em;
 }
 
 /* A section's body under its heading. (Not the bios, FAQ answers or
    credits, which set their own.) */
 :root[data-client='mobile'] .about-heading + .about-body {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 
 :root[data-client='mobile'] .about-people + .about-people {
-  margin-top: 64px;
+  margin-top: 88px;
 }
 
 :root[data-client='mobile'] .about-person {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0;
-  padding: calc(var(--rule-gap) - 0.316em) 0 32px;
+  padding: calc(var(--rule-gap) - 0.316em) 0 44px;
 }
 
 :root[data-client='mobile'] .about-person-role {
@@ -429,7 +437,11 @@
 }
 
 :root[data-client='mobile'] .about-person-text {
-  margin-top: 1.1em;
+  margin-top: 1.4em;
+}
+
+:root[data-client='mobile'] .about-person-text .about-body + .about-person-film {
+  margin-top: 1.4em;
 }
 
 :root[data-client='mobile'] .about-person-text .about-body {

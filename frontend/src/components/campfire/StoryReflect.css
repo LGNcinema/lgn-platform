@@ -20,10 +20,12 @@
   padding: 10px;
 }
 
+/* "Copy", then "Improve this question." under it (UX, 2026-12). */
 .reflect-actions {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
   margin-top: 14px;
 }
 
@@ -58,7 +60,6 @@
 }
 
 :root[data-client='mobile'] .reflect-actions {
-  flex-wrap: wrap;
   margin-top: 19px;
 }
 

@@ -115,6 +115,11 @@
    One column: the rule, the links, the contact lines and "Join us", each
    group a blank line apart; the field across the column with "Submit" under
    it; then the wordmark across the column, the EIN and the copyright. */
+:root[data-client='mobile'] .page-body > main {
+  /* More room before the footer on every page (UX, 2026-12). */
+  padding-bottom: 72px;
+}
+
 :root[data-client='mobile'] .lgn-footer {
   padding: 9px 0 calc(32px + env(safe-area-inset-bottom));
 }

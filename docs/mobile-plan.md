@@ -147,3 +147,26 @@ the footer links, 21); the LGN Presents teaser image (3); Behind the film /
 Beyond the Screen order and CTAs (5); custom Behind the film buttons (6,
 nice-to-have); TMDB search in the Storyboard form and For filmmakers (13,
 Cooper's branch); Givebutter placement (16); the floating demo (i) (17).
+
+## 11. UX round 3 (2026-12-08)
+
+On `mobile` (phones only; desktop renders unchanged):
+
+- Body copy 16/20 (`--leading: 1.25` on phones); more room above the
+  footer on every page (`.page-body > main`, 72px).
+- Home: the first screen is only the wordmark, "Watch. Reflect. Practice."
+  (left as is: an easter egg on phones), the search and its note, centred;
+  "LGN Presents" starts below the fold. Film cards 310 x 500 on the column's
+  left edge, ">" beside them, "<" in the left margin; month and credit the
+  same 12px. "How guides work." was already underlined on phones.
+- About: more room between paragraphs, sections and people; FAQs unchanged.
+- Invest: the intro closer under "Invest"; the Givebutter widget inside the
+  Give row; the two disclaimers closer.
+- Storyboard: no rule under the title; the top section spaced to UX's mock.
+- Film page: "< LGN Presents" back link; more padding in the grey panel;
+  the four corner labels at 11px; "Improve this question." on its own line
+  under the button (desktop too, since 2026-12-09); Behind the film / Beyond the Screen spaced to UX's mock.
+- Behind the film: "< (film title)" back link; a blank line between each
+  section's heading and text, more room before its button and between
+  sections; the distributor / production logo smaller (120 x 44 max).
+
