@@ -149,8 +149,9 @@
   order: 3;
   width: 100%;
   min-width: 0;
-  /* Close under the rows (UX, 2026-12). */
-  margin-top: 24px;
+  /* The widget 38px under "Give", the same gap as "Invest" to its intro
+     (UX, 2026-12): 38px less the closed row's 44px under its name. */
+  margin-top: -6px;
 }
 
 :root[data-client='mobile'] .invest-main {
