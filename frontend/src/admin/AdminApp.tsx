@@ -395,7 +395,9 @@ export function AdminApp() {
         return (
           <div key={capsule.id} className="admin-watch-tab">
             <FilmPanel {...props} />
-            <BtsPhotos {...props} kind="still" />
+            <div className="apnl">
+              <BtsPhotos {...props} kind="still" />
+            </div>
             <div className="apnl">
               <StoryFieldsForm
                 {...props}
