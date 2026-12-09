@@ -10,7 +10,7 @@ import { VideoPlayer } from '../VideoPlayer';
 import { useGuideTexts } from './guide';
 import { comingSoonMonths, storiesInOrder } from './campfire';
 import { FramedImg } from './StoryPhoto';
-import { FILMS_EMAIL, SearchSoon } from '../forms/SearchSoon';
+import { SearchSoon } from '../forms/SearchSoon';
 import { useSwipe } from '../../mobile/useSwipe';
 
 interface Props {
@@ -148,7 +148,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
         <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
         {/* Film search waits on TMDB (Karson, 2026-12): the bar says so. */}
         <div className="cf-search">
-          <SearchSoon className="cf-search-field">Film search is on its way. For now, reach us at {FILMS_EMAIL}.</SearchSoon>
+          <SearchSoon className="cf-search-field">Film search is on its way.</SearchSoon>
           <button type="button" className="lgn-btn cf-search-btn" disabled>
             Search
           </button>

@@ -115,7 +115,9 @@ licensed font files (see Fonts).
   a cold function or a sleeping Neon. The frontend fetches that text once per
   visit through `loadJson` (prefetch.ts), started at boot for the opening page.
 - Photos (story Behind the film photos, storyboard photos) are stored as bytea,
-  shrunk in the browser before upload, and served with CDN caching (`s-maxage`)
+  shrunk in the browser before upload (WebP where the browser can make it,
+  else JPEG; story pictures 3200px for the large one, 2000px otherwise),
+  and served with CDN caching (`s-maxage`)
   so views don't draw on Neon's 5 GB/month transfer.
   A story's pictures (poster, teaser, large picture, gallery; not the logo)
   keep the whole file; the admin's "Adjust" drags and zooms each in its
@@ -164,7 +166,10 @@ licensed font files (see Fonts).
 - **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
-  (a `/...` url links within the site). Edits are a draft: the admin
+  (a `/...` url links within the site). A person's film line can end with
+  a "Why" sentence (`people.film_why`). Life > Numbers opens with the
+  "Life > ___" rotator (`LifeRotator.tsx`, SVGs in `public/tenets/`; keep
+  its Pause button and reduced-motion still). Edits are a draft: the admin
   previews them on the real page and presses Publish; the public pages serve
   the snapshot in `about_published` (Discard resets the draft to it).
 - **Privacy, Terms & Accessibility** (`?view=legal`, its own page like For Filmmakers, from the
@@ -210,7 +215,7 @@ licensed font files (see Fonts).
   (`capsule_id` NULL, `film_title` / `film_year`; `/api/storyboard/other-films`,
   the admin's "Other films", capsule_id 0 in its API). Photos: the author
   drags and zooms (slider, - / +) to choose the crop, and the browser sends
-  just that, 840x400 (the reader's frame); cards show it small and round,
+  just that, 1260x600 (the reader's frame at about 2x); cards show it small and round,
   and the reader's opens larger in a popup. "Report this story" ->
   `storyboard_reports`, admin Feedback and requests > Story reports.
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
@@ -230,7 +235,10 @@ licensed font files (see Fonts).
   3 Jan 2027): the whole site behind one password, `SITE_PASSWORD` in
   Vercel's environment (none set: no gate). The API refuses `/api` without
   the pass (an HttpOnly cookie) except `/api/site-access` and the admin's;
-  an admin login also gives the pass. `app/site_gate.py` and
+  an admin login also gives the pass. Reading published stories and photos
+  is open (`OPEN_READS`, GET only) so Vercel's CDN can cache them; other
+  gated responses can't be CDN-cached (they keep only their browser
+  max-age). `app/site_gate.py` and
   `components/chrome/SiteGate.tsx`. It opens by itself at launch; then
   retire it: delete both, the middleware and endpoints in `main.py`,
   `SITE_PASSWORD` in config and on Vercel.

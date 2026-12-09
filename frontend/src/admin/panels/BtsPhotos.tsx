@@ -9,14 +9,15 @@
  * dragged and zoomed as on the Storyboard (PhotoCropper), kept as the
  * photo's `crop`; the file stays whole.
  *
- * Photos are shrunk in this browser before upload (longest side 2400px for
- * the large picture, 1600px otherwise; JPEG, or PNG for a logo so its
- * transparency survives), so a phone photo never travels at full size.
+ * Photos are shrunk in this browser before upload (longest side 3200px for
+ * the large picture, 2000px otherwise; WebP, or JPEG where the browser can't
+ * make WebP, or PNG for a logo so its transparency survives), so a phone
+ * photo never travels at full size.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { CapsuleDetail, CapsulePhoto, PhotoCrop } from '../../types';
 import { PhotoCropper } from '../../components/campfire/PhotoCropper';
-import type { LoadedPhoto } from '../../components/campfire/campfire';
+import { canvasToDataUrl, type LoadedPhoto } from '../../components/campfire/campfire';
 import { API_URL, adminFetch, getToken } from '../adminClient';
 import { Alert, Note, Section } from './Fields';
 import type { PanelProps } from './Fields';
@@ -43,7 +44,7 @@ async function shrink(file: File, maxSide: number, png: boolean): Promise<string
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Your browser could not prepare the photo.');
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return png ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+    return png ? canvas.toDataURL('image/png') : canvasToDataUrl(canvas, 0.9);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -245,7 +246,7 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
   hero: {
     title: 'Large picture',
     note: 'Across the top of the page, under "< [film]". A wide still (16:9) works best.',
-    maxSide: 2400,
+    maxSide: 3200,
     png: false,
     ratio: 1841 / 1060,
   },
@@ -258,21 +259,21 @@ const KINDS: Record<PhotoKind, { title: string; note: string; maxSide: number; p
   poster: {
     title: 'Poster',
     note: 'The picture on this story\u2019s card on the home page, in place of the video\u2019s frame. A wide image (16:9) works best; leave empty to keep the frame. Uploads and deletions save straight away.',
-    maxSide: 1600,
+    maxSide: 2000,
     png: false,
     ratio: 595 / 335,
   },
   teaser: {
     title: 'Teaser picture',
     note: 'On the card before the story goes live. A wide image (16:9) works best. Uploads and deletions save straight away.',
-    maxSide: 1600,
+    maxSide: 2000,
     png: false,
     ratio: 595 / 335,
   },
   bts: {
     title: 'Gallery',
     note: `Up to ${MAX_GALLERY} photos, three to a row, in this order.`,
-    maxSide: 1600,
+    maxSide: 2000,
     png: false,
     ratio: 599 / 337,
   },

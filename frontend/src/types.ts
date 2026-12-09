@@ -225,6 +225,7 @@ export interface Person {
   film_lead: string | null;
   film_title: string | null;
   film_year: string | null;
+  film_why?: string | null;
   film_url: string | null;
   position: number;
 }

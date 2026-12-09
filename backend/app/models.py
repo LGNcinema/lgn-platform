@@ -281,6 +281,7 @@ class Person(Base):
     film_lead = Column(Text, nullable=True)
     film_title = Column(Text, nullable=True)
     film_year = Column(Text, nullable=True)
+    film_why = Column(Text, nullable=True)
     film_url = Column(Text, nullable=True)
     position = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)

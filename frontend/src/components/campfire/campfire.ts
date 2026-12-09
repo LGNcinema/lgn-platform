@@ -231,21 +231,30 @@ export async function fetchOwnStoryStatus(id: number, token: string): Promise<St
   }
 }
 
-/** The Storyboard's photo frame, the reader's: 600 x 285. A photo is
- *  cropped to it before it's sent, so the list, the reader and the admin all
- *  show what the author chose. */
-export const PHOTO_FRAME = { width: 840, height: 400 };
+/** The Storyboard's photo frame, the reader's: 600 x 285, sent at about
+ *  twice that so it's sharp on high-density screens. A photo is cropped to it
+ *  before it's sent, so the list, the reader and the admin all show what the
+ *  author chose. */
+export const PHOTO_FRAME = { width: 1260, height: 600 };
+
+/** A canvas as a WebP data URL where this browser can encode one (about a
+ *  third smaller than JPEG at the same quality), else as a JPEG. Browsers
+ *  that can't encode WebP hand back a PNG instead, hence the check. */
+export function canvasToDataUrl(canvas: HTMLCanvasElement, quality: number): string {
+  const webp = canvas.toDataURL('image/webp', quality);
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality);
+}
 
 export interface LoadedPhoto {
-  /** A JPEG data URL, at most 1600px on its long side. */
+  /** A JPEG data URL, at most 2400px on its long side. */
   src: string;
   width: number;
   height: number;
 }
 
 /**
- * A photo file, decoded in the browser and scaled down to 1600px on its long
- * side for the crop preview -- the original is never uploaded. Throws a
+ * A photo file, decoded in the browser and scaled down to 2400px on its long
+ * side for the crop preview (enough for a 3x zoom into the frame) -- the original is never uploaded. Throws a
  * readable Error for files the browser can't decode (e.g. HEIC on most
  * desktop browsers).
  */
@@ -259,7 +268,7 @@ export async function loadPhoto(file: File): Promise<LoadedPhoto> {
     await img.decode().catch(() => {
       throw new Error('That photo couldn\u2019t be opened here. Try a JPG or PNG.');
     });
-    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
     const width = Math.round(img.naturalWidth * scale);
     const height = Math.round(img.naturalHeight * scale);
     const canvas = document.createElement('canvas');
@@ -268,7 +277,7 @@ export async function loadPhoto(file: File): Promise<LoadedPhoto> {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Your browser couldn\u2019t prepare the photo.');
     ctx.drawImage(img, 0, 0, width, height);
-    return { src: canvas.toDataURL('image/jpeg', 0.9), width, height };
+    return { src: canvas.toDataURL('image/jpeg', 0.92), width, height };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -277,7 +286,7 @@ export async function loadPhoto(file: File): Promise<LoadedPhoto> {
 export type { PhotoCrop } from '../../types';
 
 /**
- * The part of `photo` that fills PHOTO_FRAME, as a JPEG data URL: the photo
+ * The part of `photo` that fills PHOTO_FRAME, as a WebP (or JPEG) data URL: the photo
  * scaled to cover the frame, times `zoom`, with the frame at x / y across
  * what spills over -- the same sums PhotoCropper's preview uses, so the crop
  * matches what the author chose.
@@ -299,11 +308,11 @@ export async function cropPhoto(photo: LoadedPhoto, position: PhotoCrop): Promis
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Your browser couldn\u2019t prepare the photo.');
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-  // Under the API's limit (MAX_PHOTO_BASE64_CHARS, 200,000): most photos fit
+  // Under the API's limit (MAX_PHOTO_BASE64_CHARS, 300,000): most photos fit
   // at the first quality; a very busy one steps down until it does.
-  for (const quality of [0.82, 0.72, 0.6, 0.5]) {
-    const url = canvas.toDataURL('image/jpeg', quality);
-    if (url.length < 190_000) return url;
+  for (const quality of [0.88, 0.8, 0.7, 0.6, 0.5]) {
+    const url = canvasToDataUrl(canvas, quality);
+    if (url.length < 290_000) return url;
   }
   throw new Error('That photo is too detailed to send. Please try another.');
 }

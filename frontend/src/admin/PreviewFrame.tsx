@@ -197,7 +197,7 @@ function AboutPreview({ content, sub }: { content: AboutContent; sub: AboutPrevi
           {page === 'legal' ? (
             <LegalPage content={content} />
           ) : (
-            <AboutPage sub={page} onSelect={setPage} theme="light" content={content} />
+            <AboutPage sub={page} onSelect={setPage} content={content} />
           )}
         </main>
         <SiteFooter
