@@ -128,7 +128,7 @@
 
 /* ---- Mobile (no frame yet: a POC in the mobile frames' type and
    spacing). One column: the title, the intro and the Build / Share / Give
-   rows (the Givebutter widget inside Give, UX 2026-12), then the gift and
+   rows, then the Givebutter widget below them all (UX), then the gift and
    tax lines at the foot. */
 :root[data-client='mobile'] .invest {
   display: flex;
@@ -146,9 +146,10 @@
 }
 
 :root[data-client='mobile'] .invest-widget {
+  order: 3;
   width: 100%;
   min-width: 0;
-  margin-top: 36px;
+  margin-top: 96px;
 }
 
 :root[data-client='mobile'] .invest-main {
