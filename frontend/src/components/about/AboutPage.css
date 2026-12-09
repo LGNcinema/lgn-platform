@@ -93,13 +93,6 @@
 
 /* ----------------------------------------------------------- sections */
 
-.about-wordmark img {
-  display: block;
-  width: calc(604 * var(--dp));
-  max-width: 100%;
-  height: auto;
-}
-
 .about-wordmark + .about-section {
   margin-top: calc(170 * var(--vdp));
 }
@@ -387,10 +380,6 @@
    the name to the first heading. */
 :root[data-client='mobile'] .about-main {
   margin-top: 44px;
-}
-
-:root[data-client='mobile'] .about-wordmark img {
-  width: 100%;
 }
 
 :root[data-client='mobile'] .about-wordmark + .about-section {

@@ -431,7 +431,7 @@ function App() {
         return <FilmmakersPage films={allCapsules} />;
 
       case 'about':
-        return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} theme={theme} />;
+        return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} />;
 
       case 'legal':
         return <LegalPage />;

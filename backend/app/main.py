@@ -127,9 +127,12 @@ async def site_gate_middleware(request: Request, call_next):
         return JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content={"detail": "site_locked"})
     response = await call_next(request)
     # Keep the CDN from caching a gated response and serving it to anyone.
+    # The visitor's own browser may still keep it for its usual max-age
+    # (photos: an hour), so pictures aren't fetched again on every view.
     cache = response.headers.get("Cache-Control", "")
     if "public" in cache or "s-maxage" in cache:
-        response.headers["Cache-Control"] = "private, no-store"
+        browser = re.search(r"(?<![-\w])max-age=(\d+)", cache)
+        response.headers["Cache-Control"] = f"private, max-age={browser.group(1)}" if browser else "private, no-store"
     return response
 
 

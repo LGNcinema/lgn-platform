@@ -1,0 +1,58 @@
+/* Sized so "Life >" matches the wordmark it replaced: the L is 908 of the
+   viewBox's 1241 units tall, 69px on the old 604px logo, so the box is
+   520px wide at 1920. The box has room above the L (39 units, ~3px) and
+   below the baseline for the words' descenders (294 units, ~22px); the
+   negative margins keep the L's top and baseline where the logo's were. */
+.life-rotator {
+  position: relative;
+  width: calc(520 * var(--dp));
+  max-width: 100%;
+  margin-top: calc(-3 * var(--dp));
+  margin-bottom: calc(-22 * var(--dp));
+}
+
+.life-rotator-frames {
+  position: relative;
+  aspect-ratio: 6830 / 1241;
+}
+
+.life-rotator-frame {
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  -webkit-mask: var(--frame) no-repeat 0 0 / 100% 100%;
+  mask: var(--frame) no-repeat 0 0 / 100% 100%;
+}
+
+/* Pause / Play: a small grey caps label under the end of the box. */
+.life-rotator-pause {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.life-rotator-pause:hover {
+  color: var(--primary);
+}
+
+.life-rotator-pause:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Phones: as wide, letter for letter, as the logo was across the frame. */
+:root[data-client='mobile'] .life-rotator {
+  width: calc(100% * 520 / 604);
+  margin-top: calc(-3 / 604 * 100%);
+  margin-bottom: calc(-22 / 604 * 100%);
+}
+
+:root[data-client='mobile'] .life-rotator-pause:focus-visible {
+  outline: none;
+}

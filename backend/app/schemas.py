@@ -301,10 +301,10 @@ class GemeConfig(BaseModel):
 
 StoryboardStatus = Literal["pending", "approved", "declined"]
 
-# The browser sends the author's crop as an 840x400 JPEG, ~80-150 K of base64
-# (it lowers the quality to stay under this); the cap keeps a public endpoint
-# from accepting arbitrary payloads.
-MAX_PHOTO_BASE64_CHARS = 200_000
+# The browser sends the author's crop as a 1260x600 WebP (JPEG where it can't
+# make WebP), ~60-250 K of base64 (it lowers the quality to stay under this);
+# the cap keeps a public endpoint from accepting arbitrary payloads.
+MAX_PHOTO_BASE64_CHARS = 300_000
 
 
 Engagement = Literal["watch", "reflect", "practice"]
@@ -485,6 +485,7 @@ class PersonBase(BaseModel):
     film_lead: Optional[str] = Field(None, max_length=200)
     film_title: Optional[str] = Field(None, max_length=300)
     film_year: Optional[str] = Field(None, max_length=20)
+    film_why: Optional[str] = Field(None, max_length=1000)
     film_url: Optional[str] = Field(None, max_length=500)
 
 class PersonCreate(PersonBase):
@@ -497,6 +498,7 @@ class PersonUpdate(BaseModel):
     film_lead: Optional[str] = Field(None, max_length=200)
     film_title: Optional[str] = Field(None, max_length=300)
     film_year: Optional[str] = Field(None, max_length=20)
+    film_why: Optional[str] = Field(None, max_length=1000)
     film_url: Optional[str] = Field(None, max_length=500)
     position: Optional[int] = None
 

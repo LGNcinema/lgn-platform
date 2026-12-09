@@ -26,6 +26,7 @@ type PersonDraft = {
   film_lead: string;
   film_title: string;
   film_year: string;
+  film_why: string;
   film_url: string;
 };
 
@@ -75,6 +76,12 @@ const PERSON_FIELDS: ListFieldSpec<PersonDraft>[] = [
   { key: 'film_lead', label: 'Film line lead-in', kind: 'text', placeholder: 'A film that moved him' },
   { key: 'film_title', label: 'Film title', kind: 'text', help: 'Leave empty to hide the film line.' },
   { key: 'film_year', label: 'Film year', kind: 'text' },
+  {
+    key: 'film_why',
+    label: 'Why',
+    kind: 'text',
+    help: 'Optional. One sentence on why the film moved them. Leave empty to hide.',
+  },
   { key: 'film_url', label: 'Film link (optional)', kind: 'text', placeholder: 'https://' },
 ];
 
@@ -86,6 +93,7 @@ const toPersonDraft = (p: Person): PersonDraft => ({
   film_lead: str(p.film_lead),
   film_title: str(p.film_title),
   film_year: str(p.film_year),
+  film_why: str(p.film_why),
   film_url: str(p.film_url),
 });
 
@@ -97,6 +105,7 @@ const BLANK_PERSON: PersonDraft = {
   film_lead: '',
   film_title: '',
   film_year: '',
+  film_why: '',
   film_url: '',
 };
 
