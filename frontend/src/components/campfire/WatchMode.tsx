@@ -4,6 +4,7 @@ import type { CapsuleDetail } from '../../types';
 import { VideoPlayer } from '../VideoPlayer';
 import { useClient } from '../../client';
 import { posterCandidates, resolveVideoSource } from '../../videoSource';
+import { API_URL } from '../../api';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -41,9 +42,14 @@ export function WatchMode({ capsule, onExit }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const mobile = useClient() === 'mobile';
 
+  // The video still uploaded in the admin first, then the video's own frames.
+  const upload = capsule.still?.url;
   const posters = useMemo(
-    () => (film ? posterCandidates(film, resolveVideoSource(film)) : []),
-    [film],
+    () => [
+      ...(upload ? [`${API_URL}${upload}`] : []),
+      ...(film ? posterCandidates(film, resolveVideoSource(film)) : []),
+    ],
+    [film, upload],
   );
   const still = posters[posterIndex] ?? null;
   const prompt = capsule.pre_watch_prompt?.trim() || FALLBACK_PROMPT;

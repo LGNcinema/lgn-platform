@@ -12,3 +12,4 @@ export { PreviewPanel } from './PreviewPanel';
 export { StoryboardPanel } from './StoryboardPanel';
 export { StoryFieldsForm } from './StoryFieldsForm';
 export { BtsPanel } from './BtsPanel';
+export { BtsPhotos } from './BtsPhotos';

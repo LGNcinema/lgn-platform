@@ -27,6 +27,7 @@ import { InvestPagePanel } from './panels/InvestPagePanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
+  BtsPhotos,
   DetailsPanel,
   FilmPanel,
   PracticePanel,
@@ -394,6 +395,7 @@ export function AdminApp() {
         return (
           <div key={capsule.id} className="admin-watch-tab">
             <FilmPanel {...props} />
+            <BtsPhotos {...props} kind="still" />
             <div className="apnl">
               <StoryFieldsForm
                 {...props}

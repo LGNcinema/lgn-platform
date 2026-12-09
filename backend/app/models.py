@@ -121,6 +121,11 @@ class Capsule(Base):
         return next(iter(self._photo_refs("poster")), None)
 
     @property
+    def still(self):
+        """The picture on the Watch tab's player, in place of the video's frame."""
+        return next(iter(self._photo_refs("still")), None)
+
+    @property
     def teaser_image(self):
         """The picture on the home page's card before the story goes live."""
         return next(iter(self._photo_refs("teaser")), None)

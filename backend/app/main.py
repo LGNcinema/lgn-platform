@@ -253,10 +253,10 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
     except Exception as e:
         print(f"Error fetching practices relation: {e}")
 
-    bts_photos, bts_hero, bts_logo, poster, teaser_image = [], None, None, None, None
+    bts_photos, bts_hero, bts_logo, poster, still, teaser_image = [], None, None, None, None, None
     try:
         bts_photos, bts_hero, bts_logo = capsule.bts_photos, capsule.bts_hero, capsule.bts_logo
-        poster, teaser_image = capsule.poster, capsule.teaser_image
+        poster, still, teaser_image = capsule.poster, capsule.still, capsule.teaser_image
     except Exception as e:
         print(f"Error fetching photos relation: {e}")
 
@@ -288,6 +288,7 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         bts_hero=bts_hero,
         bts_logo=bts_logo,
         poster=poster,
+        still=still,
         teaser_image=teaser_image,
     )
 
@@ -1027,8 +1028,8 @@ def admin_add_capsule_photo(
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
-    """Add a gallery photo, or set the story's large picture or logo (which
-    replaces the one before)."""
+    """Add a gallery photo, or set one of the story's single pictures (large
+    picture, logo, poster, teaser, video still), replacing the one before."""
     _get_or_404(db, models.Capsule, capsule_id, "Capsule")
     raw = _decode_photo(payload.image)
     if len(raw) > MAX_CAPSULE_PHOTO_BYTES:

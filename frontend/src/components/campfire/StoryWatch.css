@@ -30,6 +30,11 @@
   transition: filter 0.2s ease-in-out;
 }
 
+/* Zoomed in the admin: the still is a frame (FramedImg) holding the img. */
+.story-watch > .framed-img {
+  position: absolute;
+}
+
 .story-watch:hover .story-watch-still,
 .story-watch:focus-visible .story-watch-still {
   filter: brightness(0.92);

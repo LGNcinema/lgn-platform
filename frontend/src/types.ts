@@ -140,6 +140,8 @@ export interface CapsuleDetail {
   bts_logo?: CapsulePhoto | null;
   /** The home page card's picture, in place of the video's frame. */
   poster?: CapsulePhoto | null;
+  /** The Watch tab's picture on the player, in place of the video's frame. */
+  still?: CapsulePhoto | null;
   /** The home page's card for the story before it goes live. */
   teaser_title?: string | null;
   teaser_text?: string | null;
