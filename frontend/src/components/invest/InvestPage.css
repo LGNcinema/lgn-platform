@@ -182,8 +182,9 @@
 :root[data-client='mobile'] .invest-small {
   order: 5;
   max-width: none;
-  /* Close under the gift lines (UX, 2026-12). */
-  margin-top: 20px;
+  /* Close under the gift lines (UX, 2026-12): tighter than the gift
+     lines' own paragraph gap. */
+  margin-top: 8px;
 }
 
 :root[data-client='mobile'] .invest-row-toggle {
