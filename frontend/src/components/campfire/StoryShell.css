@@ -452,5 +452,9 @@
 }
 
 :root[data-client='mobile'] .story-foot-row > .lgn-btn {
-  width: 184px;
+  /* Both blocks' buttons one width, as on desktop: room for the wider
+     label ("Meet the filmmaker", ~197px at 16px with its caret), and
+     never narrower than its own label, so the ">" can't be clipped. */
+  width: max-content;
+  min-width: 212px;
 }
