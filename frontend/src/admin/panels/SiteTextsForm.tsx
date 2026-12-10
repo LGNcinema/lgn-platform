@@ -1,7 +1,7 @@
 /**
  * SiteTextsForm -- a few of the site's shared texts (guide_texts), edited
  * together and saved at once (live within a minute). Used by the pages of
- * their own: For filmmakers and A witness through time.
+ * their own (For filmmakers, A witness through time, Invest) and Popups.
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { GuideTexts } from '../../types';

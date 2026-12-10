@@ -542,6 +542,10 @@ GUIDE_TEXT_KEYS = (
     "filmmakers_intro", "filmmakers_side", "witness_intro",
     "invest_intro", "invest_build", "invest_share", "invest_give", "invest_side", "invest_small",
     "demo_video_url",
+    "popup_wrp_lead", "popup_wrp_steps", "popup_presents_lead", "popup_presents_body",
+    "popup_guides_intro", "popup_guides_universal", "popup_guides_ai", "popup_guides_lgn",
+    "popup_guides_filmmaker", "popup_guides_outro", "popup_support", "popup_share",
+    "popup_go_further_note", "popup_storyboard_terms",
 )
 
 
@@ -573,6 +577,22 @@ class GuideTexts(BaseModel):
     # The home page's (i) button: a Vimeo or YouTube link to the demo video
     # (the button's popup says it is on its way while this is empty).
     demo_video_url: str = Field("", max_length=1000)
+    # The popups' text (Site pages > Popups;
+    # migrations/20261210120000_popup_texts.sql).
+    popup_wrp_lead: str = Field("", max_length=5000)
+    popup_wrp_steps: str = Field("", max_length=5000)
+    popup_presents_lead: str = Field("", max_length=5000)
+    popup_presents_body: str = Field("", max_length=5000)
+    popup_guides_intro: str = Field("", max_length=5000)
+    popup_guides_universal: str = Field("", max_length=5000)
+    popup_guides_ai: str = Field("", max_length=5000)
+    popup_guides_lgn: str = Field("", max_length=5000)
+    popup_guides_filmmaker: str = Field("", max_length=5000)
+    popup_guides_outro: str = Field("", max_length=5000)
+    popup_support: str = Field("", max_length=5000)
+    popup_share: str = Field("", max_length=5000)
+    popup_go_further_note: str = Field("", max_length=5000)
+    popup_storyboard_terms: str = Field("", max_length=5000)
 
 
 # "Improve this question" (question_feedback).

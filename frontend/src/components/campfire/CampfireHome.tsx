@@ -12,6 +12,7 @@ import { comingSoonMonths, storiesInOrder } from './campfire';
 import { FramedImg } from './StoryPhoto';
 import { SearchSoon } from '../forms/SearchSoon';
 import { useSwipe } from '../../mobile/useSwipe';
+import { RichBlocks, RichInline, richLines } from '../RichText';
 
 interface Props {
   /** Published stories only (the public API never returns drafts). */
@@ -448,24 +449,20 @@ function WatchReflectPractice({ onReadMore }: { onReadMore: () => void }) {
   );
 }
 
+/** The popup's text: admin Site pages > Popups. */
 function WatchReflectPracticeText() {
+  const texts = useGuideTexts();
   return (
     <>
       <p className="cf-wrp-lead">
-        What a film sets in motion tends to stall unless it has somewhere to go. These three steps are that somewhere.
+        <RichInline text={texts?.popup_wrp_lead} />
       </p>
       <ol className="cf-wrp-steps">
-        <li>
-          <strong>Watch.</strong> Look closer. Learn who made the film, why they made it, and how.
-        </li>
-        <li>
-          <strong>Reflect.</strong> Look inward. Answer three questions: one about yourself, one about your neighbor,
-          one about the world we share.
-        </li>
-        <li>
-          <strong>Practice.</strong> Live it out. Find three ways to carry the film forward: for you, for a neighbor,
-          for the world.
-        </li>
+        {richLines(texts?.popup_wrp_steps).map((step, i) => (
+          <li key={i}>
+            <RichInline text={step} />
+          </li>
+        ))}
       </ol>
     </>
   );
@@ -504,33 +501,17 @@ function DemoVideo() {
   );
 }
 
-/** "How “LGN Presents” works". Figma popup 3. */
+/** "How “LGN Presents” works". Figma popup 3; its text is admin Site pages >
+ *  Popups. */
 function PresentsDialog({ open, onClose, onChooseFilms }: { open: boolean; onClose: () => void; onChooseFilms: () => void }) {
+  const texts = useGuideTexts();
   return (
     <LgnDialog open={open} onClose={onClose} className="presents-dialog" label="How “LGN Presents” works">
       <div className="presents-dialog-body">
-        <p className="presents-dialog-lead">Each month, LGN presents one short film for all of us to gather around.</p>
-        <p>
-          <strong>One film, together.</strong> When many of us spend the same month with the same story, we have common
-          ground to stand on. A new film opens on the first Sunday of each month.
+        <p className="presents-dialog-lead">
+          <RichInline text={texts?.popup_presents_lead} />
         </p>
-        <p>
-          <strong>Why short films.</strong> A short can be a whole encounter in under half an hour. That leaves room for
-          what comes next.
-        </p>
-        <p>
-          <strong>Shaped with the filmmaker.</strong> Every question and practice is written with the people who made the
-          film. It’s the fullest kind of guide we offer (<span className="presents-dialog-dots" aria-hidden="true">●●●●</span> Filmmaker), and the
-          standard we hope every film in the Library reaches.
-        </p>
-        <p>
-          <strong>The filmmaker goes first.</strong> In our Beyond the Screen series on YouTube, each filmmaker answers
-          the questions and tries the practices before anyone else does.{' '}
-          <a className="rich-link" href="https://www.youtube.com/@lgncinema" target="_blank" rel="noopener noreferrer">
-            Watch the series
-          </a>
-        </p>
-        <p>Watch whenever you’re ready. Then reflect, practice, and share on the Storyboard if you’d like.</p>
+        <RichBlocks text={texts?.popup_presents_body} />
         <button type="button" className="lgn-btn presents-dialog-more" onClick={onChooseFilms}>
           How we choose our films
         </button>

@@ -201,7 +201,14 @@ licensed font files (see Fonts).
   through time. The Tag column is hidden on the page.
 - **Admin sidebar:** Stories, Storyboard, Feedback and requests (Feedback,
   Filmmaker requests), then Site pages (About pages, A witness through time,
-  Privacy / terms / accessibility, For filmmakers, Universal guide).
+  Privacy / terms / accessibility, For filmmakers, Invest, Popups, Universal
+  guide).
+- **Popups' text** (Site pages > Popups, `PopupsPanel.tsx`): the wording of
+  Watch. Reflect. Practice., How "LGN Presents" works, How these guides are
+  made, Need support?, Share, Go further's note and the Storyboard terms, as
+  `guide_texts` `popup_*` keys rendered with `RichBlocks` / `RichInline` /
+  `richLines` (RichText.tsx; "●" runs draw small as `.rich-dots`). Titles,
+  buttons, form labels and the guide versions' names and dots stay in code.
 - **Behind the film** (`?section=making`): large picture; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
