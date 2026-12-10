@@ -5,14 +5,25 @@ import { Fragment, type ReactNode } from 'react';
  * kept, `**bold**` for a lead-in ("**The Library.** A growing...") and
  * `[text](https://...)` for a link -- or `[text](/?view=for-filmmakers)` for a
  * page on this site. A paragraph whose every line starts "- " is a list
- * (square bullets, as on Invest). Nothing else is interpreted, and no HTML is ever
- * injected: everything renders as React text.
+ * (square bullets, as on Invest). A run of "●" (a guide version's dots) is set
+ * small, as the popups draw them. Nothing else is interpreted, and no HTML is
+ * ever injected: everything renders as React text.
  */
 export function RichText({ text, className }: { text: string | null | undefined; className?: string }) {
-  const paragraphs = (text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  if (paragraphs.length === 0) return null;
+  if (!(text ?? '').trim()) return null;
   return (
     <div className={className}>
+      <RichBlocks text={text} />
+    </div>
+  );
+}
+
+/** RichText's paragraphs and lists with no wrapper, for a container whose
+ *  CSS styles its own children (the popups). */
+export function RichBlocks({ text }: { text: string | null | undefined }) {
+  const paragraphs = (text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  return (
+    <>
       {paragraphs.map((p, i) => {
         const lines = p.split('\n').map((l) => l.trim());
         return lines.every((l) => l.startsWith('- ')) ? (
@@ -25,11 +36,24 @@ export function RichText({ text, className }: { text: string | null | undefined;
           <p key={i}>{inline(p)}</p>
         );
       })}
-    </div>
+    </>
   );
 }
 
-const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/[^\s)]*)\)|\n/g;
+/** One line of admin text: bold, links and dots, no paragraphs. */
+export function RichInline({ text }: { text: string | null | undefined }) {
+  return <>{inline((text ?? '').trim())}</>;
+}
+
+/** Admin text split into its lines (a list's items), blank lines and any
+ *  leading "- " dropped. */
+export const richLines = (text: string | null | undefined) =>
+  (text ?? '')
+    .split('\n')
+    .map((l) => l.trim().replace(/^- /, ''))
+    .filter(Boolean);
+
+const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/[^\s)]*)\)|(●+)|\n/g;
 
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -49,6 +73,12 @@ function inline(text: string): ReactNode[] {
         >
           {m[2]}
         </a>,
+      );
+    else if (m[4] !== undefined)
+      out.push(
+        <span key={key++} className="rich-dots" aria-hidden="true">
+          {m[4]}
+        </span>,
       );
     else out.push(<br key={key++} />);
     last = m.index + m[0].length;

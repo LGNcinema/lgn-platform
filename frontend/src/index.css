@@ -453,6 +453,13 @@ textarea.lgn-field {
   resize: vertical;
 }
 
+/* A guide version's dots in admin-written text (RichText): the glyph draws
+   large in most fonts, so it's set small, as in the guides popup. */
+.rich-dots {
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
 /* Small caps labels: "STORY NO. 1", "FILM NO.1", "LIGHTPOLES". */
 .lgn-label {
   font-size: var(--text-12);

@@ -24,6 +24,7 @@ import { QuestionFeedbackPanel } from './panels/QuestionFeedbackPanel';
 import { StoryReportsPanel } from './panels/StoryReportsPanel';
 import { HomePagePanel } from './panels/HomePagePanel';
 import { InvestPagePanel } from './panels/InvestPagePanel';
+import { PopupsPanel } from './panels/PopupsPanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
 import {
   BtsPanel,
@@ -625,6 +626,11 @@ export function AdminApp() {
             ) : sitePage === 'invest' ? (
               <div className="admin-panel">
                 <InvestPagePanel />
+              </div>
+            ) : sitePage === 'popups' ? (
+              <div className="admin-panel">
+                <SaveAllBar />
+                <PopupsPanel />
               </div>
             ) : sitePage === 'witness' ? (
               <div className="admin-panel">

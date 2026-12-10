@@ -414,12 +414,6 @@ button.cf-card--coming {
   margin-bottom: 1.6em;
 }
 
-/* The dot glyph draws large in most fonts: sized down as in the guides popup. */
-.presents-dialog-dots {
-  font-size: 9px;
-  letter-spacing: 2px;
-}
-
 .presents-dialog-more {
   margin-top: 1.8em;
 }

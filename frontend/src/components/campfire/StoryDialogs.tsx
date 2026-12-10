@@ -4,6 +4,8 @@ import { LgnDialog } from '../LgnDialog';
 import { API_URL } from '../../api';
 import { copyToClipboard } from './clipboard';
 import { parseCredits } from '../../filmInfo';
+import { RichBlocks, RichInline } from '../RichText';
+import { useGuideTexts } from './guide';
 
 interface DialogProps {
   open: boolean;
@@ -19,11 +21,14 @@ export function ShareDialog({ open, onClose, title }: DialogProps & { title: str
   const url = window.location.href;
   const text = `${title}, with a guide for reflection and practice on LGN Cinema`;
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const texts = useGuideTexts();
 
   return (
     <LgnDialog open={open} onClose={onClose} className="story-dialog" label="Share this film">
       <div className="story-dialog-body">
-        <p>Send this guide to someone.</p>
+        <p>
+          <RichInline text={texts?.popup_share} />
+        </p>
         <div className="story-dialog-buttons">
           <button
             type="button"
@@ -50,36 +55,13 @@ export function ShareDialog({ open, onClose, title }: DialogProps & { title: str
   );
 }
 
-/** "Need support?" Figma popup 4. */
+/** "Need support?" Figma popup 4; its text is admin Site pages > Popups. */
 export function SupportDialog({ open, onClose }: DialogProps) {
+  const texts = useGuideTexts();
   return (
     <LgnDialog open={open} onClose={onClose} className="story-dialog" label="Need support?">
       <div className="story-dialog-body">
-        <p>
-          Films can bring up a lot, and sometimes more than we expected. If something here has stirred up feelings that
-          are hard to carry, you don’t have to carry them alone.
-        </p>
-        <p>
-          <strong>Talk to someone you trust.</strong> A friend, a family member, or a counselor is a good place to start.
-        </p>
-        <p>
-          <strong>In the United States,</strong> you can call or text 988, or chat at{' '}
-          <a className="rich-link" href="https://988lifeline.org" target="_blank" rel="noopener noreferrer">
-            988lifeline.org
-          </a>
-          , to reach the 988 Suicide &amp; Crisis Lifeline. It’s free and open 24 hours a day.
-        </p>
-        <p>
-          <strong>Outside the United States,</strong> find free, confidential support in your country at{' '}
-          <a className="rich-link" href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">
-            findahelpline.com
-          </a>
-          .
-        </p>
-        <p>
-          <strong>If you or someone else is in immediate danger,</strong> call 911 or your local emergency number.
-        </p>
-        <p>LGN Cinema is a place for reflection. It isn’t a substitute for professional care.</p>
+        <RichBlocks text={texts?.popup_support} />
       </div>
     </LgnDialog>
   );
@@ -225,9 +207,10 @@ export function CalendarDialog({
  * the links side by side: each of the Universal guide's World links
  * (`world_links`, "Label | url" lines, admin Site pages > Universal guide) as
  * "Volunteer near you >", opening in a new tab, then a note that
- * the sites are independent of LGN.
+ * the sites are independent of LGN (admin Site pages > Popups).
  */
 export function GoFurtherDialog({ open, onClose, links }: DialogProps & { links: { label: string; url: string }[] }) {
+  const texts = useGuideTexts();
   return (
     <LgnDialog open={open} onClose={onClose} className="story-dialog" label="Go further">
       <div className="story-dialog-body go-further">
@@ -240,7 +223,9 @@ export function GoFurtherDialog({ open, onClose, links }: DialogProps & { links:
             </li>
           ))}
         </ul>
-        <p className="go-further-note">These links take you to independent sites LGN isn’t affiliated with.</p>
+        <p className="go-further-note">
+          <RichInline text={texts?.popup_go_further_note} />
+        </p>
       </div>
     </LgnDialog>
   );

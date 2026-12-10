@@ -36,6 +36,21 @@ export interface GuideTexts {
   invest_small: string;
   /** The home page's (i) demo video: a Vimeo or YouTube link (empty: none yet). */
   demo_video_url: string;
+  /** The popups' text (admin Site pages > Popups). */
+  popup_wrp_lead: string;
+  popup_wrp_steps: string;
+  popup_presents_lead: string;
+  popup_presents_body: string;
+  popup_guides_intro: string;
+  popup_guides_universal: string;
+  popup_guides_ai: string;
+  popup_guides_lgn: string;
+  popup_guides_filmmaker: string;
+  popup_guides_outro: string;
+  popup_support: string;
+  popup_share: string;
+  popup_go_further_note: string;
+  popup_storyboard_terms: string;
 }
 
 /** One quote on "A witness through time" (GET /api/witness). */

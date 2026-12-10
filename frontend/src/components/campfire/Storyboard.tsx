@@ -29,6 +29,8 @@ import {
 import { useClient } from '../../client';
 import { SlideRow } from '../../mobile/SlideRow';
 import { useSwipe } from '../../mobile/useSwipe';
+import { RichInline, richLines } from '../RichText';
+import { useGuideTexts } from './guide';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -803,6 +805,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
   const [hint, setHint] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  const texts = useGuideTexts();
   const fileRef = useRef<HTMLInputElement>(null);
   const ids = useId();
 
@@ -1095,11 +1098,11 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
 
       <LgnDialog open={termsOpen} onClose={() => setTermsOpen(false)} className="storyboard-terms-dialog" label="Storyboard terms">
         <ul className="storyboard-terms">
-          <li>Your story, and your name, city and photo if you add them, may be shown publicly on the storyboard.</li>
-          <li>Every story is reviewed by the LGN team before it appears. We may decline any submission.</li>
-          <li>Please only share your own experience, and only upload a photo of yourself.</li>
-          <li>Your email is never shown. We use it only to ask about edits to your story.</li>
-          <li>Want something taken down later? Contact us and we&rsquo;ll remove it.</li>
+          {richLines(texts?.popup_storyboard_terms).map((term, i) => (
+            <li key={i}>
+              <RichInline text={term} />
+            </li>
+          ))}
         </ul>
       </LgnDialog>
     </>
