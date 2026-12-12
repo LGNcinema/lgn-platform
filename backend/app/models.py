@@ -358,9 +358,10 @@ class QuestionFeedback(Base):
 
 
 class SectionFeedback(Base):
-    """"Improve this section" on a story's Behind the film page: a note on the
-    accuracy of one section (Filmmaker, Intention or Process) and, optionally,
-    an email for a reply. Reviewed with question feedback in the admin's Site
+    """"Improve this section" on a story's Behind the film page: something to
+    add to or correct in one section (Filmmaker, Intention or Process), where
+    the visitor learned it, and an email to follow up (required since
+    2026-12; older notes may have none). Reviewed with question feedback in the admin's Site
     pages > Feedback."""
     __tablename__ = "section_feedback"
 
@@ -369,6 +370,8 @@ class SectionFeedback(Base):
     film_title = Column(Text, nullable=True)
     section = Column(String(16), nullable=False)  # filmmaker / intention / process
     message = Column(Text, nullable=False)
+    # Where the visitor learned it (optional).
+    source = Column(Text, nullable=True)
     email = Column(Text, nullable=True)
     # new -> reviewed -> resolved
     status = Column(String(16), nullable=False, default="new")

@@ -1,10 +1,10 @@
 /**
  * QuestionFeedbackPanel -- Site pages > Feedback, newest first:
- * - "Improve this question" from a story's Reflect and Practice: which
- *   question (as it read when sent), what felt off, and optionally a better
- *   question and a name to credit;
- * - "Improve this section" from Behind the film: a note on one section's
- *   accuracy and, optionally, an email for a reply.
+ * - "Improve this question / practice" from a story's Reflect and Practice:
+ *   which one (as it read when sent), what felt off, and optionally a better
+ *   one and a name to credit;
+ * - "Improve this section" from Behind the film: something to add or
+ *   correct, where they learned it (optional) and an email for a reply.
  * Nothing is public; each is read, then marked reviewed or resolved.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -37,6 +37,7 @@ interface SectionFeedback {
   film_title: string | null;
   section: 'filmmaker' | 'intention' | 'process';
   message: string;
+  source: string | null;
   email: string | null;
   status: Status;
   admin_note: string | null;
@@ -48,9 +49,11 @@ type Feedback = QuestionFeedback | SectionFeedback;
 const REASON_LABEL: Record<string, string> = {
   generic: 'Too generic',
   confusing: 'Confusing',
+  leading: 'Too leading',
   insensitive: 'Insensitive',
-  spoilers: 'Spoilers',
   inaccurate: 'Inaccurate',
+  hard: 'Hard to do',
+  unsafe: 'Unsafe',
 };
 
 const VERSION_LABEL: Record<QuestionFeedback['version'], string> = {
@@ -112,7 +115,7 @@ export function QuestionFeedbackPanel({ onReviewed }: Props) {
       <PanelHead
         title="Feedback"
         description={
-          'From "Improve this question." under each Reflect and Practice question, and "Improve this section" on Behind the film. A Universal question is changed in Site pages > Universal guide; everything else on the story’s own tabs.'
+          'From "Improve this question." under each Reflect question and "Improve this practice." under each practice, and "Improve this section" on Behind the film. A Universal question is changed in Site pages > Universal guide; everything else on the story’s own tabs.'
         }
       />
       <div className="admin-tabs" role="tablist" aria-label="Show">
@@ -183,6 +186,12 @@ function SectionDetails({ item }: { item: SectionFeedback }) {
     <dl className="apnl-dl">
       <dt>Note</dt>
       <dd style={{ whiteSpace: 'pre-line' }}>{item.message}</dd>
+      {item.source && (
+        <>
+          <dt>Learned from</dt>
+          <dd style={{ whiteSpace: 'pre-line' }}>{item.source}</dd>
+        </>
+      )}
       {item.email && (
         <>
           <dt>Reply to</dt>

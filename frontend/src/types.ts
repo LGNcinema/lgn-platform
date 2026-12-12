@@ -51,6 +51,7 @@ export interface GuideTexts {
   popup_share: string;
   popup_go_further_note: string;
   popup_storyboard_terms: string;
+  storyboard_tagline: string;
 }
 
 /** One quote on "A witness through time" (GET /api/witness). */

@@ -5,18 +5,37 @@ import { API_URL } from '../../api';
 import type { Dimension, GuideVersion } from '../../types';
 import { LgnDialog } from '../LgnDialog';
 
-const REASONS = [
-  { key: 'generic', label: 'Too generic' },
-  { key: 'confusing', label: 'Confusing' },
-  { key: 'insensitive', label: 'Insensitive' },
-  { key: 'spoilers', label: 'Spoilers' },
-  { key: 'inaccurate', label: 'Inaccurate' },
-] as const;
-type Reason = (typeof REASONS)[number]['key'];
+type Section = 'reflect' | 'practice';
+
+/** Each form's wording and reasons (Karson, 2026-12): a reflection's
+ *  question, or a practice. No "Spoilers": people use guides after watching. */
+const FORMS = {
+  reflect: {
+    noun: 'question',
+    reasons: [
+      { key: 'generic', label: 'Too generic' },
+      { key: 'confusing', label: 'Confusing' },
+      { key: 'leading', label: 'Too leading' },
+      { key: 'insensitive', label: 'Insensitive' },
+      { key: 'inaccurate', label: 'Inaccurate' },
+    ],
+  },
+  practice: {
+    noun: 'practice',
+    reasons: [
+      { key: 'generic', label: 'Too generic' },
+      { key: 'hard', label: 'Hard to do' },
+      { key: 'leading', label: 'Too leading' },
+      { key: 'insensitive', label: 'Insensitive' },
+      { key: 'unsafe', label: 'Unsafe' },
+    ],
+  },
+} as const;
+type Reason = (typeof FORMS)[Section]['reasons'][number]['key'];
 
 interface Props {
   capsuleId: number;
-  section: 'reflect' | 'practice';
+  section: Section;
   dimension: Dimension;
   version: GuideVersion;
   /** The question as shown (Practice: the instruction and its examples). */
@@ -26,17 +45,17 @@ interface Props {
 type Send = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
 /**
- * "Improve this question." under an open circle's question, and its popup
- * (Figma popup 8): what feels off (one or more), a better question we could
- * feature and a name to credit, both optional. Goes to the admin's Question
- * feedback; the visitor's own reflection is never part of it.
+ * "Improve this question." under a reflection's questions, "Improve this
+ * practice." under a practice, and its popup: what feels off (one or more),
+ * a better question or practice and a name to credit, both optional. Goes to
+ * the admin's Feedback; the visitor's own reflection is never part of it.
  */
 export function ImproveQuestion(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="improve-question-link" onClick={() => setOpen(true)}>
-        Improve this question.
+        Improve this {FORMS[props.section].noun}.
       </button>
       {open && <ImproveQuestionDialog {...props} onClose={() => setOpen(false)} />}
     </>
@@ -44,6 +63,7 @@ export function ImproveQuestion(props: Props) {
 }
 
 function ImproveQuestionDialog({ capsuleId, section, dimension, version, question, onClose }: Props & { onClose: () => void }) {
+  const form = FORMS[section];
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [send, setSend] = useState<Send>({ kind: 'idle' });
 
@@ -59,7 +79,7 @@ function ImproveQuestionDialog({ capsuleId, section, dimension, version, questio
     const data = new FormData(e.currentTarget);
     const suggestion = String(data.get('suggestion') ?? '').trim();
     if (!reasons.length && !suggestion) {
-      setSend({ kind: 'error', message: 'Choose what feels off, or suggest a better question.' });
+      setSend({ kind: 'error', message: `Choose what feels off, or suggest a better ${form.noun}.` });
       return;
     }
     setSend({ kind: 'sending' });
@@ -90,19 +110,19 @@ function ImproveQuestionDialog({ capsuleId, section, dimension, version, questio
   };
 
   return (
-    <LgnDialog open onClose={onClose} className="story-dialog improve-dialog" label="Improve this question">
+    <LgnDialog open onClose={onClose} className="story-dialog improve-dialog" label={`Improve this ${form.noun}`}>
       {send.kind === 'sent' ? (
         <div className="story-dialog-body">
-          <p role="status">Thank you. We read every note, and it helps us make these guides better.</p>
+          <p role="status">Thank you. Our team reads every suggestion.</p>
         </div>
       ) : (
         <form className="story-dialog-body improve-form" onSubmit={(e) => void submit(e)} noValidate>
           <fieldset className="improve-fieldset">
             <legend className="improve-prompt">
-              The current question feels <span className="improve-hint">(Choose one or multiple)</span>
+              This {form.noun} feels… <span className="improve-hint">(Choose one or multiple)</span>
             </legend>
             <div className="form-chips">
-              {REASONS.map((r) => (
+              {form.reasons.map((r) => (
                 <button
                   key={r.key}
                   type="button"
@@ -117,13 +137,13 @@ function ImproveQuestionDialog({ capsuleId, section, dimension, version, questio
           </fieldset>
 
           <label className="improve-prompt improve-better" htmlFor="improve-suggestion">
-            A better question we could feature
+            Suggest a better {form.noun}
           </label>
           <textarea
             id="improve-suggestion"
             name="suggestion"
             className="lgn-field lgn-field--quiet improve-suggestion"
-            placeholder="Question (optional)"
+            placeholder={`Your ${form.noun} (optional)`}
             rows={3}
             maxLength={2000}
             onChange={clearError}
@@ -131,11 +151,12 @@ function ImproveQuestionDialog({ capsuleId, section, dimension, version, questio
           <input
             name="credit_name"
             className="lgn-field lgn-field--quiet improve-credit"
-            placeholder="Name to credit if used (optional)"
-            aria-label="Name to credit if used (optional)"
+            placeholder="Name to credit if we use it (optional)"
+            aria-label="Name to credit if we use it (optional)"
             autoComplete="name"
             maxLength={200}
           />
+          <p className="form-hint improve-note">Suggestions go to our team. We only keep your name if you’d like credit.</p>
           {/* Bot trap: hidden from people, filled in by bots. */}
           <div aria-hidden="true" className="form-trap">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" />

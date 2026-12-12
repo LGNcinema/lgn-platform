@@ -345,7 +345,8 @@ class StoryboardSubmissionCreate(BaseModel):
     extra_films: List["TaggedFilm"] = Field(default_factory=list, max_length=4)
     author_name: Optional[str] = Field(None, max_length=60)
     author_location: Optional[str] = Field(None, max_length=80)
-    # Optional, only for asking the author about edits; never shown publicly.
+    # Required (checked in the endpoint, for a friendly message), only for
+    # asking the author about edits; never shown publicly.
     author_email: Optional[str] = Field(None, max_length=254)
     consent_to_share: Literal[True]
     # data:image/jpeg;base64,... (or bare base64). Decoded and checked server-side.
@@ -545,7 +546,7 @@ GUIDE_TEXT_KEYS = (
     "popup_wrp_lead", "popup_wrp_steps", "popup_presents_lead", "popup_presents_body",
     "popup_guides_intro", "popup_guides_universal", "popup_guides_ai", "popup_guides_lgn",
     "popup_guides_filmmaker", "popup_guides_outro", "popup_support", "popup_share",
-    "popup_go_further_note", "popup_storyboard_terms",
+    "popup_go_further_note", "popup_storyboard_terms", "storyboard_tagline",
 )
 
 
@@ -593,10 +594,14 @@ class GuideTexts(BaseModel):
     popup_share: str = Field("", max_length=5000)
     popup_go_further_note: str = Field("", max_length=5000)
     popup_storyboard_terms: str = Field("", max_length=5000)
+    storyboard_tagline: str = Field("", max_length=5000)
 
 
 # "Improve this question" (question_feedback).
-QuestionFeedbackReason = Literal["generic", "confusing", "insensitive", "spoilers", "inaccurate"]
+# A question's reasons, then a practice's own (ImproveQuestion.tsx).
+QuestionFeedbackReason = Literal[
+    "generic", "confusing", "leading", "insensitive", "inaccurate", "hard", "unsafe",
+]
 QuestionFeedbackStatus = Literal["new", "reviewed", "resolved"]
 GuideVersion = Literal["universal", "ai", "lgn", "filmmaker"]
 
@@ -684,6 +689,8 @@ class SectionFeedbackCreate(BaseModel):
     capsule_id: int
     section: BtsSectionKey
     message: str = Field(min_length=1, max_length=3000)
+    source: Optional[str] = Field(None, max_length=1000)
+    # Required; checked in the endpoint for a friendly message.
     email: Optional[str] = Field(None, max_length=320)
     # Bot trap: a hidden field people never fill in.
     website: Optional[str] = None
@@ -695,6 +702,7 @@ class SectionFeedback(BaseModel):
     film_title: Optional[str] = None
     section: str
     message: str
+    source: Optional[str] = None
     email: Optional[str] = None
     status: QuestionFeedbackStatus = "new"
     admin_note: Optional[str] = None

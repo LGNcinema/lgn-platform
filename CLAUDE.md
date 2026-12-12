@@ -164,9 +164,10 @@ licensed font files (see Fonts).
   stored -- a page-built file never opened on iOS); World has "Go further",
   a popup of the Universal guide's `world_links` and a note that they're
   independent sites. Each open
-  question has "Improve this question." (popup: reasons, a better question,
-  a name to credit) -> `question_feedback`, the admin's Site pages >
-  Feedback; the visitor's own reflection is never sent.
+  question has "Improve this question." and each practice "Improve this
+  practice." (popup: reasons, each form its own, a better one, a name to
+  credit) -> `question_feedback`, the admin's Feedback; the visitor's own
+  reflection is never sent.
 - **About pages** (Life > Numbers, LGN Cinema, People, FAQs; the FAQs page ends with Credits): text
   edited in the admin's Site pages > About pages (`about_sections`, `people`);
   layout and photos fixed. Bodies take `**bold lead.**` and `[text](url)`
@@ -215,11 +216,14 @@ licensed font files (see Fonts).
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)
   on the right, with a site-wide button under Intention and Process
   (`guide_texts` `bts_*_button`); the gallery in rows of three. Each
-  section has "Improve this section" (a note and an optional email ->
-  `section_feedback`, in Site pages > Feedback with question feedback).
+  section has "Improve this section" (something to add or correct, where
+  they learned it, a required email -> `section_feedback`, in Feedback with
+  question feedback), ending "Made this film? Claim its guide >" (For
+  filmmakers with the film chosen).
   Edited on the admin's Behind the film tab; preview it on the Preview tab.
-- **Storyboard:** open to read; submissions need admin approval; the admin has
-  a Storyboard page (sidebar) for every story, with rule-based spam hints.
+- **Storyboard:** open to read; submissions need admin approval and an email
+  (never shown); the admin has a Storyboard page (sidebar) for every story,
+  with rule-based spam hints and the page's tagline (`storyboard_tagline`).
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
   A story is about any film: an LGN one (`capsule_id`) or another by title

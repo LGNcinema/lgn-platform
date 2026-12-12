@@ -104,3 +104,19 @@
 .improve-form .improve-prompt + .improve-message {
   margin-top: 16px;
 }
+
+/* "Suggestions go to our team..." / "We'll only use this..." under the
+   fields, in grey. */
+.improve-form .improve-note {
+  margin-top: 12px;
+}
+
+/* Behind the film's popup: "Made this film?" and "Claim its guide >" under
+   the form, as "Made a film?" in How these guides are made. */
+.improve-claim {
+  margin-top: 36px;
+}
+
+.improve-claim .lgn-btn {
+  margin-top: 12px;
+}

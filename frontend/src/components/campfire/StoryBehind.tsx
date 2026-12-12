@@ -15,6 +15,9 @@ interface Props {
   capsule: CapsuleDetail;
   /** "< [film]": back to the film's page. */
   onBack: () => void;
+  /** "Claim its guide >" in Improve this section: For filmmakers, this film
+   *  chosen. Not in the admin's preview. */
+  onClaimGuide?: () => void;
 }
 
 /** The written part, in order: the label on the left, the text (and, for
@@ -52,7 +55,7 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
  * Every part comes from the admin's Behind the film tab and is left out when
  * empty.
  */
-export function StoryBehind({ capsule, onBack }: Props) {
+export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
   const photos = capsule.bts_photos ?? [];
   const mobile = useClient() === 'mobile';
   const [photoPage, setPhotoPage] = useState(0);
@@ -129,7 +132,7 @@ export function StoryBehind({ capsule, onBack }: Props) {
                       {s.link.label}
                     </a>
                   )}
-                  <ImproveSection capsuleId={capsule.id} section={s.key} />
+                  <ImproveSection capsuleId={capsule.id} section={s.key} onClaimGuide={onClaimGuide} />
                 </div>
               </section>
             ))}

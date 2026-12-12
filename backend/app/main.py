@@ -637,7 +637,9 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
 
     name = _clean(submission.author_name)
     email = _clean(submission.author_email)
-    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if not email:
+        raise HTTPException(status_code=422, detail="Add your email, so we can ask about edits.")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
     # Extra tags: LGN films must be published ones (else kept as typed titles).
     published_ids = {
@@ -1180,7 +1182,8 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
         return {"ok": True}
     suggestion = _clean(feedback.suggestion)
     if not feedback.reasons and not suggestion:
-        raise HTTPException(status_code=422, detail="Choose what feels off, or suggest a better question.")
+        noun = "practice" if feedback.section == "practice" else "question"
+        raise HTTPException(status_code=422, detail=f"Choose what feels off, or suggest a better {noun}.")
     capsule = db.query(models.Capsule).filter(
         models.Capsule.id == feedback.capsule_id, _published_filter()
     ).first()
@@ -1404,16 +1407,19 @@ def admin_delete_story_report(item_id: int, db: Session = Depends(get_db), _: bo
 
 @app.post("/api/submissions/section-feedback", status_code=status.HTTP_201_CREATED)
 def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session = Depends(get_db)):
-    """A note on one Behind the film section of a published story, with an
-    optional email for a reply. Nothing is public; it waits in the admin."""
+    """Something to add to or correct in one Behind the film section of a
+    published story, where the visitor learned it (optional) and an email to
+    follow up. Nothing is public; it waits in the admin."""
     if _clean(feedback.website):
         # The bot trap was filled in: look successful, store nothing.
         return {"ok": True}
     message = _clean(feedback.message)
     if not message:
-        raise HTTPException(status_code=422, detail="Tell us what we could improve.")
+        raise HTTPException(status_code=422, detail="Tell us what you know, or what isn't right.")
     email = _clean(feedback.email)
-    if email and not _EMAIL_RE.fullmatch(email):
+    if not email:
+        raise HTTPException(status_code=422, detail="Add your email, so we can follow up.")
+    if not _EMAIL_RE.fullmatch(email):
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
     capsule = db.query(models.Capsule).filter(
         models.Capsule.id == feedback.capsule_id, _published_filter()
@@ -1421,7 +1427,8 @@ def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session
     if capsule is None:
         raise HTTPException(status_code=404, detail="That story isn't available.")
     db.add(models.SectionFeedback(
-        capsule_id=capsule.id, film_title=capsule.title, section=feedback.section, message=message, email=email,
+        capsule_id=capsule.id, film_title=capsule.title, section=feedback.section, message=message,
+        source=_clean(feedback.source), email=email,
     ))
     db.commit()
     return {"ok": True}
