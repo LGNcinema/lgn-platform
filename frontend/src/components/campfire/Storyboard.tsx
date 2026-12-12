@@ -212,6 +212,8 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
   const [thanks, setThanks] = useState(false);
   const mobile = useClient() === 'mobile';
   const pageSize = mobile ? MOBILE_PAGE_SIZE : PAGE_SIZE;
+  // The tagline, edited on the admin's Storyboard page.
+  const texts = useGuideTexts();
 
   // Everyone's approved stories, for every film.
   useEffect(() => {
@@ -355,7 +357,9 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
       <h1 className="storyboard-heading">Storyboard</h1>
 
       <div className="storyboard-bar">
-        <p className="storyboard-tagline">Where our stories shape a larger one</p>
+        <p className="storyboard-tagline">
+          <RichInline text={texts?.storyboard_tagline} />
+        </p>
         <input
           className="lgn-field storyboard-search"
           type="search"
@@ -849,6 +853,8 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
     if (!film) return setHint('Tag the film this story is about.');
     if (!content) return setHint('Write a sentence or two first.');
     if (words > MAX_WORDS) return setHint(`Please keep it to ${MAX_WORDS} words.`);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))
+      return setHint(email.trim() ? 'That email address doesn’t look right.' : 'Add your email, so we can ask about edits.');
     if (!agreed) return setHint('Please confirm the last box to add your story.');
     if (submitting) return;
     setSubmitting(true);
@@ -862,7 +868,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
         content,
         author_name: author,
         author_location: place,
-        author_email: email.trim() || undefined,
+        author_email: email.trim(),
         consent_to_share: true,
         photo: cropped ?? undefined,
         engagement: engagement ?? undefined,
@@ -1055,13 +1061,14 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
                 onChange={(e) => setCity(e.target.value)}
               />
             </div>
-            <p className="form-prompt">Email (optional), only to ask about edits</p>
+            <p className="form-prompt">*Email, only to ask about edits</p>
             <input
               className="lgn-field lgn-field--quiet"
               type="email"
               placeholder="Email"
-              aria-label="Email (optional)"
+              aria-label="Email"
               autoComplete="email"
+              aria-required="true"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />

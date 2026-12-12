@@ -7,24 +7,35 @@ import { LgnDialog } from '../LgnDialog';
 type Section = 'filmmaker' | 'intention' | 'process';
 type Send = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+interface Props {
+  capsuleId: number;
+  section: Section;
+  /** "Made this film? Claim its guide >": For filmmakers, this film chosen. */
+  onClaimGuide?: () => void;
+}
+
 /**
  * "IMPROVE THIS SECTION" under each Behind the film section, and its popup
- * (Figma "IMPROVE THIS SECTION"): what could be more accurate, and an email if
- * the visitor would like a reply. Goes to the admin's Site pages > Feedback.
+ * (Karson, 2026-12): something about who made the film, why or how, or a
+ * correction; where they learned it (optional); an email to follow up
+ * (required). Goes to the admin's Site pages > Feedback. Under the form,
+ * "Made this film? Claim its guide >".
  */
-export function ImproveSection({ capsuleId, section }: { capsuleId: number; section: Section }) {
+export function ImproveSection(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="improve-section-link lgn-label" onClick={() => setOpen(true)}>
         Improve this section
       </button>
-      {open && <ImproveSectionDialog capsuleId={capsuleId} section={section} onClose={() => setOpen(false)} />}
+      {open && <ImproveSectionDialog {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function ImproveSectionDialog({ capsuleId, section, onClose }: { capsuleId: number; section: Section; onClose: () => void }) {
+function ImproveSectionDialog({ capsuleId, section, onClaimGuide, onClose }: Props & { onClose: () => void }) {
   const [send, setSend] = useState<Send>({ kind: 'idle' });
   const clearError = () => setSend((s) => (s.kind === 'error' ? { kind: 'idle' } : s));
 
@@ -32,10 +43,10 @@ function ImproveSectionDialog({ capsuleId, section, onClose }: { capsuleId: numb
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const message = String(data.get('message') ?? '').trim();
-    if (!message) {
-      setSend({ kind: 'error', message: 'Tell us what we could improve.' });
-      return;
-    }
+    const email = String(data.get('email') ?? '').trim();
+    if (!message) return setSend({ kind: 'error', message: 'Tell us what you know, or what isn’t right.' });
+    if (!email) return setSend({ kind: 'error', message: 'Add your email, so we can follow up.' });
+    if (!EMAIL.test(email)) return setSend({ kind: 'error', message: 'That email address doesn’t look right.' });
     setSend({ kind: 'sending' });
     try {
       const res = await fetch(`${API_URL}/api/submissions/section-feedback`, {
@@ -45,7 +56,8 @@ function ImproveSectionDialog({ capsuleId, section, onClose }: { capsuleId: numb
           capsule_id: capsuleId,
           section,
           message,
-          email: String(data.get('email') ?? '').trim() || null,
+          source: String(data.get('source') ?? '').trim() || null,
+          email,
           website: String(data.get('website') ?? ''),
         }),
       });
@@ -63,32 +75,43 @@ function ImproveSectionDialog({ capsuleId, section, onClose }: { capsuleId: numb
     <LgnDialog open onClose={onClose} className="story-dialog improve-dialog" label="Improve this section">
       {send.kind === 'sent' ? (
         <div className="story-dialog-body">
-          <p role="status">Thank you. We read every note, and it helps us keep each film’s page accurate.</p>
+          <p role="status">Thank you. We’ll check what you shared before adding it.</p>
         </div>
       ) : (
         <form className="story-dialog-body improve-form" onSubmit={(e) => void submit(e)} noValidate>
           <label className="improve-prompt" htmlFor="improve-section-message">
-            Let us know how we can improve the accuracy of this film’s details and information, as shown on this page.
+            Know something about who made this film, why, or how? Or spot something that isn’t right? Tell us, and
+            we’ll add it to Behind the film.
           </label>
           <textarea
             id="improve-section-message"
             name="message"
             className="lgn-field lgn-field--quiet improve-suggestion improve-message"
-            placeholder="Inaccurate information, a question that doesn’t fit..."
+            placeholder="A detail, a story from the set, a correction…"
             rows={6}
             maxLength={3000}
             onChange={clearError}
           />
           <input
+            name="source"
+            className="lgn-field lgn-field--quiet improve-credit"
+            placeholder="Where did you learn this? (optional)"
+            aria-label="Where did you learn this? (optional)"
+            autoComplete="off"
+            maxLength={1000}
+          />
+          <input
             name="email"
             type="email"
             className="lgn-field lgn-field--quiet improve-credit"
-            placeholder="Your email, if you’d like a reply (optional)"
-            aria-label="Your email, if you’d like a reply (optional)"
+            placeholder="Your email (required)"
+            aria-label="Your email (required)"
+            aria-required="true"
             autoComplete="email"
             maxLength={320}
             onChange={clearError}
           />
+          <p className="form-hint improve-note">We’ll only use this to follow up about what you shared.</p>
           {/* Bot trap: hidden from people, filled in by bots. */}
           <div aria-hidden="true" className="form-trap">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" />
@@ -101,6 +124,21 @@ function ImproveSectionDialog({ capsuleId, section, onClose }: { capsuleId: numb
           <button type="submit" className="lgn-btn improve-send" disabled={send.kind === 'sending'}>
             {send.kind === 'sending' ? 'Sending…' : 'Send feedback'}
           </button>
+          {onClaimGuide && (
+            <div className="improve-claim">
+              <p>Made this film?</p>
+              <button
+                type="button"
+                className="lgn-btn"
+                onClick={() => {
+                  onClose();
+                  onClaimGuide();
+                }}
+              >
+                Claim its guide
+              </button>
+            </div>
+          )}
         </form>
       )}
     </LgnDialog>

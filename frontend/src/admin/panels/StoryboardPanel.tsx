@@ -20,6 +20,7 @@ import type { CapsuleSummary, Dimension } from '../../types';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { AdminApiError, API_URL, adminFetch, getToken } from '../adminClient';
 import { Alert, PanelHead } from './Fields';
+import { SiteTextsForm } from './SiteTextsForm';
 
 type Status = 'pending' | 'approved' | 'declined';
 
@@ -270,6 +271,20 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
             : 'What visitors shared about this story. Nothing appears on the public Storyboard until you approve it. Every submitter agreed to the Storyboard terms before posting.'
         }
       />
+
+      {central && (
+        <SiteTextsForm
+          title="Storyboard page"
+          fields={[
+            {
+              key: 'storyboard_tagline',
+              label: 'Tagline (under “Storyboard”)',
+              rows: 2,
+              help: '**Bold** and [text](https://...) work here; one line only.',
+            },
+          ]}
+        />
+      )}
 
       {central && (
         <div className="apnl-sb-filters" role="group" aria-label="Show stories">

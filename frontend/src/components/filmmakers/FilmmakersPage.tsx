@@ -10,6 +10,8 @@ import { useGuideTexts } from '../campfire/guide';
 interface Props {
   /** Published stories, for the film search. */
   films: CapsuleSummary[];
+  /** The film already chosen ("Claim its guide >" on Behind the film). */
+  initialFilm?: PickedFilm | null;
 }
 
 type Role = 'director' | 'writer' | 'producer' | 'cast-crew';
@@ -29,8 +31,8 @@ type Send = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 
  * role: makers send a link to their work on the film; cast and crew share
  * what they remember. Requests go to the admin's Filmmaker requests.
  */
-export function FilmmakersPage({ films }: Props) {
-  const [film, setFilm] = useState<PickedFilm | null>(null);
+export function FilmmakersPage({ films, initialFilm = null }: Props) {
+  const [film, setFilm] = useState<PickedFilm | null>(initialFilm);
   const [role, setRole] = useState<Role | null>(null);
   const [send, setSend] = useState<Send>({ kind: 'idle' });
   const castCrew = role === 'cast-crew';

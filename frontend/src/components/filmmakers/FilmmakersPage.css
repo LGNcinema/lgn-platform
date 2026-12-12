@@ -49,6 +49,11 @@
   margin-top: 6px;
 }
 
+/* A blank line in the admin's text starts a new paragraph. */
+.filmmakers-intro p + p {
+  margin-top: 1.1em;
+}
+
 .filmmakers-intro + form > .filmmakers-section:first-child,
 .filmmakers-intro + .filmmakers-section {
   margin-top: calc(48 * var(--vdp));

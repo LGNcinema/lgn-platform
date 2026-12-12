@@ -7,6 +7,7 @@ import { LegalPage } from './components/about/LegalPage';
 import { WitnessPage } from './components/witness/WitnessPage';
 import { InvestPage } from './components/invest/InvestPage';
 import { FilmmakersPage } from './components/filmmakers/FilmmakersPage';
+import type { PickedFilm } from './components/forms/FilmPicker';
 import { SiteFooter } from './components/chrome/SiteFooter';
 import { MobileHeader } from './mobile/MobileHeader';
 import { forceClient, useClient } from './client';
@@ -80,6 +81,12 @@ function App() {
 
   // Database API States
   const [activeCapsule, setActiveCapsule] = useState<CapsuleDetail | null>(null);
+  // "Claim its guide >" on Behind the film: For filmmakers with that film
+  // chosen; forgotten once the visitor leaves the page.
+  const [claimFilm, setClaimFilm] = useState<PickedFilm | null>(null);
+  useEffect(() => {
+    if (currentView !== 'for-filmmakers') setClaimFilm(null);
+  }, [currentView]);
   const activeCapsuleIdRef = useRef<number | null>(null);
   activeCapsuleIdRef.current = activeCapsule?.id ?? null;
   const [allCapsules, setAllCapsules] = useState<CapsuleSummary[]>([]);
@@ -378,7 +385,16 @@ function App() {
 
       case 'capsule': {
         if (storySection === 'making') {
-          return <StoryBehind capsule={activeCapsule} onBack={() => setStorySection('watch')} />;
+          return (
+            <StoryBehind
+              capsule={activeCapsule}
+              onBack={() => setStorySection('watch')}
+              onClaimGuide={() => {
+                setClaimFilm({ title: activeCapsule.title, year: '', capsuleId: activeCapsule.id });
+                setCurrentView('for-filmmakers');
+              }}
+            />
+          );
         }
         return (
           <StoryShell
@@ -428,7 +444,7 @@ function App() {
         return <WitnessPage />;
 
       case 'for-filmmakers':
-        return <FilmmakersPage films={allCapsules} />;
+        return <FilmmakersPage key={claimFilm?.capsuleId ?? 0} films={allCapsules} initialFilm={claimFilm} />;
 
       case 'about':
         return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} />;
