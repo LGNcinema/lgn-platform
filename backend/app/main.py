@@ -636,11 +636,14 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
     own_id = capsule.id if capsule else None
 
     name = _clean(submission.author_name)
+    last_name = _clean(submission.author_last_name)
     email = _clean(submission.author_email)
     if not email:
         raise HTTPException(status_code=422, detail="Add your email, so we can ask about edits.")
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
+    if not (name and last_name):
+        raise HTTPException(status_code=422, detail="Add your first and last name.")
     # Extra tags: LGN films must be published ones (else kept as typed titles).
     published_ids = {
         cid for (cid,) in db.query(models.Capsule.id).filter(_published_filter()).all()
@@ -663,9 +666,10 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
         dimension=submission.dimension,
         extra_films=json.dumps(extra_films) if extra_films else None,
         author_name=name,
+        author_last_name=last_name,
         author_location=_clean(submission.author_location),
         author_email=email,
-        is_anonymous=name is None,
+        is_anonymous=submission.anonymous,
         consent_to_share=True,
         photo=_decode_photo(submission.photo),
         owner_token=secrets.token_urlsafe(24),
@@ -677,7 +681,7 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
     # the function once it answers) but bounded, and a failure there
     # doesn't undo the story.
     if submission.monthly_email:
-        givebutter.subscribe_monthly_email(email, name)
+        givebutter.subscribe_monthly_email(email, name, last_name)
     return schemas.StoryboardSubmitted(
         id=db_submission.id,
         token=db_submission.owner_token,
@@ -1801,6 +1805,7 @@ def _admin_item(
         dimension=row.dimension,
         engagement=row.engagement,
         extra_films=_tagged_films(row),
+        author_last_name=row.author_last_name,
         author_email=row.author_email,
         spam_reasons=spam.reasons(row) if spam else [],
     )

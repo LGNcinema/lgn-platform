@@ -24,18 +24,20 @@ MONTHLY_EMAIL_TAG = "Monthly email (Storyboard)"
 TIMEOUT_SECONDS = 5
 
 
-def subscribe_monthly_email(email: str, name: str | None = None) -> bool:
+def subscribe_monthly_email(email: str, first_name: str, last_name: str) -> bool:
     """Add `email` to Givebutter's contacts, subscribed to email. True when
-    Givebutter accepted it."""
+    Givebutter accepted it. Givebutter needs both names (the form requires
+    them)."""
     if not settings.GIVEBUTTER_API_KEY:
         logger.warning("GIVEBUTTER_API_KEY is not set; monthly-email signup skipped.")
         return False
-    first, _, last = (name or "").strip().partition(" ")
-    body: dict = {"primary_email": email, "email_subscription": True, "tags": [MONTHLY_EMAIL_TAG]}
-    if first:
-        body["first_name"] = first
-    if last.strip():
-        body["last_name"] = last.strip()
+    body = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "primary_email": email,
+        "email_subscription": True,
+        "tags": [MONTHLY_EMAIL_TAG],
+    }
     request = urllib.request.Request(
         CONTACTS_URL,
         data=json.dumps(body).encode(),

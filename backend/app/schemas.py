@@ -343,7 +343,14 @@ class StoryboardSubmissionCreate(BaseModel):
     engagement: Optional[Engagement] = None
     dimension: Optional[Dimension] = None
     extra_films: List["TaggedFilm"] = Field(default_factory=list, max_length=4)
+    # author_name is the first name, shown with the story unless `anonymous`;
+    # the last name is only seen by LGN. Both required (checked in the
+    # endpoint, for a friendly message): Givebutter needs them.
     author_name: Optional[str] = Field(None, max_length=60)
+    author_last_name: Optional[str] = Field(None, max_length=60)
+    # "Share without my name": the story shows as "A neighbor", without the
+    # name or city (is_anonymous).
+    anonymous: bool = False
     author_location: Optional[str] = Field(None, max_length=80)
     # Required (checked in the endpoint, for a friendly message), only for
     # asking the author about edits; never shown publicly.
@@ -422,6 +429,7 @@ class StoryboardAdminItem(BaseModel):
     dimension: Optional[Dimension] = None
     engagement: Optional[Engagement] = None
     extra_films: List[TaggedFilm] = []
+    author_last_name: Optional[str] = None
     author_email: Optional[str] = None
     # Plain-language reasons it might be spam (links, repeats, ...). Empty when
     # nothing looks off. A hint for the reviewer, never an automatic decline.
