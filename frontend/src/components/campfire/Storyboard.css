@@ -434,6 +434,11 @@
   width: 100%;
 }
 
+/* First / last name, then city: the rows sit as close as their fields. */
+.storyboard-form .form-row + .form-row {
+  margin-top: 12px;
+}
+
 .storyboard-quiet {
   padding: 0;
   border: none;

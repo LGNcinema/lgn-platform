@@ -195,7 +195,8 @@ licensed font files (see Fonts).
   film arrives" box adds the author through Givebutter's API instead
   (`app/givebutter.py`: a contact subscribed to email, tagged "Monthly
   email (Storyboard)"; `GIVEBUTTER_API_KEY` in Vercel, without it the box
-  does nothing; a failure never undoes the story).
+  does nothing; a failure never undoes the story). Givebutter needs both
+  names, so the Storyboard form requires them.
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
   `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
   requests (`filmmaker_requests`) are reviewed in Feedback and requests >
@@ -226,7 +227,10 @@ licensed font files (see Fonts).
   filmmakers with the film chosen).
   Edited on the admin's Behind the film tab; preview it on the Preview tab.
 - **Storyboard:** open to read; submissions need admin approval and an email
-  (never shown); the admin has a Storyboard page (sidebar) for every story,
+  (never shown); a required first name (`author_name`, shown) and "Last
+  name (only seen by LGN)" (`author_last_name`, admin only); "Share without
+  my name" (`is_anonymous`) shows the story as "A neighbor", without name
+  or city; the admin has a Storyboard page (sidebar) for every story,
   with rule-based spam hints and the page's tagline (`storyboard_tagline`).
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).

@@ -167,6 +167,10 @@ export interface StorySubmission {
   author_name?: string;
   author_location?: string;
   /** Optional, only so LGN can ask about edits; never shown publicly. */
+  /** Only seen by LGN. */
+  author_last_name?: string;
+  /** "Share without my name": shown as "A neighbor", without name or city. */
+  anonymous?: boolean;
   author_email?: string;
   /** "Email me when each month's film arrives": the server adds the email to Givebutter. */
   monthly_email?: boolean;

@@ -158,7 +158,7 @@ function dotDate(iso: string | null): string {
 
 /** "HANA, IRVINE" / "ANONYMOUS" (set in caps by CSS). */
 function byline(s: Pick<BoardStory, 'author_name' | 'author_location'>): string {
-  if (!s.author_name) return 'Anonymous';
+  if (!s.author_name) return 'A neighbor';
   return s.author_location ? `${s.author_name}, ${s.author_location}` : s.author_name;
 }
 
@@ -797,6 +797,8 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
   const [focus, setFocus] = useState<Dimension | null>(null);
   const [draft, setDraft] = useState('');
   const [name, setName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [anonymous, setAnonymous] = useState(false);
   const [city, setCity] = useState('');
   const [email, setEmail] = useState('');
   const [monthly, setMonthly] = useState(false);
@@ -854,19 +856,22 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
     if (words > MAX_WORDS) return setHint(`Please keep it to ${MAX_WORDS} words.`);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))
       return setHint(email.trim() ? 'That email address doesn’t look right.' : 'Add your email, so we can ask about edits.');
+    if (!(name.trim() && lastName.trim())) return setHint('Add your first and last name.');
     if (!agreed) return setHint('Please confirm the last box to add your story.');
     if (submitting) return;
     setSubmitting(true);
     setHint(null);
     try {
-      const author = name.trim() || undefined;
+      const author = name.trim();
       const place = city.trim() || undefined;
       const cropped = photo ? await cropPhoto(photo, crop) : null;
       const receipt = await submitStory({
         ...(film.capsuleId ? { capsule_id: film.capsuleId } : { film_title: film.title, film_year: film.year || undefined }),
         content,
         author_name: author,
+        author_last_name: lastName.trim(),
         author_location: place,
+        anonymous,
         author_email: email.trim(),
         monthly_email: monthly,
         consent_to_share: true,
@@ -879,8 +884,9 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
         id: receipt.id,
         token: receipt.token,
         content,
-        author_name: author ?? null,
-        author_location: author ? place ?? null : null,
+        // As the Storyboard will show it: "A neighbor" without name or city.
+        author_name: anonymous ? null : author,
+        author_location: anonymous ? null : place ?? null,
         photo: cropped,
         created_at: receipt.created_at,
         status: receipt.status,
@@ -1035,18 +1041,35 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
 
           <section className="form-section">
             <p className="form-section-label lgn-label">Your info</p>
-            <p className="form-prompt">Name and city, or leave blank to stay anonymous</p>
+            <p className="form-prompt">*Name, and city if you&rsquo;d like</p>
+            {/* Both names are required (Givebutter needs them for the monthly
+                email); the last name is never shown with the story, and
+                "Share without my name" hides the first name and city too. */}
             <div className="form-row">
               <input
                 className="lgn-field lgn-field--quiet"
                 type="text"
-                placeholder="Name"
-                aria-label="Name (optional)"
-                autoComplete="off"
+                placeholder="First name"
+                aria-label="First name"
+                aria-required="true"
+                autoComplete="given-name"
                 maxLength={60}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
+              <input
+                className="lgn-field lgn-field--quiet"
+                type="text"
+                placeholder="Last name (only seen by LGN)"
+                aria-label="Last name, only seen by LGN"
+                aria-required="true"
+                autoComplete="family-name"
+                maxLength={60}
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
+            </div>
+            <div className="form-row">
               <input
                 className="lgn-field lgn-field--quiet"
                 type="text"
@@ -1069,6 +1092,12 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
+            <label className="storyboard-check lgn-label">
+              <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
+              <span>
+                Share without my name. <em>Your story will appear as &ldquo;A neighbor.&rdquo;</em>
+              </span>
+            </label>
 
             <label className="storyboard-check lgn-label">
               <input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} />

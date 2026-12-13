@@ -199,6 +199,9 @@ class StoryboardSubmission(Base):
     content = Column(Text, nullable=True) # reflection, story, or link
     media_url = Column(String, nullable=True)
     author_name = Column(String, nullable=True)
+    # migrations/20261213120000_storyboard_last_name.sql: only seen by LGN
+    # (the admin, and Givebutter for the monthly email); never public.
+    author_last_name = Column(String(60), nullable=True)
     author_location = Column(String, nullable=True)
     author_age = Column(String, nullable=True)
     is_anonymous = Column(Boolean, default=False)

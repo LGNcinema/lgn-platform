@@ -35,6 +35,9 @@ interface Submission {
   film_year: string | null;
   content: string | null;
   author_name: string | null;
+  author_last_name: string | null;
+  /** "Share without my name": shown as "A neighbor". */
+  is_anonymous: boolean;
   author_location: string | null;
   author_email: string | null;
   status: Status;
@@ -111,7 +114,8 @@ function ReviewPhoto({ id, name }: { id: number; name: string | null }) {
  *  choice, so it shows the result of that choice too. */
 function CardPreview({ item, filmTitle }: { item: Submission; filmTitle: string }) {
   const dim = DIMENSIONS.find((d) => d.key === item.dimension)?.label;
-  const byline = item.author_name ? [item.author_name, item.author_location].filter(Boolean).join(', ') : 'Anonymous';
+  const byline =
+    item.author_name && !item.is_anonymous ? [item.author_name, item.author_location].filter(Boolean).join(', ') : 'A neighbor';
   return (
     <div className="apnl-sb-preview" aria-label="How it will look on the Storyboard">
       <p className="apnl-sb-preview-text">{item.content}</p>
@@ -376,7 +380,9 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
                       )}
                       <div>
                         <p className="apnl-sb-name">
-                          {item.author_name ?? 'Anonymous'}
+                          {item.author_name ?? 'A neighbor'}
+                          {item.author_last_name ? <> {item.author_last_name}</> : null}
+                          {item.is_anonymous && item.author_name ? <span className="apnl-sb-city"> (shown as &ldquo;A neighbor&rdquo;)</span> : null}
                           {item.author_location ? <span className="apnl-sb-city"> &middot; {item.author_location}</span> : null}
                         </p>
                         <p className="apnl-sb-when">
