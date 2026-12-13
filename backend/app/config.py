@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     # (site_gate.PUBLIC_LAUNCH), when it opens by itself. Empty: no gate.
     SITE_PASSWORD: str = ""
 
+    # --- Givebutter (app/givebutter.py) -------------------------------------
+    # For the Storyboard form's monthly-email box. Empty: that box does nothing.
+    GIVEBUTTER_API_KEY: str = ""
+
     # --- Geme ---------------------------------------------------------------
     # Geme, the Practice "Take It Inward" chat companion. Without an API key the
     # /api/geme endpoints report themselves as unavailable and the frontend

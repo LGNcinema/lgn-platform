@@ -168,6 +168,8 @@ export interface StorySubmission {
   author_location?: string;
   /** Optional, only so LGN can ask about edits; never shown publicly. */
   author_email?: string;
+  /** "Email me when each month's film arrives": the server adds the email to Givebutter. */
+  monthly_email?: boolean;
   /** Always true: the form is only offered after the visitor agrees to the
    *  storyboard terms, and the API rejects anything else. */
   consent_to_share: true;

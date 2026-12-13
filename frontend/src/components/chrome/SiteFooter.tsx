@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './SiteFooter.css';
-import { LgnDialog } from '../LgnDialog';
+import { JoinDialog } from './JoinDialog';
 import type { AboutSubView, SiteView } from './SiteHeader';
 
 interface Props {
@@ -12,9 +12,6 @@ interface Props {
 
 const CONTACT_EMAIL = 'info@lgncinema.org';
 
-/** Givebutter's signup form (edited in Givebutter). */
-const GIVEBUTTER_SIGNUP_ID = 'L4E1vw';
-
 /**
  * Global footer. Figma "FOOTER V3": a 1px rule across the page, then three
  * columns on the 40 / 660 / 1280 lines -- links; contact and address; a
@@ -25,8 +22,6 @@ const GIVEBUTTER_SIGNUP_ID = 'L4E1vw';
  */
 export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
   const [joinOpen, setJoinOpen] = useState(false);
-  // Stays true once opened, so the form isn't reloaded on every open.
-  const [joinMounted, setJoinMounted] = useState(false);
 
   const link = (label: string, onClick: () => void) => (
     <li>
@@ -38,12 +33,7 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
 
   return (
     <footer className="lgn-footer">
-      <LgnDialog open={joinOpen} onClose={() => setJoinOpen(false)} className="footer-join-dialog" label="Join us">
-        {/* Mounted at the first open, so pages don't load Givebutter's form
-            until someone asks for it. Givebutter's script (index.html) fills
-            it in. */}
-        <div className="footer-join-widget">{joinMounted && <givebutter-widget id={GIVEBUTTER_SIGNUP_ID}></givebutter-widget>}</div>
-      </LgnDialog>
+      <JoinDialog open={joinOpen} onClose={() => setJoinOpen(false)} />
       <div className="footer-grid">
         <nav className="footer-col col-nav" aria-label="Footer">
           <ul className="footer-list">
@@ -81,16 +71,11 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
         </div>
 
         <div className="footer-col col-join">
-          {/* Signups go to Givebutter, which feeds the donor records (Karson,
-              2026-12); its form keeps its own style, so it opens in a popup. */}
           <button
             type="button"
             className="lgn-btn footer-join"
             aria-haspopup="dialog"
-            onClick={() => {
-              setJoinMounted(true);
-              setJoinOpen(true);
-            }}
+            onClick={() => setJoinOpen(true)}
           >
             Join us
           </button>

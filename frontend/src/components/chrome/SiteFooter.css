@@ -66,16 +66,6 @@
   font-style: normal;
 }
 
-/* Givebutter's signup form, in the "Join us" popup. */
-.footer-join-dialog {
-  width: 480px;
-}
-
-.footer-join-widget {
-  min-height: 200px;
-  margin-top: 20px;
-}
-
 /* The bottom row's text sits on the wordmark's baseline. */
 .footer-bottom {
   align-self: end;
