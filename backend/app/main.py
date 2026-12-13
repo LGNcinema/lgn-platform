@@ -19,7 +19,7 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import geme, models, schemas, site_gate
+from app import geme, givebutter, models, schemas, site_gate
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
 
@@ -673,6 +673,11 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
     db.add(db_submission)
     db.commit()
     db.refresh(db_submission)
+    # The monthly email: Givebutter's contacts. Waited on (Vercel may stop
+    # the function once it answers) but bounded, and a failure there
+    # doesn't undo the story.
+    if submission.monthly_email:
+        givebutter.subscribe_monthly_email(email, name)
     return schemas.StoryboardSubmitted(
         id=db_submission.id,
         token=db_submission.owner_token,

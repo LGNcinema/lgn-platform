@@ -348,6 +348,9 @@ class StoryboardSubmissionCreate(BaseModel):
     # Required (checked in the endpoint, for a friendly message), only for
     # asking the author about edits; never shown publicly.
     author_email: Optional[str] = Field(None, max_length=254)
+    # "Email me when each month's film arrives": adds author_email to
+    # Givebutter's contacts (app/givebutter.py). Not stored here.
+    monthly_email: bool = False
     consent_to_share: Literal[True]
     # data:image/jpeg;base64,... (or bare base64). Decoded and checked server-side.
     photo: Optional[str] = Field(None, max_length=MAX_PHOTO_BASE64_CHARS)

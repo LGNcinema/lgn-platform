@@ -6,7 +6,6 @@ import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
 import { LgnDialog } from '../LgnDialog';
 import type { PickedFilm } from '../forms/FilmPicker';
 import { LgnFilmChooser } from '../forms/LgnFilmChooser';
-import { subscribeEmail } from '../chrome/mailchimp';
 import {
   DIMENSIONS,
   ENGAGEMENTS,
@@ -869,15 +868,13 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
         author_name: author,
         author_location: place,
         author_email: email.trim(),
+        monthly_email: monthly,
         consent_to_share: true,
         photo: cropped ?? undefined,
         engagement: engagement ?? undefined,
         dimension: focus ?? undefined,
         extra_films: others.map((o) => ({ title: o.title, year: o.year || undefined, capsule_id: o.capsuleId })),
       });
-      // The monthly email is Mailchimp's, sent in the background; a failure
-      // there shouldn't undo a shared story.
-      if (monthly && email.trim()) void subscribeEmail(email.trim());
       onShared(film.capsuleId ?? OTHER_FILMS, {
         id: receipt.id,
         token: receipt.token,
