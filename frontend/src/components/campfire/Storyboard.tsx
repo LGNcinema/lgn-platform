@@ -1095,7 +1095,7 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
             <label className="storyboard-check lgn-label">
               <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
               <span>
-                Share without my name. <em>Your story will appear as &ldquo;A neighbor.&rdquo;</em>
+                Share without my name. Your story will appear as &ldquo;A neighbor.&rdquo;
               </span>
             </label>
 
