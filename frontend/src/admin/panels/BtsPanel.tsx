@@ -182,7 +182,7 @@ export function BtsPanel({ capsule, onSaved }: PanelProps) {
             key: 'bts_credits',
             label: 'Cast and crew (the "+ Cast and Crew" popup)',
             rows: 18,
-            help: 'One line each, as "Role: Name, Name" -- the role on the left, each name on its own line on the right (for the cast, "Character: Actor"). A blank line starts a new group, with a rule above it. Roles left without a name are not shown.',
+            help: 'One line each, as "Role: Name, Name" -- the role on the left, each name on its own line on the right (for the cast, "Character: Actor"). A blank line starts a new group, with a rule above it. Roles left without a name are not shown. To keep a comma inside a name, put a backslash before it: "We Make Movies\\, Inc." shows as "We Make Movies, Inc."',
           },
         ]}
       />

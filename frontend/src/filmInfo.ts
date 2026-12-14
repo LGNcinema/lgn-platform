@@ -48,14 +48,23 @@ export function filmFacts(film: Film | null | undefined): string[] {
 
 export interface CreditRow {
   role: string;
-  names: string;
+  names: string[];
+}
+
+/** A credit's names, split at each comma except an escaped one: "\," keeps
+ *  the comma inside a name ("We Make Movies\, Inc."). */
+function splitNames(text: string): string[] {
+  return text
+    .split(/(?<!\\),/)
+    .map((n) => n.replace(/\\,/g, ',').trim())
+    .filter(Boolean);
 }
 
 /**
  * The admin's credits text as groups of rows: one "Role: Name, Name" per line,
  * a blank line between groups. A role with no names yet is left out, so the
  * standard roles can sit in the admin unfilled. A line without a colon is all
- * names.
+ * names. Names are split at commas; "\," is a comma within a name.
  */
 export function parseCredits(text: string | null | undefined): CreditRow[][] {
   const groups: CreditRow[][] = [];
@@ -68,9 +77,9 @@ export function parseCredits(text: string | null | undefined): CreditRow[][] {
       continue;
     }
     const colon = line.indexOf(':');
-    const role = colon === -1 ? '' : line.slice(0, colon).trim();
-    const names = (colon === -1 ? line : line.slice(colon + 1)).trim();
-    if (names) current.push({ role, names });
+    const role = colon === -1 ? '' : line.slice(0, colon).replace(/\\,/g, ',').trim();
+    const names = splitNames(colon === -1 ? line : line.slice(colon + 1));
+    if (names.length) current.push({ role, names });
   }
   if (current.length) groups.push(current);
   return groups;
