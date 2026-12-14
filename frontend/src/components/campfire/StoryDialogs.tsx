@@ -93,13 +93,9 @@ export function CastCrewDialog({ open, onClose, title, credits }: DialogProps & 
               <div key={ri} className="credits-row">
                 <span className="credits-role">{row.role}</span>
                 <span className="credits-names">
-                  {row.names
-                    .split(',')
-                    .map((n) => n.trim())
-                    .filter(Boolean)
-                    .map((n, ni) => (
-                      <span key={ni}>{n}</span>
-                    ))}
+                  {row.names.map((n, ni) => (
+                    <span key={ni}>{n}</span>
+                  ))}
                 </span>
               </div>
             ))}
