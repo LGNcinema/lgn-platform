@@ -8,6 +8,7 @@ import { PreviewFrame } from './admin/PreviewFrame.tsx'
 import { startClientDetection } from './client'
 import { prefetchForPage } from './prefetch'
 import { SiteGate } from './components/chrome/SiteGate'
+import { Analytics } from '@vercel/analytics/react'
 
 // The public site picks its phone or desktop layout by width (client.ts). The
 // admin, and its preview iframe, are desktop-only.
@@ -25,8 +26,9 @@ createRoot(document.getElementById('root')!).render(
         {/* The admin Preview tab's iframe; empty unless that tab posts it a story. */}
         <Route path="/admin/preview-frame" element={<PreviewFrame />} />
         <Route path="/admin/*" element={<AdminApp />} />
-        {/* Until the public launch, the site behind one password (SiteGate). */}
-        <Route path="*" element={<SiteGate><App /></SiteGate>} />
+        {/* Until the public launch, the site behind one password (SiteGate).
+            Vercel Web Analytics counts the public site only, not the admin. */}
+        <Route path="*" element={<><SiteGate><App /></SiteGate><Analytics /></>} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,
