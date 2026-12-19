@@ -261,26 +261,36 @@ class AnthropicLLM:
 
 # ---------------------------------------------------------------------------- stub
 
-# Title (lower case) -> what the sample research finds. Years matter where a title is shared.
+# Title (lower case) -> what the sample research finds. Years matter where a title is shared. These are
+# the films of the doc's "Before launch" list, so each outcome there can be tried for free.
+_NO_RECORD = {"found": False, "summary": "", "status": "", "sources": []}
 _SCENARIOS = {
-    "birth of a nation|1915": {"harmful_by_design_candidate": True, "harmful_by_design_reason": "[Sample] Made to show a group of people as less than human."},
-    "birth of a nation|2016": {"maker_conduct": {"found": True, "summary": "[Sample] Serious accounts about a key filmmaker.", "status": "disputed", "sources": []},
-                               "needs_human_review": True, "weight": "heavy"},
-    "el topo": {"production_harm": {"found": True, "summary": "[Sample] Animals were harmed during the making.", "status": "admitted", "sources": []}},
-    "crash|2004": {"needs_human_review": True, "weight": "heavy", "maker_conduct": {"found": True, "summary": "[Sample] Serious accounts about a key filmmaker.", "status": "alleged", "sources": []}},
-    "koyaanisqatsi": {"format": "non_narrative", "story_depth": "non_narrative"},
-    "paddington": {"family_film": True, "light_tone": True},
-    "aftersun": {"weight": "heavy", "content": ["grief", "the death of a parent"]},
-    "charliebird": {"story_depth": "premise_only", "weight": "significant", "weight_verified": False},
-    "neighbor": {"format": "documentary", "real_event": True},
-    "of gods and men": {"weight": "significant", "content": ["violence", "the deaths of real people"], "real_event": True,
-                        "faith_based": True, "lang": "French", "dispute": "[Sample] How the monks died is disputed."},
-    "explicit": {"beyond_r": True},
+    "hot rod": {"light_tone": True},
     "breakfast at tiffany": {"light_tone": True, "dated": ["a yellowface portrayal"]},
+    "neighbor": {"format": "documentary", "real_events": True, "verified": [("Fred Rogers", "the man the film is about")]},
+    "koyaanisqatsi": {"format": "non_narrative", "story_depth": "non_narrative"},
+    "charliebird": {"story_depth": "premise_only", "weight": "significant", "weight_verified": False},
+    "parasite": {"weight": "significant", "lang": "Korean"},
+    "hereditary": {"weight": "heavy", "horror": True},
+    "nightcrawler": {"weight": "significant"},
+    "schindler": {"weight": "heavy", "real_events": True},
+    "boy erased": {"weight": "heavy", "contested": True, "real_events": True,
+                   "argument": "[Sample] Whether a faith-based program can change who someone is.",
+                   "accused": ["[Sample] Devout parents who sent a child to such a program"],
+                   "verified": [("Garrard Conley", "the author of the memoir the film adapts")]},
+    "unplanned": {"weight": "heavy", "faith_based": True, "contested": True, "real_events": True,
+                  "argument": "[Sample] Whether abortion is a choice or the ending of a life.",
+                  "accused": ["[Sample] Clinic staff"]},
+    "birth of a nation|1915": {"harmful_by_design": True, "harmful_by_design_reason": "[Sample] Made to show a group of people as less than human."},
+    "birth of a nation|2016": {"weight": "heavy", "real_events": True,
+                               "maker_conduct": {"found": True, "summary": "[Sample] Serious accounts about a key filmmaker.", "status": "disputed", "sources": []}},
+    "crash|2004": {"weight": "heavy", "contested": True,
+                   "maker_conduct": {"found": True, "summary": "[Sample] Serious accounts about a key filmmaker.", "status": "alleged", "sources": []}},
+    "paddington": {"family": True, "light_tone": True},
+    "aftersun": {"weight": "heavy"},
+    "explicit": {"beyond_r": True},
     "zzz unknown": {"ready_for_writing": False, "reason_if_not": "[Sample] Could not find enough about this film."},
 }
-
-_QUOTE = '"'
 
 
 def _field(user: str, label: str) -> str:
@@ -326,44 +336,36 @@ class StubLLM:
         title, year = _field(user, "Title"), _field(user, "Year")
         director = _field(user, "Director") or "[Sample] Director"
         s = _scenario(title, year)
-        weight = s.get("weight", "mild")
-        nar = s.get("format", "narrative")
-        themes = [
-            {"theme": "Being seen", "in_the_film": f"a quiet scene in {title} where one person is finally listened to",
-             "in_everyday_life": "someone at work who is rarely asked what they think", "circle": "self"},
-            {"theme": "Neighbors", "in_the_film": f"the people next door in {title}",
-             "in_everyday_life": "a neighbor you only wave to", "circle": "neighbor"},
-            {"theme": "Shared places", "in_the_film": f"the street where {title} begins",
-             "in_everyday_life": "a corner of your town that people gather in", "circle": "world"},
-        ]
-        if nar == "non_narrative":
-            for t in themes:
-                t["in_the_film"] = f"the images and sound of {title}"
+        narrative = s.get("format", "narrative")
         return {
-            "identity": {"title": title, "year": year, "director": director, "confidence": "low" if s.get("ready_for_writing") is False else "high", "notes": "[Sample data: no model was called]"},
-            "format": nar,
-            "family_film": s.get("family_film", False),
-            "based_on_real_events": s.get("real_event", False),
-            "faith_based": s.get("faith_based", False),
-            "light_tone": s.get("light_tone", False),
-            "original_language": s.get("lang", "English"),
-            "beyond_r": s.get("beyond_r", False),
+            "identity": {"title": title, "year": year, "director": director,
+                         "confidence": "low" if s.get("ready_for_writing") is False else "high", "notes": "[Sample data: no model was called]"},
+            "format": narrative,
+            "tags": {
+                "family": s.get("family", False), "faith_based": s.get("faith_based", False), "light_tone": s.get("light_tone", False),
+                "horror": s.get("horror", False), "original_language": s.get("lang", "English"), "real_events": s.get("real_events", False),
+                "contested": s.get("contested", False), "dated_portrayals": s.get("dated", []),
+                "production_harm": _NO_RECORD, "maker_conduct": s.get("maker_conduct", _NO_RECORD),
+            },
             "synopsis": f"[Sample] A short synopsis of {title}.",
             "story_full": f"[Sample] A fuller account of {title}, in place of real research.",
             "story_depth": s.get("story_depth", "rich"),
-            "characters_or_subjects": [{"name": "[Sample] A main character", "arc": "[Sample] changes over the film", "real_person": s.get("real_event", False)}],
+            "heart": {"sentence": f"[Sample] {title} is about people finding each other.", "central_idea": "[Sample] being seen"},
+            "light": {"moments": ["[Sample] a quiet kindness"], "if_little": ""},
+            "characters_or_subjects": [{"name": "[Sample] A main character", "arc": "[Sample] changes over the film",
+                                        "real_person": s.get("real_events", False)}],
             "reception": {"what_moved_people": "[Sample] People spoke of recognition.", "divergent_readings": ""},
             "makers_intent": [],
-            "real_events": {"confirmed": [], "disputed": [s["dispute"]] if s.get("dispute") else [], "people_depicted": []},
-            "themes": themes,
-            "sensitivities": {"content": s.get("content", []), "weight": weight, "weight_verified": s.get("weight_verified", True),
-                              "dated_portrayals": s.get("dated", []), "guidance_risks": []},
-            "contested": "",
-            "harmful_by_design_candidate": s.get("harmful_by_design_candidate", False),
+            "argument": s.get("argument", ""),
+            "who_may_feel_accused": s.get("accused", []),
+            "real_events": {"confirmed": [], "disputed": [], "people_depicted": [],
+                            "verified_namable": [{"name": n, "what": w, "source": "https://example.com/sample"} for n, w in s.get("verified", [])]},
+            "weight": s.get("weight", "mild"),
+            "weight_verified": s.get("weight_verified", True),
+            "guidance_risks": [],
+            "beyond_r": s.get("beyond_r", False),
+            "harmful_by_design": s.get("harmful_by_design", False),
             "harmful_by_design_reason": s.get("harmful_by_design_reason", ""),
-            "production_harm": s.get("production_harm", {"found": False, "summary": "", "status": "", "sources": []}),
-            "maker_conduct": s.get("maker_conduct", {"found": False, "summary": "", "status": "", "sources": []}),
-            "needs_human_review": s.get("needs_human_review", False) or bool(s.get("harmful_by_design_candidate")) or bool(s.get("production_harm")),
             "sources": [{"url": "https://example.com/sample", "supports": "[Sample] nothing real"}],
             "ready_for_writing": s.get("ready_for_writing", True),
             "reason_if_not": s.get("reason_if_not", ""),
@@ -372,84 +374,63 @@ class StubLLM:
     # -- step 2
     def _writing(self, user: str) -> dict:
         brief = _json_between(user, "research_brief")
-        for flag, reason in (("harmful_by_design_candidate", "harmful_by_design_candidate"), ("beyond_r", "beyond_r")):
-            if brief.get(flag):
-                return {"generate": False, "reason": reason}
-        if (brief.get("production_harm") or {}).get("found"):
-            return {"generate": False, "reason": "production_harm"}
+        if brief.get("harmful_by_design") or brief.get("beyond_r"):
+            return {"generate": False, "reason": "flagged"}
         if brief.get("ready_for_writing") is False or (brief.get("identity") or {}).get("confidence") == "low":
             return {"generate": False, "reason": "insufficient_research"}
         title = (brief.get("identity") or {}).get("title", "this film")
-        sens = brief.get("sensitivities") or {}
-        heavy = sens.get("weight") in ("significant", "heavy")
-        dated = sens.get("dated_portrayals") or []
-        by_circle = {t["circle"]: t for t in brief.get("themes", [])}
         # "stub rewrite": the first draft breaks a rule (the word "worth"); a rewrite, which
         # carries the review's issues, is clean. "stub fails": every draft breaks it.
         low = title.lower()
         flawed = ("stub fails" in low) or ("stub rewrite" in low and "<review_issues>" not in user)
         marker = " It is worth noticing." if flawed else ""
+        shapes = {"self": "notice", "neighbor": "step inside", "world": "what could be"}
         circles = {}
         for dim in ("self", "neighbor", "world"):
-            anchor = (by_circle.get(dim) or {}).get("in_the_film", f"a moment in {title}")
+            anchor = f"[Sample] a moment in {title}"
             circles[dim] = {
                 "anchor": anchor,
+                "shape": shapes[dim],
                 "reflect": f"[Sample] When you think of {anchor}, what do you notice in yourself?{marker}",
-                "practice": f"[Sample] Take one small step this week that your {dim} circle might like.",
-                "examples": [
-                    "If a scene stayed with you, write down what it was and why.",
-                    "If it made you think of someone, send them a short message.",
-                    "If it stirred something outward, look for one thing near you to join.",
-                ],
+                "practice": f"[Sample] Take one step this week that your {dim} circle might like.",
+                "examples": [{"slot": slot, "text": _EXAMPLES[slot]} for slot in _SLOTS[dim]],
             }
-        note = ""
-        if heavy:
-            note = "[Sample] This film depicts difficult themes. Take your time with whatever it stirs up."
-        if dated:
-            note = (note + " " if note else "") + f"[Sample] Made in an earlier era, this film includes {dated[0]} built on harmful stereotypes."
-        return {
-            "generate": True,
-            "content_note": note,
-            "show_content_note": bool(note),
-            "elevate_support": heavy,
-            "needs_human_review": bool(brief.get("needs_human_review")),
-            "circles": circles,
-        }
+        return {"generate": True, "circles": circles}
 
     # -- step 3
     def _review(self, user: str) -> dict:
-        brief, guide = _json_between(user, "research_brief"), _json_between(user, "guide")
-        text = json.dumps(guide)
-        issues = []
-        if re.search(r"\bworth\b", text, re.I):
-            issues.append({"item": "BACKBONE", "problem": "The word “worth” appears.", "fix": "Reword without it."})
-        return {"pass": not issues, "issues": issues,
-                "needs_human_review": bool(brief.get("needs_human_review") or guide.get("needs_human_review"))}
+        # The sample review never finds a problem of its own; the rules that need no model (the word "worth",
+        # three examples to a practice) are checked by the pipeline itself.
+        return {"issues": []}
+
+
+_SLOTS = {"self": ("alone", "routine", "try"), "neighbor": ("ask", "together", "thank"), "world": ("learn", "notice", "join")}
+_EXAMPLES = {
+    "alone": "If a scene stayed with you, write down what it was and why.",
+    "routine": "If the film reminded you of something you used to love, change one routine this week to make room for that.",
+    "try": "If someone's courage stayed with you, try one thing you've been hesitant to start.",
+    "ask": "If a character reminded you of someone you know, ask them about a part of their life you've never heard.",
+    "together": "If a friendship in the film stayed with you, plan something to do together this week.",
+    "thank": "If someone's kindness stayed with you, thank a person who has shown you the same.",
+    "learn": "If a place in the film stayed with you, read about its history and what it has meant to people there.",
+    "notice": "If a moment of kindness stayed with you, notice where it shows up around you this week.",
+    "join": "If the film's community stayed with you, be among people at a gathering near you.",
+}
 
 
 # ------------------------------------------------------------------------ choosing
 
 
-def live_blocked() -> bool:
-    """TMDB's terms need its written approval before its data reaches a model. Until
-    FILM_AI_ALLOW_WITH_TMDB says it is in hand, no real model is called while a TMDB
-    credential is set. (The approval is in hand for this scope: title, year, director
-    and a short overview. Setting the flag is what lets the real model run.)"""
-    from app import tmdb
-
-    return tmdb.has_credentials() and not settings.FILM_AI_ALLOW_WITH_TMDB
-
-
 def get_llm() -> Optional[LLM]:
-    """Claude when the server has a key (ANTHROPIC_API_KEY, as Geme does) and the TMDB lock allows
-    it; sample answers in development otherwise; nothing anywhere else (the AI level is then simply
-    not offered). A developer's `ant auth login` serves only the command-line tool, unless
-    FILM_AI_USE_LOGIN asks for it on a development server: never on a deployed one."""
-    if not live_blocked():
-        if settings.ANTHROPIC_API_KEY:
-            return AnthropicLLM(settings.ANTHROPIC_API_KEY, settings.FILM_AI_MAX_SEARCHES)
-        if settings.ENV == "development" and settings.FILM_AI_USE_LOGIN and anthropic_credentials() == "login":
-            return AnthropicLLM("", settings.FILM_AI_MAX_SEARCHES)  # no key: the SDK finds the login itself
+    """Claude when the server has a key (ANTHROPIC_API_KEY, as Geme does); sample answers in
+    development otherwise; nothing anywhere else (the AI level is then simply not offered). A
+    developer's `ant auth login` serves only the command-line tool, unless FILM_AI_USE_LOGIN asks
+    for it on a development server: never on a deployed one. (TMDB has approved in writing what
+    reaches the model: title, year, director and a short overview.)"""
+    if settings.ANTHROPIC_API_KEY:
+        return AnthropicLLM(settings.ANTHROPIC_API_KEY, settings.FILM_AI_MAX_SEARCHES)
+    if settings.ENV == "development" and settings.FILM_AI_USE_LOGIN and anthropic_credentials() == "login":
+        return AnthropicLLM("", settings.FILM_AI_MAX_SEARCHES)  # no key: the SDK finds the login itself
     if settings.ENV == "development":
         return StubLLM()
     return None

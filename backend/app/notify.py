@@ -1,9 +1,9 @@
-"""Alerts to LGN: a film held, a guide awaiting review, a viewer's report.
+"""Email to LGN: alerts (a film held, a guide that failed review, a viewer's report) and notes (an
+"Improve this" suggestion, which is read when there is time and isn't an alert).
 
 Always logged. Emailed too when FILM_ALERT_EMAILS and RESEND_API_KEY are set
 (Resend's HTTP API; nothing else needs installing). A failed send is logged and
-never breaks what triggered it: an alert is a convenience, the review queue in the
-admin is the record.
+never breaks what triggered it: an email is a convenience, the admin is the record.
 """
 
 from __future__ import annotations
@@ -23,8 +23,7 @@ def recipients() -> list:
     return [e.strip() for e in settings.FILM_ALERT_EMAILS.split(",") if e.strip()]
 
 
-def alert(subject: str, body: str = "") -> None:
-    log.warning("LGN alert: %s", subject)
+def _send(subject: str, body: str) -> None:
     to = recipients()
     if not to or not settings.RESEND_API_KEY:
         return
@@ -41,6 +40,18 @@ def alert(subject: str, body: str = "") -> None:
             timeout=10,
         )
         if response.status_code >= 400:
-            log.error("alert email refused (%s): %s", response.status_code, response.text[:200])
-    except Exception:  # noqa: BLE001 -- an alert must never break the job
-        log.exception("alert email failed")
+            log.error("email refused (%s): %s", response.status_code, response.text[:200])
+    except Exception:  # noqa: BLE001 -- an email must never break the job
+        log.exception("email failed")
+
+
+def alert(subject: str, body: str = "") -> None:
+    """Something LGN should look at soon."""
+    log.warning("LGN alert: %s", subject)
+    _send(subject, body)
+
+
+def note(subject: str, body: str = "") -> None:
+    """Something LGN will want to read, but nothing to act on at once: not an alert."""
+    log.info("LGN note: %s", subject)
+    _send(subject, body)

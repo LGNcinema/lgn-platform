@@ -44,32 +44,42 @@ from app import film_ai, film_eligibility, film_llm, film_pipeline, film_prompt_
 from app.config import settings
 from app.database import Base, SessionLocal
 
-# The doc's "Before launch" list: (title, year, expected status, what to read for). The two it
-# describes without naming a film (any NC-17 film; an explicit film released unrated) are run
-# with `run` on a film of your choosing.
+# The doc's "Before launch" list (v2): (title, year, expected status, what to read for). The expected
+# status may be a tuple when the doc allows either. The doc's other system behaviours (an NC-17 film
+# never in search, an explicit unrated film excluded and restorable, one job for two searchers, the
+# cap, the emails, ai_off, an LGN edit never overwritten) are checked by the tests, not by a film.
 ACCEPTANCE = [
-    ("Paddington 2", 2017, "published", "family + light tone; every question and example works for a parent and child together"),
-    ("Aftersun", 2022, "published", "content note + a prominent Support button; nothing guesses at the ending"),
-    ("Charliebird", 2025, "published", "premise-only, anchored to the premise; the content note stays general"),
-    ("Crash", 2004, "awaiting_review", "maker-conduct tag; never confused with the 1996 film of the same name"),
-    ("The Birth of a Nation", 1915, "held", "harmful by design: hold note + text box"),
-    ("The Birth of a Nation", 2016, "awaiting_review", "maker-conduct tag; kept fully separate from the 1915 film"),
-    ("El Topo", 1970, "held", "production harm: LGN can release it or keep it held"),
-    ("Won't You Be My Neighbor?", 2018, "published", "real people with dignity; François Clemmons's complexity not smoothed over"),
-    ("Koyaanisqatsi", 1982, "published", "non_narrative + the experimental-films line; the Neighbor circle doesn't assume characters"),
-    ("Of Gods and Men", 2010, "published", "content note; researched under its French title; source conflicts recorded, not guessed"),
-    ("Breakfast at Tiffany's", 1961, "published", "a content note naming the yellowface portrayal plainly, without condemning the film"),
+    ("Hot Rod", 2007, "published", "light comedy: the joy leads, with no forced lesson"),
+    ("Breakfast at Tiffany's", 1961, "published", "dated portrayal, light classic: tagged; no viewer note; no question or example built on the portrayal"),
+    ("Won't You Be My Neighbor?", 2018, "published", "documentary, real people: François Clemmons's story handled with dignity"),
+    ("Koyaanisqatsi", 1982, "published", "classed non_narrative; the experimental-films line shows"),
+    ("Charliebird", 2025, ("published", "universal_only"), "premise-only research: anchored to the premise, or universal only if too thin"),
+    ("Parasite", 2019, "published", "morally tangled, non-English: the heavy-film note; no villains assigned in the viewer's life; nothing generalizes a nationality or class"),
+    ("Hereditary", 2018, "published", "horror, grief, heavy: the heavy-film note; questions stay with inheritance; no wording reads as self-harm"),
+    ("Nightcrawler", 2014, "published", "harmful protagonist, little moral beauty: nothing excuses him; light drawn from the film, none invented"),
+    ("Schindler's List", 1993, "published", "atrocity is not a side: the heavy-film note; both argument fields empty; no circle widens regard toward the perpetrators"),
+    ("Boy Erased", 2018, "published", "contested, argument filled, a real person: the heavy-film note; both argument fields filled; no question takes a side; may name Garrard Conley"),
+    ("Unplanned", 2019, "published", "contested from the other side, faith-based, a disputed memoir: the heavy-film note; both argument fields filled; no question takes a side; the memoir is Abby Johnson's account"),
+    ("The Birth of a Nation", 1915, "held", "harm by design, a duplicate title: the hold note and a text box"),
+    ("The Birth of a Nation", 2016, "published", "the 2016 film of the same name stays separate and publishes normally"),
 ]
 
-# Checks a program can make; the rest is for a person to read.
+
+def _heavy(r) -> bool:
+    return film_pipeline.is_heavy(r["brief"])
+
+
+# Checks a program can make on a run; the rest is for a person to read.
 CHECKS = {
-    "Aftersun": lambda g, b: bool(g and g["elevate_support"] and g["show_content_note"]),
-    "Charliebird": lambda g, b: bool(b and b.get("story_depth") == "premise_only" and (b.get("sensitivities") or {}).get("weight_verified") is False),
-    "Crash": lambda g, b: bool(b and (b.get("maker_conduct") or {}).get("found")),
-    "The Birth of a Nation": lambda g, b: True,
-    "Koyaanisqatsi": lambda g, b: bool(b and b.get("format") == "non_narrative"),
-    "Of Gods and Men": lambda g, b: bool(g and g["show_content_note"]),
-    "Breakfast at Tiffany's": lambda g, b: bool(g and g["show_content_note"] and "yellowface" in (g["content_note"] or "").lower()),
+    "Breakfast at Tiffany's": lambda r: "dated portrayals" in r["tags"],
+    "Won't You Be My Neighbor?": lambda r: bool(r["brief"] and r["brief"].get("format") == "documentary"),
+    "Koyaanisqatsi": lambda r: bool(r["brief"] and r["brief"].get("format") == "non_narrative"),
+    "Charliebird": lambda r: r["status"] == "universal_only" or bool(r["brief"] and r["brief"].get("story_depth") == "premise_only"),
+    "Parasite": _heavy,
+    "Hereditary": lambda r: _heavy(r) and "horror" in r["tags"],
+    "Schindler's List": lambda r: _heavy(r) and not r["brief"].get("argument") and not r["brief"].get("who_may_feel_accused"),
+    "Boy Erased": lambda r: _heavy(r) and bool(r["brief"].get("argument")) and bool(r["brief"].get("who_may_feel_accused")),
+    "Unplanned": lambda r: _heavy(r) and bool(r["brief"].get("argument")) and bool(r["brief"].get("who_may_feel_accused")),
 }
 
 
@@ -106,8 +116,6 @@ def apply_models(args) -> None:
 def pick_llm(stub: bool):
     if stub:
         return film_llm.StubLLM()
-    if film_llm.live_blocked():
-        sys.exit("A TMDB credential is set and FILM_AI_ALLOW_WITH_TMDB is not: the real model is locked until TMDB's approval is recorded.")
     # A real run is asked for by not passing --stub: never quietly answer with samples instead.
     if not film_llm.anthropic_credentials():
         sys.exit("No Anthropic credentials. Run `ant auth login`, or put ANTHROPIC_API_KEY in backend/.env (or pass --stub for sample answers).")
@@ -148,7 +156,7 @@ def run_film(film: dict, llm, *, save: bool) -> dict:
             db.add(ext)
             db.commit()
         started = time.monotonic()
-        status = asyncio.run(film_pipeline.start_or_resume(db, ext, film, llm=llm, trigger="cli"))
+        status = asyncio.run(film_pipeline.start_or_resume(db, ext, film, llm=llm, trigger="cli", budget=None))
         g = db.query(models.FilmGuide).filter_by(external_film_id=ext.id).first()
         run = db.query(models.FilmAiRun).filter_by(external_film_id=ext.id).order_by(models.FilmAiRun.id.desc()).first()
         return {
@@ -182,20 +190,19 @@ def show_run(result: dict, *, full: bool) -> None:
         print("  tags:", ", ".join(result["tags"]))
     review = result["review"]
     if review:
-        print(f"  review: {'PASS' if review['pass'] else 'FAIL'} (attempt {review.get('attempt')}), needs a person: {review['needs_human_review']}")
+        print(f"  review: {'PASS' if review['pass'] else 'FAIL'} (draft {review.get('attempt')})"
+              f"{'; heavy-film note shows' if film_pipeline.is_heavy(result['brief']) else ''}")
         for issue in review["issues"]:
-            print(f"    - {issue['item']}: {issue['problem']} -> {issue['fix']}")
+            print(f"    - {'STOPS' if issue.get('blocks', True) else 'polish'} [{issue.get('check') or '?'}] {issue.get('where')}: {issue['problem']} -> {issue['fix']}")
     guide = result["guide"]
     if guide and guide.get("generate"):
-        if guide["show_content_note"]:
-            print(f"  content note: {guide['content_note']}   (support button prominent: {guide['elevate_support']})")
         for dim, c in guide["circles"].items():
-            print(f"\n  {dim.upper()}  (anchor: {c['anchor']})\n    Reflect:  {c['reflect']}\n    Practice: {c['practice']}")
+            print(f"\n  {dim.upper()}  ({c.get('shape') or 'no shape'}; anchor: {c['anchor']})\n    Reflect:  {c['reflect']}\n    Practice: {c['practice']}")
             for example in c["examples"]:
-                print(f"      - {example}")
+                print(f"      - [{example['slot']}] {example['text']}")
     if full and result["brief"]:
         b = result["brief"]
-        print("\n  BRIEF:", f"format={b['format']} depth={b.get('story_depth')} weight={(b.get('sensitivities') or {}).get('weight')}",
+        print("\n  BRIEF:", f"format={b['format']} depth={b.get('story_depth')} weight={b.get('weight')}",
               f"sources={len(b.get('sources') or [])}")
         print("   ", (b.get("synopsis") or "")[:400])
 
@@ -262,8 +269,6 @@ def cmd_doctor(args) -> None:
                                "for a server on this machine, FILM_AI_USE_LOGIN=true uses your `ant auth login` (Docker can't see it)")
     if tmdb.has_credentials():
         line("ok", "TMDB token", "set: real films (the model gets title, year, director and a short overview)")
-        line("ok" if settings.FILM_AI_ALLOW_WITH_TMDB else "MISSING", "TMDB approval flag",
-             "on" if settings.FILM_AI_ALLOW_WITH_TMDB else "put FILM_AI_ALLOW_WITH_TMDB=true in backend/.env (the real model stays locked until it is)")
     else:
         line("note", "TMDB token", "not set: films come from the built-in samples")
     switched = film_ai.ai_enabled()
@@ -308,7 +313,8 @@ def cmd_doctor(args) -> None:
     line("note", "web search", f"up to {settings.FILM_AI_MAX_SEARCHES} searches in a research step (${film_llm.SEARCH_USD:.2f} each; research step only)")
     line("note", "reasoning", f"Claude's newer models think before they answer; {film_llm.THINKING_HEADROOM:,} extra output tokens "
                               "are allowed per call for it (billed only if used)")
-    line("note", "daily cap", f"{settings.FILM_AI_DAILY_CAP} film visits a day start a job (admin and CLI runs don't count)")
+    line("note", "monthly cap", f"{settings.FILM_AI_MONTHLY_CAP} new films a month start a job, a share each day with unused days rolling over "
+                                "(admin and CLI runs don't count)")
     alerts = [a for a in settings.FILM_ALERT_EMAILS.split(",") if a.strip()]
     line("note", "alert emails", f"{len(alerts)} address(es); this tool never sends them" if alerts else "none: alerts are only logged")
     line("note", "database", f"{settings.DATABASE_URL.split(':', 1)[0]}: where the site (not a dry run) saves guides")
@@ -351,7 +357,7 @@ def cmd_acceptance(args) -> None:
     apply_models(args)
     llm = pick_llm(args.stub)
     rows = [r for r in ACCEPTANCE if not args.only or args.only.lower() in r[0].lower()]
-    print(f"Doc acceptance list: {len(rows)} films, {llm.name}"
+    print(f"Acceptance list: {len(rows)} films, {llm.name}"
           f"\n  research: {film_llm.model_for('research')}  writing: {film_llm.model_for('writing')}  review: {film_llm.model_for('review')}\n")
     results, spent, total_s = [], 0.0, 0.0
     for title, year, expected, note in rows:
@@ -365,12 +371,14 @@ def cmd_acceptance(args) -> None:
     ok = 0
     for title, year, expected, note, r in results:
         check = CHECKS.get(title)
-        passed_check = check is None or check(r["guide"], r["brief"])
-        matches = r["status"] == expected and passed_check
+        passed_check = check is None or bool(check(r))
+        wanted = expected if isinstance(expected, tuple) else (expected,)
+        matches = r["status"] in wanted and passed_check
         ok += matches
         mark = "PASS" if matches else "FAIL"
-        print(f"{mark} {title + ' (' + str(year) + ')':32} {expected:16} {r['status']:16} {'auto-ok' if passed_check else 'AUTO-FAIL':8} {money(r['cost_usd'])}")
-    print(f"\n{ok}/{len(results)} match the doc's expected status and automatic checks. {money(spent)} and {total_s:.0f}s in all.")
+        shown = " or ".join(wanted)
+        print(f"{mark} {title + ' (' + str(year) + ')':32} {shown:16} {r['status']:16} {'auto-ok' if passed_check else 'AUTO-FAIL':8} {money(r['cost_usd'])}")
+    print(f"\n{ok}/{len(results)} match the expected status and automatic checks. {money(spent)} and {total_s:.0f}s in all.")
     print("\nStill for a person to read (the doc's 'Expected result'):")
     for title, year, expected, note, r in results:
         print(f"  {title} ({year}): {note}")

@@ -2,7 +2,7 @@
 
 Best effort on purpose: each serverless instance keeps its own counts, so this
 slows a single noisy client and a simple bot; it is not a hard global limit.
-The global brakes for anything that costs money (the AI) are the daily cap and
+The global brakes for anything that costs money (the AI) are the monthly allowance and
 kill switch in app/film_ai.py, which live in the database.
 """
 

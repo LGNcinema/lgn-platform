@@ -4,6 +4,15 @@ from app.config import settings
 SPIRITED = 129
 
 
+def _write(client, admin, kind, dimension="self", tmdb_id=SPIRITED, text=None):
+    """LGN's whole set for one kind, as the editor saves it: one question (Reflect) or action (Practice).
+    `text` None writes the default; an empty list clears the kind."""
+    item = {"dimension": dimension, **({"content": text or "Ours?"} if kind == "reflect" else {"steps": text or "Do it."})}
+    r = client.put(f"/api/admin/films/{tmdb_id}/prompts/{kind}", headers=admin, json={"items": [item]})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 # ---------------------------------------------------------------- search
 
 def test_search_finds_film_and_hides_adult(client):
@@ -50,30 +59,18 @@ def test_a_film_with_no_guide_of_its_own_shows_universal(client):
     # Universal is the site-wide guide (/api/guide), which the page reads itself: this sends only
     # what is the film's own, and there is none yet.
     assert body["default"] == {"reflect": [], "practice": []}
-    assert body["ai"] is None and body["ai_status"] == "none"
+    assert body["ai"] is None
     assert body["guide"]["status"] == "none" and body["guide"]["hold"] is None
 
 
 def test_lgn_set_replaces_universal_per_kind_never_mixed(client, admin):
     client.get(f"/api/films/{SPIRITED}")
-    client.post("/api/admin/film-prompts", headers=admin, json={
-        "tmdb_id": SPIRITED, "kind": "reflect", "dimension": "self", "content": "Custom self question?"})
+    _write(client, admin, "reflect", text="Custom self question?")
     body = client.get(f"/api/films/{SPIRITED}/prompts").json()
     assert body["default_sources"] == {"reflect": "lgn", "practice": "universal"}
     # Only the one custom reflect row: neighbor/world are NOT filled from universal.
     assert [p["content"] for p in body["default"]["reflect"]] == ["Custom self question?"]
     assert body["default"]["practice"] == []
-
-
-def test_universal_only_ignores_custom_and_held_has_no_page(client, admin):
-    client.get(f"/api/films/{SPIRITED}")
-    client.post("/api/admin/film-prompts", headers=admin, json={
-        "tmdb_id": SPIRITED, "kind": "reflect", "dimension": "self", "content": "Custom?"})
-    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "universal_only"})
-    assert client.get(f"/api/films/{SPIRITED}/prompts").json()["default_sources"]["reflect"] == "universal"
-    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "held"})
-    assert client.get(f"/api/films/{SPIRITED}/prompts").status_code == 404
-    assert client.get(f"/api/films/{SPIRITED}").json()["handling"] == "held"
 
 
 def test_care_note_and_logline_are_public(client, admin):
@@ -89,16 +86,16 @@ def test_care_note_and_logline_are_public(client, admin):
 
 def test_kill_switch_means_no_ai(client):
     client.get(f"/api/films/{SPIRITED}")
-    assert client.post(f"/api/films/{SPIRITED}/ai").json() == {"ai_status": "none", "status": "none"}
+    assert client.post(f"/api/films/{SPIRITED}/ai").json() == {"status": "none"}
 
 
 def test_a_visit_writes_a_guide_once_and_the_page_gets_it(client, db):
     settings.FILM_AI_ENABLED = True  # development, no key: clearly marked sample guides
     client.get(f"/api/films/{SPIRITED}")
-    assert client.post(f"/api/films/{SPIRITED}/ai").json() == {"ai_status": "ready", "status": "published"}
+    assert client.post(f"/api/films/{SPIRITED}/ai").json() == {"status": "published"}
 
     body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["ai_status"] == "ready" and len(body["ai"]["reflect"]) == 3 and len(body["ai"]["practice"]) == 3
+    assert len(body["ai"]["reflect"]) == 3 and len(body["ai"]["practice"]) == 3
     assert body["default_sources"] == {"reflect": "universal", "practice": "universal"}  # Universal is still the default
     assert body["guide"]["status"] == "published" and body["guide"]["hold"] is None
     # A practice is its instruction, then its examples: how the page lays it out.
@@ -126,22 +123,24 @@ def test_ai_needs_the_page_to_have_been_opened(client):
     assert client.post(f"/api/films/{SPIRITED}/ai").status_code == 404
 
 
-def test_held_and_universal_only_films_never_get_a_guide(client, admin, db):
+def test_an_ai_off_film_never_gets_a_guide(client, admin, db):
     settings.FILM_AI_ENABLED = True
     client.get(f"/api/films/{SPIRITED}")
-    for handling in ("universal_only", "held"):
-        client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": handling})
-        assert client.post(f"/api/films/{SPIRITED}/ai").json()["ai_status"] == "none"
-    assert db.query(models.FilmGuide).count() == 0 and db.query(models.FilmAiRun).count() == 0
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "ai_off"})
+    assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "none"
+    assert db.query(models.FilmGuide).count() == 0 and db.query(models.FilmAiRun).count() == 0  # generation never runs for it
 
 
-def test_the_daily_cap_keeps_new_films_on_universal(client, db):
+def test_the_monthly_allowance_keeps_new_films_on_universal_once_it_is_used(client, db):
+    """(The arithmetic of the allowance is tested with the pipeline; this is the endpoint honouring it.)"""
     settings.FILM_AI_ENABLED = True
-    settings.FILM_AI_DAILY_CAP = 1
     client.get(f"/api/films/{SPIRITED}")
     client.get("/api/films/13")
+    settings.FILM_AI_MONTHLY_CAP = 0  # nothing to hand out
+    assert client.post(f"/api/films/{SPIRITED}/ai").json() == {"status": "none"}  # stays on Universal
+    assert db.query(models.FilmAiRun).count() == 0
+    settings.FILM_AI_MONTHLY_CAP = 1500  # today's share is more than one
     assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
-    assert client.post("/api/films/13/ai").json() == {"ai_status": "none", "status": "none"}  # stays on Universal
     assert db.query(models.FilmAiRun).count() == 1
 
 
@@ -149,7 +148,7 @@ def test_the_daily_cap_keeps_new_films_on_universal(client, db):
 
 def test_admin_endpoints_need_the_password(client):
     for method, url in [("get", "/api/admin/films"), ("get", "/api/admin/film-feedback"),
-                        ("post", "/api/admin/film-prompts"), ("get", "/api/admin/film-review"),
+                        ("put", "/api/admin/films/129/prompts/reflect"), ("get", "/api/admin/film-review"),
                         ("get", "/api/admin/film-ai/prompts"), ("get", "/api/admin/film-ai/cost")]:
         assert getattr(client, method)(url).status_code in (401, 503)
 
@@ -159,7 +158,7 @@ def test_starting_a_guide_over_clears_it_so_the_next_visit_writes_a_new_one(clie
     client.get(f"/api/films/{SPIRITED}")
     client.post(f"/api/films/{SPIRITED}/ai")
     r = client.delete(f"/api/admin/films/{SPIRITED}/ai", headers=admin).json()
-    assert r["ai_status"] == "none" and r["ai"] == [] and r["guide"]["status"] == "none"
+    assert r["ai"] == [] and r["guide"]["status"] == "none"
     assert client.get(f"/api/films/{SPIRITED}/prompts").json()["ai"] is None
     assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
     assert db.query(models.FilmAiRun).count() == 2  # the log keeps both
@@ -167,17 +166,14 @@ def test_starting_a_guide_over_clears_it_so_the_next_visit_writes_a_new_one(clie
 
 def test_prompt_validation(client, admin):
     client.get(f"/api/films/{SPIRITED}")
-    bad = client.post("/api/admin/film-prompts", headers=admin,
-                      json={"tmdb_id": SPIRITED, "kind": "reflect", "dimension": "self", "content": " "})
-    assert bad.status_code == 422
-    # Universal is the site-wide guide now, not a set of rows here.
-    no_film = client.post("/api/admin/film-prompts", headers=admin,
-                          json={"kind": "reflect", "dimension": "self", "content": "A question?"})
-    assert no_film.status_code == 422 and "Universal guide" in no_film.json()["detail"]
-    made = client.post("/api/admin/film-prompts", headers=admin,
-                       json={"tmdb_id": SPIRITED, "kind": "reflect", "dimension": "self", "content": "Ours?"}).json()
-    # Clearing a Reflect question's text is refused.
-    assert client.patch(f"/api/admin/film-prompts/{made['id']}", headers=admin, json={"content": ""}).status_code == 422
+    url = f"/api/admin/films/{SPIRITED}/prompts/reflect"
+    blank = client.put(url, headers=admin, json={"items": [{"dimension": "self", "content": " "}]})
+    assert blank.status_code == 422  # a Reflect question needs its text
+    twice = client.put(url, headers=admin, json={"items": [{"dimension": "self", "content": "A?"}, {"dimension": "self", "content": "B?"}]})
+    assert twice.status_code == 422  # one per circle
+    practice = client.put(f"/api/admin/films/{SPIRITED}/prompts/practice", headers=admin, json={"items": [{"dimension": "self"}]})
+    assert practice.status_code == 422  # a Practice action needs a step
+    assert client.put("/api/admin/films/424242/prompts/reflect", headers=admin, json={"items": []}).status_code == 404
 
 
 def test_admin_can_add_film_but_not_adult(client, admin):
@@ -192,26 +188,25 @@ def test_admin_can_add_film_but_not_adult(client, admin):
 def test_feedback_lands_in_inbox_and_is_triaged(client, admin):
     client.get(f"/api/films/{SPIRITED}")
     r = client.post("/api/submissions/film-feedback", json={
-        "type": "suggestion", "tmdb_id": SPIRITED, "kind": "reflect", "dimension": "world",
-        "suggested_text": "What would you change?"})
+        "type": "not_found", "film_title": "An obscure short", "film_year_typed": "1998", "message": "From a festival."})
     assert r.status_code == 201
     items = client.get("/api/admin/film-feedback", headers=admin).json()
-    assert len(items) == 1 and items[0]["status"] == "new" and items[0]["suggested_text"] == "What would you change?"
+    assert len(items) == 1 and items[0]["status"] == "new" and items[0]["film_title"] == "An obscure short"
     done = client.patch(f"/api/admin/film-feedback/{items[0]['id']}", headers=admin, json={"status": "resolved"})
     assert done.json()["status"] == "resolved"
 
 
 def test_feedback_validation_and_honeypot(client, admin):
-    assert client.post("/api/submissions/film-feedback", json={"type": "suggestion"}).status_code == 422
+    assert client.post("/api/submissions/film-feedback", json={"type": "suggestion", "message": "x"}).status_code == 422  # not a type any more
     assert client.post("/api/submissions/film-feedback", json={"type": "not_found"}).status_code == 422
     assert client.post("/api/submissions/film-feedback", json={"type": "not_found", "film_title": "Obscure"}).status_code == 201
-    bot = client.post("/api/submissions/film-feedback", json={"type": "suggestion", "message": "spam", "website": "x"})
+    bot = client.post("/api/submissions/film-feedback", json={"type": "not_found", "film_title": "spam", "website": "x"})
     assert bot.status_code == 201  # looks successful...
     assert len(client.get("/api/admin/film-feedback", headers=admin).json()) == 1  # ...but nothing stored
 
 
 def test_feedback_is_rate_limited(client):
-    codes = [client.post("/api/submissions/film-feedback", json={"type": "suggestion", "message": "hi"}).status_code
+    codes = [client.post("/api/submissions/film-feedback", json={"type": "not_found", "film_title": "hi"}).status_code
              for _ in range(8)]
     assert 429 in codes
 
@@ -240,7 +235,7 @@ def test_flag_off_hides_every_visitor_route_but_not_admin(client, admin):
     assert client.get("/api/films/278/prompts").status_code == 404
     assert client.get("/api/films/278/watch").status_code == 404
     assert client.post("/api/films/278/ai").status_code == 404
-    body = {"tmdb_id": 278, "film_title": "x", "type": "suggestion", "message": "hello there"}
+    body = {"tmdb_id": 278, "film_title": "x", "type": "something_off", "message": "hello there"}
     assert client.post("/api/submissions/film-feedback", json=body).status_code == 404
 
     # LGN can keep preparing content while it is off.
@@ -315,7 +310,7 @@ def test_api_key_alone_uses_the_query_string(monkeypatch):
     assert not tmdb.is_fixture_mode()
 
 
-# ------------------------------------------------------- AI: defaults and the TMDB lock
+# ------------------------------------------------------- AI: defaults, and what a real model needs
 
 
 def test_ai_unset_is_on_in_development_and_off_elsewhere(monkeypatch):
@@ -333,24 +328,19 @@ def test_ai_unset_is_on_in_development_and_off_elsewhere(monkeypatch):
     assert film_ai.can_generate() is False
 
 
-def test_real_model_is_never_used_while_tmdb_is_connected(monkeypatch):
+def test_a_key_gives_the_real_model_with_tmdb_connected(monkeypatch):
+    """TMDB has approved the use in writing, so a key is all a real model needs, anywhere."""
     monkeypatch.setattr(settings, "FILM_AI_ENABLED", True)
-    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "a-real-looking-key")
     monkeypatch.setattr(settings, "TMDB_READ_ACCESS_TOKEN", "tmdb-token")
-
-    # Development: sample guides instead of the model.
-    monkeypatch.setattr(settings, "ENV", "development")
-    assert isinstance(film_llm.get_llm(), film_llm.StubLLM) and film_ai.can_generate() is True
-
-    # Anywhere else: no AI-started guide at all, not even samples.
-    monkeypatch.setattr(settings, "ENV", "production")
+    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "a-real-looking-key")
+    for env in ("development", "production"):
+        monkeypatch.setattr(settings, "ENV", env)
+        assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM) and film_ai.can_generate() is True
+    # Without a key: samples in development, nothing anywhere else.
+    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "")
     assert film_llm.get_llm() is None and film_ai.can_generate() is False
-
-    # Only TMDB's approval (the flag) lets the real model run.
-    monkeypatch.setattr(settings, "FILM_AI_ALLOW_WITH_TMDB", True)
-    assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM) and film_ai.can_generate() is True
     monkeypatch.setattr(settings, "ENV", "development")
-    assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM)  # a key and approval: the real thing
+    assert isinstance(film_llm.get_llm(), film_llm.StubLLM)
 
 
 def test_a_key_alone_is_fine_without_tmdb(monkeypatch):
@@ -372,15 +362,6 @@ def test_no_key_in_production_means_no_ai(monkeypatch):
 # ------------------------------ once LGN writes a kind, the AI-started guide goes away for it
 
 
-def _write(client, admin, kind, dimension="self"):
-    """One LGN question (Reflect) or action (Practice) for the film."""
-    body = {"tmdb_id": SPIRITED, "kind": kind, "dimension": dimension}
-    body.update({"content": "Ours?"} if kind == "reflect" else {"steps": "Do it."})
-    r = client.post("/api/admin/film-prompts", headers=admin, json=body)
-    assert r.status_code == 201
-    return r.json()["id"]
-
-
 def test_the_ai_started_guide_goes_away_for_a_kind_lgn_has_written(client, admin, db):
     settings.FILM_AI_ENABLED = True
     client.get(f"/api/films/{SPIRITED}")
@@ -390,13 +371,13 @@ def test_the_ai_started_guide_goes_away_for_a_kind_lgn_has_written(client, admin
 
     # LGN writes Reflect: Reflect is theirs now (the AI-started one goes away for it; Universal stays
     # beside it, client-side). Practice keeps Universal | AI-started.
-    reflect_id = _write(client, admin, "reflect")
+    _write(client, admin, "reflect")
     body = client.get(f"/api/films/{SPIRITED}/prompts").json()
     assert body["default_sources"] == {"reflect": "lgn", "practice": "universal"}
     assert body["ai"]["reflect"] == [] and len(body["ai"]["practice"]) == 3
 
     # LGN writes Practice too: no AI-started guide is offered for either kind.
-    practice_id = _write(client, admin, "practice")
+    _write(client, admin, "practice")
     body = client.get(f"/api/films/{SPIRITED}/prompts").json()
     assert body["default_sources"] == {"reflect": "lgn", "practice": "lgn"}
     assert body["ai"] is None
@@ -406,8 +387,8 @@ def test_the_ai_started_guide_goes_away_for_a_kind_lgn_has_written(client, admin
     assert len(client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["ai"]) == 6
 
     # ...and an admin removing LGN's questions brings the AI-started choice back.
-    client.delete(f"/api/admin/film-prompts/{reflect_id}", headers=admin)
-    client.delete(f"/api/admin/film-prompts/{practice_id}", headers=admin)
+    for kind in ("reflect", "practice"):
+        client.put(f"/api/admin/films/{SPIRITED}/prompts/{kind}", headers=admin, json={"items": []})
     body = client.get(f"/api/films/{SPIRITED}/prompts").json()
     assert body["default_sources"] == {"reflect": "universal", "practice": "universal"}
     assert len(body["ai"]["reflect"]) == 3 and len(body["ai"]["practice"]) == 3
@@ -421,20 +402,18 @@ def test_no_guide_is_written_once_lgn_covers_both_kinds(client, admin, db):
     assert film_ai.lgn_covers_every_kind(db, ext.id) is False
 
     # Practice is still open, so a guide is still worth writing.
-    assert client.post(f"/api/films/{SPIRITED}/ai").json()["ai_status"] == "ready"
+    assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
 
     # A film LGN has fully written never gets one (and costs nothing).
     client.get("/api/films/12")
     ext12 = db.query(models.ExternalFilm).filter_by(tmdb_id=12).one()
     for kind in ("reflect", "practice"):
-        body = {"tmdb_id": 12, "kind": kind, "dimension": "self"}
-        body.update({"content": "Ours?"} if kind == "reflect" else {"steps": "Do it."})
-        assert client.post("/api/admin/film-prompts", headers=admin, json=body).status_code == 201
+        _write(client, admin, kind, tmdb_id=12)
     db.expire_all()
     assert film_ai.lgn_covers_every_kind(db, ext12.id) is True
-    assert client.post("/api/films/12/ai").json() == {"ai_status": "none", "status": "none"}
+    assert client.post("/api/films/12/ai").json() == {"status": "none"}
     assert db.query(models.FilmAiRun).filter_by(tmdb_id=12).count() == 0
-    assert film_pipeline.runs_today(db) == 1  # only Spirited Away's
+    assert film_pipeline.runs_this_month(db) == 1  # only Spirited Away's
 
 
 # ------------------------------------------------- stills and where to watch
@@ -532,10 +511,12 @@ def test_watch_endpoint_in_sample_mode(client, admin):
     assert client.get(f"/api/films/{SPIRITED}/watch?region=nonsense").json()["region"] == "US"
 
 
-def test_watch_endpoint_refuses_held_adult_and_unknown_films(client, admin):
+def test_watch_endpoint_refuses_excluded_adult_and_unknown_films(client, admin):
     client.get(f"/api/films/{SPIRITED}")
-    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "held"})
-    assert client.get(f"/api/films/{SPIRITED}/watch").status_code == 404
+    assert client.get(f"/api/films/{SPIRITED}/watch").status_code == 200
+    client.post("/api/admin/film-review/129/exclude", headers=admin)  # LGN took it out: its page is the excluded message
+    r = client.get(f"/api/films/{SPIRITED}/watch")
+    assert r.status_code == 404 and r.json()["detail"] == "excluded"
     assert client.get("/api/films/999001/watch").status_code == 404   # an adult title
     assert client.get("/api/films/424242/watch").status_code == 404   # not a film
 
@@ -625,6 +606,43 @@ def test_question_feedback_accepts_another_film_and_needs_exactly_one_film(clien
     assert client.post(url, json=body).status_code == 201
     row = db.query(models.QuestionFeedback).one()
     assert row.tmdb_id == SPIRITED and row.capsule_id is None and row.film_title == "Spirited Away"
+
+    # A story or another film, never both and never neither.
+    assert client.post(url, json={**body, "capsule_id": 1}).status_code == 422
+    assert client.post(url, json={k: v for k, v in body.items() if k != "tmdb_id"}).status_code == 422
+
+    # Gone with the feature, like the film pages themselves.
+    settings.BEYOND_THE_SCREEN_ENABLED = False
+    assert client.post(url, json=body).status_code == 404
+
+
+# ------------------------------------------- Beyond the Screen interview, and "Improve this section" on any film
+
+def test_the_interview_link_is_none_until_lgn_adds_one_and_must_be_a_link(client, admin):
+    client.get(f"/api/films/{SPIRITED}")
+    assert client.get(f"/api/films/{SPIRITED}").json()["interview_url"] is None  # the Watch tab then leaves the block out
+
+    url = f"/api/admin/films/{SPIRITED}"
+    assert client.patch(url, headers=admin, json={"interview_url": "javascript:alert(1)"}).status_code == 422
+    assert client.patch(url, headers=admin, json={"interview_url": "www.youtube.com/watch?v=x"}).status_code == 422
+
+    link = "https://www.youtube.com/watch?v=abc"
+    assert client.patch(url, headers=admin, json={"interview_url": f"  {link} "}).json()["interview_url"] == link
+    assert client.get(f"/api/films/{SPIRITED}").json()["interview_url"] == link
+    # Emptying it takes the section away again.
+    assert client.patch(url, headers=admin, json={"interview_url": ""}).json()["interview_url"] is None
+    assert client.get(f"/api/films/{SPIRITED}").json()["interview_url"] is None
+
+
+def test_section_feedback_accepts_another_film_and_needs_exactly_one_film(client, admin, db):
+    url = "/api/submissions/section-feedback"
+    body = {"tmdb_id": SPIRITED, "film_title": "Spirited Away", "section": "intention",
+            "message": "Miyazaki has said it began with a friend's daughter.", "email": "fan@example.com"}
+    assert client.post(url, json=body).status_code == 201
+    row = db.query(models.SectionFeedback).one()
+    assert row.tmdb_id == SPIRITED and row.capsule_id is None and row.film_title == "Spirited Away"
+    listed = client.get("/api/admin/section-feedback", headers=admin).json()
+    assert listed[0]["tmdb_id"] == SPIRITED and listed[0]["film_title"] == "Spirited Away"
 
     # A story or another film, never both and never neither.
     assert client.post(url, json={**body, "capsule_id": 1}).status_code == 422

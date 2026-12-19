@@ -79,8 +79,8 @@ class Settings(BaseSettings):
     # server answers from a small built-in sample so the feature can be tried
     # locally; anywhere else the film endpoints answer 503.
     #
-    # LAUNCH BLOCKER: TMDB's terms forbid using its data with AI without
-    # written approval, and the site is not public until that is in hand.
+    # TMDB's terms need its written approval to use its data with AI; LGN has it,
+    # for every use here.
     TMDB_API_KEY: str = ""
     # TMDB's "API Read Access Token" (the long one). Either credential works; if
     # both are set the token is used.
@@ -96,14 +96,11 @@ class Settings(BaseSettings):
     # so the whole flow, including the AI toggle, can be tried) and OFF everywhere
     # else. Set it explicitly to override either way.
     FILM_AI_ENABLED: Optional[bool] = None
-    # TMDB's API terms forbid using its content with an AI without their written
-    # approval. While a TMDB credential is set, no real model is ever called
-    # (development writes the [Sample] questions instead; anywhere else AI stays
-    # off) until this is set true -- only after that approval is in hand.
-    FILM_AI_ALLOW_WITH_TMDB: bool = False
-    # New generations per UTC day, failures included. Stops a bot or a surge
-    # from running up a bill.
-    FILM_AI_DAILY_CAP: int = 50
+    # New guides visitors may start in a month, failures included. It is handed out a share each
+    # day with unused days rolling over, and starts again on the 1st (film_pipeline.cap_reached);
+    # past it, new films stay on Universal until the next day's share. Stops a bot or a surge from
+    # running up a bill, and keeps the month inside the credits. 0 starts none.
+    FILM_AI_MONTHLY_CAP: int = 1500
     # Empty = use GEME_MODEL.
     FILM_AI_MODEL: str = ""
 
@@ -121,8 +118,9 @@ class Settings(BaseSettings):
     # developer's own `ant auth login` instead of ANTHROPIC_API_KEY, so film pages can be tried end to
     # end with no key. Docker can't see that login, and it does nothing on Vercel.
     FILM_AI_USE_LOGIN: bool = False
-    # Who is emailed when a film is held, a guide awaits review, or a page is reported
-    # (comma separated). With no recipient or no RESEND_API_KEY the alert is only logged.
+    # Who is emailed when a film is held, a guide fails review, the model keeps failing, or a page
+    # is reported, and (without the alert) for each "Improve this" suggestion. Comma separated.
+    # With no recipient or no RESEND_API_KEY the email is only logged.
     FILM_ALERT_EMAILS: str = ""
     FILM_ALERT_FROM: str = ""
     RESEND_API_KEY: str = ""

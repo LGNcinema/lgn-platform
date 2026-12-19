@@ -5,11 +5,16 @@
  * the visitor's own answers (see ReflectSections: on this device only).
  */
 import { API_URL } from '../../api';
+import { formatMinutes } from '../../filmInfo';
 import type { Dimension } from '../../types';
 
 export type PromptKind = 'reflect' | 'practice';
-export type PromptSource = 'universal' | 'lgn' | 'ai';
-export type AiStatus = 'none' | 'pending' | 'ready' | 'unavailable' | 'failed';
+/** Where a film's AI-started guide is (the server's film_guides.status). */
+export type GuideStatus =
+  | 'none' | 'generating' | 'published' | 'universal_only' | 'held' | 'confirmed_harmful' | 'excluded' | 'failed';
+
+/** A guide is on its way: being written, or waiting to retry a step that failed. */
+export const guideComing = (status: GuideStatus | undefined): boolean => status === 'generating' || status === 'failed';
 
 export interface FilmSearchResult {
   tmdb_id: number | null;
@@ -31,9 +36,12 @@ export interface FilmDetail {
   poster_url: string | null;
   /** The Watch tab's picture, a still from TMDB. null: use the poster. */
   still_url: string | null;
-  handling: 'normal' | 'universal_only' | 'held';
+  /** ai_off: LGN switched the AI-started level off for this film (Universal only, no toggle, no message). */
+  handling: 'normal' | 'ai_off';
   care_note: string | null;
   logline: string | null;
+  /** Beyond the Screen: the filmmaker's interview, if LGN added one. null: the Watch tab leaves the section out. */
+  interview_url: string | null;
   lgn_capsule_id: number | null;
 }
 
@@ -48,21 +56,31 @@ export interface FilmPrompt {
   tips: string | null;
 }
 
-export interface PromptSet {
+interface PromptSet {
   reflect: FilmPrompt[];
   practice: FilmPrompt[];
 }
 
-/** What the page may know about a film's guide (never why a film was held). */
-export interface FilmGuideInfo {
-  status: string;
-  /** Which hold note to show: neutral, stand-taking (LGN confirmed), or production harm. Universal is hidden. */
-  hold: 'hold' | 'stand' | 'production_harm' | null;
+/** A guide being written: the step it is on, how long it has been going, and how long a guide usually takes. */
+export interface GuideBuilding {
+  stage: 'research' | 'writing' | 'review' | null;
+  elapsed_seconds: number;
+  estimate_seconds: number;
+}
+
+/** What the page may know about a film's guide. A viewer only ever meets four flags (excluded, held,
+ *  heavy, ai_off); the tags research finds are LGN's, and never come here. */
+interface FilmGuideInfo {
+  status: GuideStatus;
+  /** Set while a guide is being written (or waiting to be retried): how far along it is. */
+  building: GuideBuilding | null;
+  /** Held: which note to show, neutral or stand-taking (LGN confirmed). Universal is hidden. */
+  hold: 'hold' | 'stand' | null;
   hold_note: string | null;
-  /** At the top, for significant or heavy films. */
-  content_note: string | null;
-  /** Makes the Support button prominent. */
-  elevate_support: boolean;
+  /** Heavy: the standard heavy-film note above the guide. Never a list of reasons. */
+  heavy: boolean;
+  /** On Universal for want of a guide of its own (too little to write from, or it failed review): a line says so. */
+  not_enough_info: boolean;
   /** A film without a story: the experimental-films line. */
   experimental: boolean;
   /** Under "How this film was made", once LGN has reviewed it. */
@@ -77,7 +95,6 @@ export interface FilmPromptsResponse {
   default: PromptSet;
   /** The AI-started guide, for kinds LGN has not written yet. Empty for kinds it has. */
   ai: PromptSet | null;
-  ai_status: AiStatus;
   guide: FilmGuideInfo;
 }
 
@@ -88,6 +105,10 @@ export class FilmApiError extends Error {
     this.status = status;
   }
 }
+
+/** A film outside the Library (rated NC-17 or X, marked adult, flagged beyond R, or hidden by LGN): the server
+ *  answers its pages with a 404 whose detail is "excluded", and the page shows the excluded message. */
+export const isExcluded = (err: unknown): boolean => err instanceof FilmApiError && err.status === 404 && err.message === 'excluded';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -125,12 +146,12 @@ export const fetchFilmPrompts = (tmdbId: number, signal?: AbortSignal) =>
 
 /** One platform: its own search for the film, or TMDB's page if we have no
  *  search address for it (the server decides; see backend/app/watch_links.py). */
-export interface WatchProvider {
+interface WatchProvider {
   name: string;
   url: string;
 }
 
-export interface WatchGroup {
+interface WatchGroup {
   kind: 'stream' | 'free' | 'ads' | 'rent' | 'buy';
   label: string;
   providers: WatchProvider[];
@@ -162,16 +183,15 @@ export function visitorRegion(): string {
 /** Asks the server to write this film's AI-started guide if it should, and carries a stopped job on. Resolves
  *  once the server is done (it may take several seconds). */
 export const startFilmAi = (tmdbId: number) =>
-  request<{ ai_status: AiStatus; status: string }>(`/api/films/${tmdbId}/ai`, { method: 'POST' });
+  request<{ status: GuideStatus }>(`/api/films/${tmdbId}/ai`, { method: 'POST' });
 
-export interface FeedbackPayload {
-  type: 'suggestion' | 'something_off' | 'not_found';
+/** A report of a problem on a film's page, or a film the search couldn't find (a better question is
+ *  "Improve this question", which has its own form). */
+interface FeedbackPayload {
+  type: 'something_off' | 'not_found';
   tmdb_id?: number;
   film_title?: string;
-  kind?: PromptKind;
-  dimension?: Dimension;
   message?: string;
-  suggested_text?: string;
   film_year_typed?: string;
   email?: string;
   /** Honeypot: stays empty for real visitors. */
@@ -185,12 +205,20 @@ export const sendFilmFeedback = (payload: FeedbackPayload) =>
     body: JSON.stringify(payload),
   });
 
-/** "2001 · Hayao Miyazaki · 2h 5m" -- whatever of it we have. */
+/** The film's details as a story lists them under its tabs, one to a line: year, director, runtime
+ *  ("2001 / Hayao Miyazaki / 2h 5m"), whatever of it we have. */
+export function filmFactLines(film: Pick<FilmDetail, 'year' | 'director' | 'runtime'>): string[] {
+  return [film.year ? String(film.year) : '', film.director?.trim() ?? '', film.runtime ? formatMinutes(film.runtime) : ''].filter(Boolean);
+}
+
+/** "Role: Name, Name" lines for "+ Cast and Crew" (a blank line between groups): the director, then the cast. */
+export function filmCredits(film: Pick<FilmDetail, 'director' | 'cast'>): string {
+  return [film.director ? `Director: ${film.director}` : '', film.cast.length > 0 ? `Cast: ${film.cast.join(', ')}` : '']
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** The same on one line, for the admin: "2001 · Hayao Miyazaki · 2h 5m". */
 export function filmFacts(film: Pick<FilmDetail, 'year' | 'director' | 'runtime'>): string {
-  const runtime = film.runtime
-    ? film.runtime >= 60
-      ? `${Math.floor(film.runtime / 60)}h ${film.runtime % 60}m`
-      : `${film.runtime} min`
-    : null;
-  return [film.year, film.director, runtime].filter(Boolean).join(' · ');
+  return filmFactLines(film).join(' · ');
 }

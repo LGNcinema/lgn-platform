@@ -372,6 +372,8 @@ class SectionFeedback(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    # Any other film (Beyond the Screen), by its TMDB id; capsule_id is then empty.
+    tmdb_id = Column(Integer, nullable=True)
     film_title = Column(Text, nullable=True)
     section = Column(String(16), nullable=False)  # filmmaker / intention / process
     message = Column(Text, nullable=False)
@@ -439,13 +441,17 @@ class ExternalFilm(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     tmdb_id = Column(Integer, unique=True, nullable=False, index=True)
-    # normal | universal_only (ignore custom and AI sets) | held (no page, no AI)
+    # normal | ai_off (the doc's flag: no AI-started guide, and none is generated; the Universal guide, and
+    # LGN's own where it has written one)
     handling = Column(String(16), nullable=False, default="normal")
     # Shown at the top of the page (e.g. 988 / findahelpline.com); also tells
     # the AI to keep its questions gentle.
     care_note = Column(Text, nullable=True)
     # LGN-written only: TMDB's overview can spoil the film.
     logline = Column(Text, nullable=True)
+    # Beyond the Screen: the filmmaker's interview (a link to LGN's YouTube series), added by LGN.
+    # None: the Watch tab doesn't offer the section.
+    interview_url = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -453,14 +459,13 @@ class ExternalFilm(Base):
 
 
 class FilmPrompt(Base):
-    """One question (kind=reflect) or action (kind=practice) for a circle.
-    external_film_id NULL means the universal set. Fields mirror Reflection /
-    Practice so the display components can be shared."""
+    """One of LGN's own questions (kind=reflect) or actions (kind=practice) for a film's circle.
+    (Universal is the site-wide guide, and the AI-started guide lives in film_guides.) Fields
+    mirror Reflection / Practice so the display components can be shared."""
     __tablename__ = "film_prompts"
 
     id = Column(Integer, primary_key=True, index=True)
-    external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="CASCADE"), nullable=True, index=True)
-    source = Column(String(16), nullable=False)      # universal | lgn | ai
+    external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="CASCADE"), nullable=False, index=True)
     kind = Column(String(16), nullable=False)        # reflect | practice
     dimension = Column(String(16), nullable=False)   # self | neighbor | world
     position = Column(Integer, nullable=False, default=0)
@@ -475,19 +480,17 @@ class FilmPrompt(Base):
 
 
 class FilmFeedback(Base):
-    """The admin inbox: suggestions, "something's off", "can't find it".
-    Never sent to the AI and never shown publicly."""
+    """What a visitor tells LGN about a film: "Report a problem" on its page, or "Can't find it?" in
+    the search. (A better question goes through "Improve this", to question_feedback.) Never sent to
+    the AI and never shown publicly."""
     __tablename__ = "film_feedback"
 
     id = Column(Integer, primary_key=True, index=True)
     external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="SET NULL"), nullable=True)
     tmdb_id = Column(Integer, nullable=True)
     film_title = Column(String, nullable=True)       # as shown, or as typed for not_found
-    type = Column(String(16), nullable=False)        # suggestion | something_off | not_found
-    kind = Column(String(16), nullable=True)         # reflect | practice
-    dimension = Column(String(16), nullable=True)
+    type = Column(String(16), nullable=False)        # something_off | not_found
     message = Column(Text, nullable=True)
-    suggested_text = Column(Text, nullable=True)
     film_year_typed = Column(String(16), nullable=True)
     email = Column(String(254), nullable=True)
     status = Column(String(16), nullable=False, default="new")  # new | reviewed | resolved
@@ -520,9 +523,8 @@ class FilmGuide(Base):
     external_film_id = Column(
         Integer, ForeignKey("external_films.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
     )
-    # none | generating | published | universal_only | awaiting_review | held |
-    # confirmed_harmful | kept_held | excluded | failed (a technical failure the
-    # job retries; not one of the doc's states, which has none for errors)
+    # none | generating | published | universal_only | held | confirmed_harmful | excluded |
+    # failed (a technical failure the job retries; not one of the doc's states, which has none for errors)
     status = Column(String(24), nullable=False, default="none")
     # What the job runs next: research | writing | review | rewrite | review2 | done
     stage = Column(String(12), nullable=False, default="research")
@@ -535,11 +537,12 @@ class FilmGuide(Base):
     guide = Column(JSON, nullable=True)                     # step 2; LGN can edit the text
     review = Column(JSON, nullable=True)                    # step 3
     prompt_versions = Column(JSON, nullable=True)           # {"research": 1, "writing": 1, "review": 1}
-    tags = Column(JSON, nullable=True)                      # format, family, faith-based, ...
-    held_reason = Column(String(40), nullable=True)         # why the film was held or sent for review
-    review_reason = Column(Text, nullable=True)
+    tags = Column(JSON, nullable=True)                      # LGN's tags (format, family, contested, ...): searchable, never shown
+    # Why the film is where it is: harmful_by_design (held), beyond_r / rating / lgn (excluded),
+    # insufficient_research / failed_review / technical_failure (universal_only)
+    held_reason = Column(String(40), nullable=True)
     # LGN's decisions. Each lets the pipeline carry on past a flag it would otherwise stop on.
-    lgn_cleared = Column(JSON, nullable=True)               # ["harmful_by_design", "production_harm", "beyond_r"]
+    lgn_cleared = Column(JSON, nullable=True)               # ["harmful_by_design", "beyond_r"]
     guide_edited_at = Column(DateTime, nullable=True)       # set when LGN edits the text: never overwritten
     rating_override = Column(String(16), nullable=True)     # set when LGN restores an excluded film
     stand_taking_note = Column(Text, nullable=True)
@@ -560,7 +563,7 @@ class FilmAiRun(Base):
     id = Column(Integer, primary_key=True, index=True)
     external_film_id = Column(Integer, ForeignKey("external_films.id", ondelete="SET NULL"), nullable=True, index=True)
     tmdb_id = Column(Integer, nullable=True, index=True)
-    triggered_by = Column(String(16), nullable=False, default="visit")   # visit | restore | clear | release | cli | admin
+    triggered_by = Column(String(16), nullable=False, default="visit")   # visit | restore | clear | cli | admin
     started_at = Column(DateTime, default=datetime.utcnow, index=True)
     finished_at = Column(DateTime, nullable=True)
     outcome = Column(String(24), nullable=True)             # the status the run ended on

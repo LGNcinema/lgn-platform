@@ -39,10 +39,16 @@ export interface GuideSubject {
    *  reader is never switched out of the version they are reading when it
    *  arrives. */
   opensOn?: GuideVersion;
-  /** A guide still being written, shown beside the versions. */
-  pending?: string;
-  /** A film without a conventional story: its Universal questions get a line that says they may not fit. */
+  /** Told when the reader picks a version: the film page drops its "your guide is ready" note
+   *  once they have opened the guide. */
+  onShowVersion?: (version: GuideVersion) => void;
+  /** A film without a conventional story: under its Universal questions, a line says they may not fit. */
   experimental?: boolean;
+  /** The film has no guide of its own to offer (too little to write from, or it failed review): under the
+   *  Universal questions, a line says so and invites an "Improve this". */
+  notEnoughInfo?: boolean;
+  /** A film's AI-started guide opens with a preface; "reporting a problem" in it calls this (the Report window). */
+  onReport?: () => void;
 }
 
 export function capsuleSubject(capsule: CapsuleDetail): GuideSubject {
@@ -59,7 +65,7 @@ export function capsuleSubject(capsule: CapsuleDetail): GuideSubject {
 }
 
 /** The part of a story or film the version helpers read. */
-type Tiered = Pick<GuideSubject, 'versions' | 'reflect_tier' | 'practice_tier' | 'opensOn'> & {
+type Tiered = Pick<GuideSubject, 'versions' | 'reflect_tier' | 'practice_tier' | 'opensOn' | 'onShowVersion'> & {
   reflections?: unknown[] | null;
   practices?: unknown[] | null;
 };
@@ -103,7 +109,11 @@ export function useSectionVersion(film: Tiered & { id: number | string }, sectio
   const start = film.opensOn && versions.includes(film.opensOn) ? film.opensOn : versions[0];
   const [version, setVersion] = useState<GuideVersion>(start);
   useEffect(() => setVersion(start), [film.id, start]);
-  return { versions, version: versions.includes(version) ? version : start, setVersion };
+  const choose = (picked: GuideVersion) => {
+    setVersion(picked);
+    film.onShowVersion?.(picked);
+  };
+  return { versions, version: versions.includes(version) ? version : start, setVersion: choose };
 }
 
 /** The site's shared texts (the Universal guide, intros, page texts), fetched

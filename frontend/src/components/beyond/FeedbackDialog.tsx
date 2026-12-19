@@ -1,56 +1,41 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import './FeedbackDialog.css';
 import { LgnDialog } from '../LgnDialog';
-import type { Dimension } from '../../types';
-import { sendFilmFeedback, type PromptKind } from './beyond';
+import { sendFilmFeedback } from './beyond';
 
-export type FeedbackMode = 'suggestion' | 'something_off' | 'not_found';
+/** "Report a problem" (a film's page) and "Can't find it?" (the search). */
+type FeedbackMode = 'something_off' | 'not_found';
 
 interface Props {
   open: boolean;
   onClose: () => void;
   mode: FeedbackMode;
-  /** The film on screen (suggestion / something off). */
+  /** The film on screen (a report). */
   film?: { tmdb_id: number; title: string };
-  /** For a suggestion: which part of the page they were on. */
-  kind?: PromptKind;
   /** For "can't find it": what they had typed in the search box. */
   typed?: string;
 }
 
-const COPY: Record<FeedbackMode, { label: string; lead: string; field: string; placeholder: string; done: string; note?: string }> = {
-  suggestion: {
-    label: 'Suggest a question',
-    lead: 'Suggest a question or action, or tell us what these questions missed. Our team reads every note. Nothing you send here is published, or shared with anyone.',
-    field: 'Your suggestion',
-    placeholder: 'A question you wish we asked, or what felt missing…',
-    done: 'Thank you. Our team will read it.',
-  },
+const COPY = {
+  // One small window: one optional field and Send; no sign-in. LGN gets an email with the film, the page and
+  // the reason if one was given, and the page stays as it is.
   something_off: {
-    label: 'Report this page',
-    lead: 'Something wrong here? Tell us what you’re seeing, and we’ll take a look.',
-    field: 'What are you seeing?',
-    placeholder: 'The wrong film, a hurtful question, something untrue about a real person…',
-    done: 'Thank you. We’ll take a look.',
-    note: 'Reports are sent to LGN. If something here has stirred up more than you expected, Support is right here.',
+    label: 'Report a problem',
+    done: 'Thanks, we’ll take a look.',
   },
   not_found: {
     label: 'Can’t find it?',
-    lead: 'Tell us which film you were looking for and we’ll look into adding it.',
-    field: 'Anything else we should know?',
-    placeholder: 'Optional',
     done: 'Thank you. We’ll look for it.',
   },
-};
+} satisfies Record<FeedbackMode, { label: string; done: string }>;
 
 /**
- * One small form for everything a visitor can tell LGN about a film. It posts
- * to the admin inbox only: never to the AI, never shown to other visitors.
+ * The small form for what a visitor can tell LGN about a film. It posts to the admin inbox (and an email
+ * to LGN): never to the AI, never shown to other visitors.
  */
-export function FeedbackDialog({ open, onClose, mode, film, kind, typed }: Props) {
+export function FeedbackDialog({ open, onClose, mode, film, typed }: Props) {
   const copy = COPY[mode];
   const [message, setMessage] = useState('');
-  const [circle, setCircle] = useState<'' | Dimension>('');
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('');
   const [email, setEmail] = useState('');
@@ -62,7 +47,6 @@ export function FeedbackDialog({ open, onClose, mode, film, kind, typed }: Props
   useEffect(() => {
     if (!open) return;
     setMessage('');
-    setCircle('');
     setTitle(typed ?? '');
     setYear('');
     setEmail('');
@@ -79,12 +63,9 @@ export function FeedbackDialog({ open, onClose, mode, film, kind, typed }: Props
         type: mode,
         tmdb_id: film?.tmdb_id,
         film_title: mode === 'not_found' ? title.trim() : film?.title,
-        kind: mode === 'suggestion' ? kind : undefined,
-        dimension: mode === 'suggestion' && circle ? circle : undefined,
-        message: mode === 'suggestion' ? undefined : message.trim() || undefined,
-        suggested_text: mode === 'suggestion' ? message.trim() : undefined,
+        message: message.trim() || undefined,
         film_year_typed: mode === 'not_found' ? year.trim() || undefined : undefined,
-        email: email.trim() || undefined,
+        email: mode === 'not_found' ? email.trim() || undefined : undefined,
         website: trap,
       });
       setState('done');
@@ -103,51 +84,39 @@ export function FeedbackDialog({ open, onClose, mode, film, kind, typed }: Props
         </div>
       ) : (
         <form className="feedback-body" onSubmit={(e) => void submit(e)}>
-          <p>{copy.lead}</p>
-
           {mode === 'not_found' && (
-            <div className="feedback-row">
-              <label className="feedback-field">
-                <span className="lgn-label">Film title</span>
-                <input className="lgn-field" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} />
-              </label>
-              <label className="feedback-field feedback-field--year">
-                <span className="lgn-label">Year</span>
-                <input className="lgn-field" value={year} onChange={(e) => setYear(e.target.value)} maxLength={16} inputMode="numeric" />
-              </label>
-            </div>
+            <>
+              <p>Tell us which film you were looking for and we’ll look into adding it.</p>
+              <div className="feedback-row">
+                <label className="feedback-field">
+                  <span className="lgn-label">Film title</span>
+                  <input className="lgn-field" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} />
+                </label>
+                <label className="feedback-field feedback-field--year">
+                  <span className="lgn-label">Year</span>
+                  <input className="lgn-field" value={year} onChange={(e) => setYear(e.target.value)} maxLength={16} inputMode="numeric" />
+                </label>
+              </div>
+            </>
           )}
 
           <label className="feedback-field">
-            <span className="lgn-label">{copy.field}</span>
+            <span className="lgn-label">{mode === 'not_found' ? 'Anything else we should know?' : 'What’s wrong? (optional)'}</span>
             <textarea
               className="lgn-field lgn-field--quiet feedback-text"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={copy.placeholder}
-              required={mode !== 'not_found'}
+              placeholder={mode === 'not_found' ? 'Optional' : undefined}
               maxLength={2000}
             />
           </label>
 
-          {mode === 'suggestion' && (
+          {mode === 'not_found' && (
             <label className="feedback-field">
-              <span className="lgn-label">Which circle? (optional)</span>
-              <select className="lgn-field" value={circle} onChange={(e) => setCircle(e.target.value as '' | Dimension)}>
-                <option value="">Not sure</option>
-                <option value="self">Self</option>
-                <option value="neighbor">Neighbor</option>
-                <option value="world">World</option>
-              </select>
+              <span className="lgn-label">Email, if you’d like a reply (optional)</span>
+              <input className="lgn-field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} />
             </label>
           )}
-
-          {copy.note && <p className="feedback-note">{copy.note}</p>}
-
-          <label className="feedback-field">
-            <span className="lgn-label">Email, if you’d like a reply (optional)</span>
-            <input className="lgn-field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} />
-          </label>
 
           {/* Bot trap: real visitors never see or fill this. */}
           <div aria-hidden="true" className="feedback-trap">

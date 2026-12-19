@@ -4,12 +4,10 @@ writing, review) is app/film_pipeline.py; the model calls are app/film_llm.py.
 Controls, all server-side (settings and the database), never the client:
   * FILM_AI_ENABLED is the kill switch: false stops every call at once. Unset, it is
     on in development (with sample guides and no model) and off everywhere else.
-  * A real model needs a key (ANTHROPIC_API_KEY, as Geme does). While a TMDB credential is set it
-    also needs FILM_AI_ALLOW_WITH_TMDB (TMDB's terms need its written approval before
-    its data reaches a model; film_llm.live_blocked). With neither, development writes
-    clearly marked [Sample] guides and everywhere else the AI-started level is simply
-    not offered.
-  * FILM_AI_DAILY_CAP bounds the jobs visitors start each day (film_pipeline.runs_today).
+  * A real model needs a key (ANTHROPIC_API_KEY, as Geme does). Without one, development writes
+    clearly marked [Sample] guides and everywhere else the AI-started level is simply not offered.
+  * FILM_AI_MONTHLY_CAP bounds the jobs visitors start in a month, a share each day, unused days
+    rolling over (film_pipeline.cap_reached).
 """
 
 from __future__ import annotations
@@ -30,10 +28,6 @@ def ai_enabled() -> bool:
     return settings.ENV == "development"
 
 
-def kill_switch_on() -> bool:
-    return not ai_enabled()
-
-
 def can_generate() -> bool:
     """Switched on, and something can answer: Claude, or sample answers in development."""
     return ai_enabled() and film_llm.get_llm() is not None
@@ -46,7 +40,7 @@ def lgn_covers_every_kind(db: Session, film_id: int) -> bool:
     kinds = {
         kind
         for (kind,) in db.query(models.FilmPrompt.kind)
-        .filter(models.FilmPrompt.external_film_id == film_id, models.FilmPrompt.source == "lgn")
+        .filter(models.FilmPrompt.external_film_id == film_id)
         .distinct()
     }
     return set(KINDS) <= kinds

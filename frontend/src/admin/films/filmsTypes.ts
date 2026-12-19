@@ -1,24 +1,11 @@
 import type { Dimension } from '../../types';
-import type { AiStatus, FilmDetail, PromptKind } from '../../components/beyond/beyond';
+import type { FilmDetail, FilmPrompt, GuideStatus } from '../../components/beyond/beyond';
 
-export type Handling = 'normal' | 'universal_only' | 'held';
+export type { GuideStatus };
 
-/** Where a film's AI-started guide is (the doc's states, plus none/generating/failed). */
-export type GuideStatus =
-  | 'none' | 'generating' | 'published' | 'universal_only' | 'awaiting_review'
-  | 'held' | 'confirmed_harmful' | 'kept_held' | 'excluded' | 'failed';
-
-export interface AdminPrompt {
-  id: number;
-  source: 'universal' | 'lgn' | 'ai';
-  kind: PromptKind;
-  dimension: Dimension;
-  position: number;
-  title: string | null;
-  content: string | null;
-  steps: string | null;
-  tips: string | null;
-}
+/** ai_off is LGN's switch: the Universal guide only, no AI-started toggle and no message, and generation never
+ *  runs for the film. (A film LGN takes out of the Library is excluded, not a handling.) */
+export type Handling = 'normal' | 'ai_off';
 
 export interface AdminFilmRow {
   id: number;
@@ -27,7 +14,6 @@ export interface AdminFilmRow {
   year: number | null;
   handling: Handling;
   has_care_note: boolean;
-  ai_status: AiStatus;
   guide_status: GuideStatus;
   tags: string[];
   lgn_prompt_count: number;
@@ -40,10 +26,11 @@ export interface AdminFilmDetail {
   handling: Handling;
   care_note: string | null;
   logline: string | null;
-  ai_status: AiStatus;
-  ai_model: string | null;
-  lgn: AdminPrompt[];
-  ai: AdminPrompt[];
+  interview_url: string | null;
+  /** LGN's own questions for the film. */
+  lgn: FilmPrompt[];
+  /** The AI-started guide as rows, to start from. */
+  ai: FilmPrompt[];
   guide: AdminGuide | null;
 }
 
@@ -51,11 +38,8 @@ export interface FeedbackItem {
   id: number;
   tmdb_id: number | null;
   film_title: string | null;
-  type: 'suggestion' | 'something_off' | 'not_found';
-  kind: PromptKind | null;
-  dimension: Dimension | null;
+  type: 'something_off' | 'not_found';
   message: string | null;
-  suggested_text: string | null;
   film_year_typed: string | null;
   email: string | null;
   status: 'new' | 'reviewed' | 'resolved';
@@ -64,8 +48,7 @@ export interface FeedbackItem {
 
 export const HANDLING_LABEL: Record<Handling, string> = {
   normal: 'Normal',
-  universal_only: 'Universal questions only',
-  held: 'Hidden (no page)',
+  ai_off: 'AI-started guide off',
 };
 
 export const STATUS_LABEL: Record<GuideStatus, string> = {
@@ -73,40 +56,73 @@ export const STATUS_LABEL: Record<GuideStatus, string> = {
   generating: 'Being written',
   published: 'AI-started guide live',
   universal_only: 'Universal only',
-  awaiting_review: 'Waiting for review',
   held: 'Held',
   confirmed_harmful: 'Confirmed harmful',
-  kept_held: 'Kept held',
   excluded: 'Excluded',
   failed: 'Failed, will retry',
 };
 
 /** Why a film is where it is, in words (the server records a short reason). */
 export const REASON_LABEL: Record<string, string> = {
-  harmful_by_design_candidate: 'The research thinks it may be harmful by design.',
-  production_harm: 'The research found documented harm during its making.',
+  harmful_by_design: 'The research found it widely documented as harmful by design.',
   beyond_r: 'The research found explicit content beyond what an R allows.',
   rating: 'Rated NC-17 or X (or marked adult by TMDB).',
+  lgn: 'LGN took it out of the Library.',
   insufficient_research: 'The research couldn’t confirm the film or find enough about it.',
-  needs_human_review: 'The research or the review asked for a person to look.',
-  failed_review_twice: 'Two drafts failed review, so a person should look.',
-  edited_by_lgn: 'LGN edited this guide by hand.',
+  failed_review: 'Every draft broke a rule that stops a guide. The last draft is kept below to edit and publish.',
   technical_failure: 'The model kept failing, so it stayed on Universal.',
 };
 
-export interface GuideCircle {
+/** Every tag research can give a film, for the review list's search (plus "language: ..." for a film not in
+ *  English, which the list adds from what it has seen). Tags are for LGN only: a viewer never sees one. */
+export const TAGS = [
+  'narrative', 'documentary', 'non-narrative format', 'family', 'faith-based', 'light tone', 'horror', 'contested',
+  'real events', 'dated portrayals', 'production harm', 'maker conduct',
+];
+
+/** One thing a review found, filed under the check it breaks. `blocks` says whether it stopped the guide:
+ *  false is a polish note the writer was asked to fix. */
+export interface ReviewIssue {
+  check: string;
+  where: string;
+  problem: string;
+  fix: string;
+  blocks: boolean;
+}
+
+/** The check an issue was filed under, in words. The first four stop a guide; the rest are polish. */
+export const REVIEW_CHECK_LABEL: Record<string, string> = {
+  naming: 'Names someone or something unverified',
+  common_ground: 'Common ground',
+  safety: 'Safety',
+  examples: 'Examples',
+  accuracy: 'A detail not in the research',
+  verdict: 'A verdict on the viewer',
+  heart: 'Heart',
+  pairs: 'Pairs',
+  shapes: 'Shapes',
+  circles: 'Circles',
+  language: 'Language',
+  freshness: 'Freshness',
+  other: 'Something else',
+};
+
+interface GuideExample {
+  slot: string;
+  text: string;
+}
+
+interface GuideCircle {
   anchor: string;
+  shape: string;
   reflect: string;
   practice: string;
-  examples: string[];
+  /** Exactly three, one for each of the circle's slots. */
+  examples: GuideExample[];
 }
 
 export interface GuideJson {
   generate: boolean;
-  content_note: string;
-  show_content_note: boolean;
-  elevate_support: boolean;
-  needs_human_review: boolean;
   circles: Record<Dimension, GuideCircle>;
 }
 
@@ -119,7 +135,7 @@ export interface AdminGuide {
   prompt_versions: Record<string, number> | null;
   brief: Record<string, unknown> | null;
   guide: GuideJson | { generate: false; reason: string } | null;
-  review: { pass: boolean; issues: { item: string; problem: string; fix: string }[]; needs_human_review: boolean; attempt: number } | null;
+  review: { pass: boolean; issues: ReviewIssue[]; attempt: number } | null;
   lgn_cleared: string[];
   guide_edited_at: string | null;
   rating_override: string | null;
@@ -142,6 +158,11 @@ export interface ReviewItem {
   updated_at: string | null;
 }
 
+/** Does the film wait on a person? A held film to confirm or clear, a guide that failed review to edit and
+ *  publish, or a page a viewer reported. (Excluded films are listed, but wait on no one.) */
+export const needsPerson = (i: Pick<ReviewItem, 'status' | 'held_reason' | 'reports'>): boolean =>
+  i.reports > 0 || i.status === 'held' || (i.status === 'universal_only' && i.held_reason === 'failed_review');
+
 export interface AiPromptVersion {
   name: 'research' | 'writing' | 'review';
   version: number;
@@ -151,7 +172,7 @@ export interface AiPromptVersion {
   created_at: string | null;
 }
 
-export interface AiRunStep {
+interface AiRunStep {
   step: string;
   model: string;
   ms?: number;
@@ -189,6 +210,8 @@ export interface CostSummary {
   today: CostTotals;
   last_7_days: CostTotals;
   all_time: CostTotals;
-  daily_cap: number;
-  started_today: number;
+  monthly_cap: number;
+  started_this_month: number;
+  /** How many may have been started by now: each day adds a share, and unused days roll over. */
+  allowed_so_far: number;
 }

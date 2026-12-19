@@ -18,9 +18,11 @@ interface Props {
   versions: GuideVersion[];
   version: GuideVersion;
   onVersion: (version: GuideVersion) => void;
-  /** A guide still being written: shown beside the versions as grey text
-   *  ("We're starting a guide for this film."), not as something to pick. */
-  pending?: string;
+  /** Between the versions and the rows: what to know about the version shown (an AI-started guide's preface). */
+  preface?: ReactNode;
+  /** Under the rows: the lines that sit under the universal questions (a film's own guide isn't coming, or its
+   *  questions may not fit). */
+  foot?: ReactNode;
 }
 
 /**
@@ -30,7 +32,7 @@ interface Props {
  * ">". All start closed (UX, 2026-11). Above them: a short intro and the
  * versions on offer, the one shown in black (UX, 2026-11-28).
  */
-export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion, pending }: Props) {
+export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion, preface, foot }: Props) {
   const [open, setOpen] = useState<Dimension | null>(null);
   const ids = useId();
 
@@ -39,7 +41,8 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, versio
   return (
     <div className={`dim dim--${variant}`}>
       <div className="dim-intro">{intro}</div>
-      <VersionPicker versions={versions} version={version} onVersion={onVersion} pending={pending} />
+      <VersionPicker versions={versions} version={version} onVersion={onVersion} />
+      {preface && <p className="dim-preface">{preface}</p>}
       <div className="dim-list">
         {DIMENSIONS.map(({ key, label }) => {
           const isOpen = open === key;
@@ -64,6 +67,7 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, versio
           );
         })}
       </div>
+      {foot && <div className="dim-foot">{foot}</div>}
     </div>
   );
 }
@@ -73,7 +77,7 @@ const versionLabel = (v: GuideVersion) => GUIDE_TIERS.find((t) => t.key === v)?.
 /** The versions on offer side by side, most specific first ("●●● LGN
  *  ● UNIVERSAL", UX mock 2026-11-28): the one shown black and underlined, the
  *  other grey until hovered. A single version is shown the same way, as text. */
-function VersionPicker({ versions, version, onVersion, pending }: Pick<Props, 'versions' | 'version' | 'onVersion' | 'pending'>) {
+function VersionPicker({ versions, version, onVersion }: Pick<Props, 'versions' | 'version' | 'onVersion'>) {
   const tag = (v: GuideVersion) => (
     <>
       <span className="dim-version-dots" aria-hidden="true">
@@ -87,11 +91,6 @@ function VersionPicker({ versions, version, onVersion, pending }: Pick<Props, 'v
     return (
       <div className="dim-version lgn-label">
         <span className="dim-version-option is-current">{tag(version)}</span>
-        {pending && (
-          <span className="dim-version-option dim-version-pending" role="status">
-            {pending}
-          </span>
-        )}
       </div>
     );
   }

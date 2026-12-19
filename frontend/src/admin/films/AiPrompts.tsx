@@ -63,8 +63,9 @@ export function AiPrompts() {
           <h4 className="fa-subhead">What it costs</h4>
           <ul className="fa-issues">
             <li>
-              <strong>Daily cap:</strong> {cost.started_today} of {cost.daily_cap} started by visitors today. After that, new films stay on
-              Universal until tomorrow. (Guides you run yourself don’t count.)
+              <strong>Monthly cap:</strong> {cost.started_this_month} of {cost.monthly_cap} started by visitors this month. Each day adds a
+              share, and unused days roll over: {cost.allowed_so_far} may have been started by now. Past that, new films stay on Universal until
+              tomorrow’s share. (Guides you run yourself don’t count.)
             </li>
             <Totals label="Today" t={cost.today} />
             <Totals label="Last 7 days" t={cost.last_7_days} />

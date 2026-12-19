@@ -40,13 +40,9 @@ interface Props {
   /** The page already has its own heading above this panel (a film under the
    *  search bar): no back arrow and less space at the top. */
   embedded?: boolean;
-  /** A small line above the title ("Not the right film?"). */
-  eyebrow?: ReactNode;
-  /** Makes "Need support?" stand out: a heavy film. */
-  elevateSupport?: boolean;
-  /** Beside the guide's dots: "Report this page". */
-  labelExtra?: ReactNode;
-  /** At the top of the section's column: a content note. */
+  /** After "+ Cast and Crew" in the film's details (a film's "Not the right film?"). */
+  factsExtra?: ReactNode;
+  /** At the top of the section's column: a note (a film's guide being built, or its heavy-film note). */
   notice?: ReactNode;
   section: StorySection;
   onSelectSection: (section: StorySection) => void;
@@ -82,9 +78,7 @@ export function StoryShell({
   capsule,
   film: filmProp,
   embedded = false,
-  eyebrow,
-  elevateSupport = false,
-  labelExtra,
+  factsExtra,
   notice,
   section,
   onSelectSection,
@@ -142,7 +136,7 @@ export function StoryShell({
     </nav>
   );
 
-  const factsBlock = (facts.length > 0 || description || credits) && (
+  const factsBlock = (facts.length > 0 || description || credits || factsExtra) && (
     <div className="story-shell-facts">
       {facts.length > 0 && (
         <p>
@@ -160,21 +154,19 @@ export function StoryShell({
           + Cast and Crew
         </button>
       )}
+      {factsExtra}
     </div>
   );
 
-  const tierLabel = (
-    <span className="story-shell-tier-wrap">
-      {!filmProp?.hideTier && (
-        <span className="story-shell-tier">
-          <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
-          {tierInfo.label}
-        </span>
-      )}
-      {labelExtra}
+  // A held film has no guide level to show; the label row keeps its place.
+  const tierLabel = filmProp?.hideTier ? (
+    <span />
+  ) : (
+    <span className="story-shell-tier">
+      <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
+      {tierInfo.label}
     </span>
   );
-  const supportClass = ` story-shell-support${elevateSupport ? ' story-shell-support--elevated' : ''}`;
   const labelButton = (key: 'guides' | 'share' | 'support', text: string, className = '') => (
     <button type="button" className={`story-shell-label-btn${className}`} onClick={() => setPopup(key)}>
       {text}
@@ -220,7 +212,6 @@ export function StoryShell({
             {labelButton('share', 'Share')}
           </div>
           <div className="story-shell-intro">
-            {eyebrow && <div className="story-shell-eyebrow lgn-label">{eyebrow}</div>}
             <h1 className="story-shell-title">{title}</h1>
             {intro}
           </div>
@@ -247,7 +238,7 @@ export function StoryShell({
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
           <div className="story-shell-labels story-shell-labels--foot lgn-label">
             {labelButton('guides', 'How these guides are made')}
-            {labelButton('support', 'Need support?', supportClass)}
+            {labelButton('support', 'Need support?', ' story-shell-support')}
           </div>
         </div>
         {popups}
@@ -266,7 +257,7 @@ export function StoryShell({
             {labelButton('guides', 'How these guides are made')}
             {labelButton('share', 'Share')}
           </span>
-          {labelButton('support', 'Need support?', supportClass)}
+          {labelButton('support', 'Need support?', ' story-shell-support')}
         </div>
 
         <div className="story-shell-left">
@@ -274,7 +265,6 @@ export function StoryShell({
               for every film however long its credit; a longer one pushes
               them down instead of overlapping. */}
           <div className="story-shell-intro">
-            {eyebrow && <div className="story-shell-eyebrow lgn-label">{eyebrow}</div>}
             <h1 className="story-shell-title">{title}</h1>
             {intro}
           </div>
@@ -293,9 +283,9 @@ export function StoryShell({
         </div>
 
         <div className="story-shell-right">
-                {notice}
-                {children}
-              </div>
+          {notice}
+          {children}
+        </div>
       </div>
 
       {popups}
@@ -309,31 +299,22 @@ export function StoryShell({
   );
 }
 
-interface StoryFootProps {
-  capsule: CapsuleDetail;
-  section: StorySection;
-  /** "Behind the film >": the story's Behind the film page. Omit to hide. */
+interface WatchFootProps {
+  /** "Behind the film >": its page. Omit to leave the block out. */
   onOpenMaking?: () => void;
-  onAddToStoryboard: () => void;
+  /** "Meet the filmmaker >": the filmmaker's interview. Omit to leave the block out. */
+  interviewUrl?: string | null;
 }
 
 /**
- * The foot of the panel's left column. Reflect and Practice: "Add to the
- * storyboard". Watch (Karson's mock, 2026-12): two short sections, each a
- * caps label over a rule, a line of text and its button, so the steps after
- * the film aren't missed -- "Behind the film" (the story's Behind the film
- * page) over "Beyond the Screen" (the filmmaker's interview in LGN's YouTube
- * series), each shown when the story has it.
+ * Watch's two short sections at the foot of the left column (Karson's mock,
+ * 2026-12), each a caps label over a rule, a line of text and its button, so
+ * the steps after the film aren't missed: "Behind the film" over "Beyond the
+ * Screen" (the filmmaker's interview in LGN's YouTube series), each shown when
+ * there is one. A monthly story and any other film both use this one.
  */
-export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }: StoryFootProps) {
-  if (section !== 'watch') {
-    return (
-      <button type="button" className="lgn-btn" onClick={onAddToStoryboard}>
-        Add to the storyboard
-      </button>
-    );
-  }
-  const interview = capsule.spark_url?.trim();
+export function WatchFoot({ onOpenMaking, interviewUrl }: WatchFootProps) {
+  const interview = interviewUrl?.trim();
   if (!interview && !onOpenMaking) return null;
   return (
     <>
@@ -361,4 +342,27 @@ export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }:
       )}
     </>
   );
+}
+
+interface StoryFootProps {
+  capsule: CapsuleDetail;
+  section: StorySection;
+  /** "Behind the film >": the story's Behind the film page. Omit to hide. */
+  onOpenMaking?: () => void;
+  onAddToStoryboard: () => void;
+}
+
+/**
+ * The foot of the panel's left column. Reflect and Practice: "Add to the
+ * storyboard". Watch: Behind the film and Beyond the Screen (WatchFoot).
+ */
+export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }: StoryFootProps) {
+  if (section !== 'watch') {
+    return (
+      <button type="button" className="lgn-btn" onClick={onAddToStoryboard}>
+        Add to the storyboard
+      </button>
+    );
+  }
+  return <WatchFoot onOpenMaking={onOpenMaking} interviewUrl={capsule.spark_url} />;
 }

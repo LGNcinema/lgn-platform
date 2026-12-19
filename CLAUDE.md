@@ -268,8 +268,8 @@ licensed font files (see Fonts).
 
 - PR #2 "Beyond the Screen" (Cooper, branch `beyond-the-screen`): TMDB film
   search. Preview is configured (token + switch scoped to that branch, preview
-  DB migrated). Production: migrate, then merge; ships off. Needs TMDB's
-  written approval before turning on publicly. Raised: TMDB search can return
+  DB migrated). Production: migrate, then merge; ships off. TMDB has approved
+  every use, AI included, in writing. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
 - Placeholders on screen until real copy: two Invest Give lines (in code),

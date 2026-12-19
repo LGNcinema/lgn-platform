@@ -4,7 +4,7 @@
  *
  *   /admin/films             Films: find or add one, open one
  *   /admin/films/:tmdbId     one film (the Films tab stays lit)
- *   /admin/films/review      Review: held films, guides waiting for review, reported pages
+ *   /admin/films/review      Review: held films, guides that failed review, excluded films, reported pages
  *   /admin/films/review/:id  one of them, to read, edit and decide
  *   /admin/films/prompts     the pipeline's three prompts, and what running them costs
  *   /admin/films/inbox       what visitors sent
@@ -23,7 +23,7 @@ interface Props {
   flag: BeyondFlag;
   /** Notes waiting in the inbox. */
   inboxNew: number;
-  /** Films that need a person: held, waiting for review, or reported. */
+  /** Films that need a person: held, failed review, or reported. */
   reviewWaiting: number;
   /** The inbox and review counts (here and in the sidebar) should re-read. */
   onChanged: () => void;

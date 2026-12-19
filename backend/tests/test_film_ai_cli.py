@@ -205,14 +205,3 @@ def test_a_run_uses_the_key_or_the_login_and_stub_asks_for_neither(monkeypatch):
     assert film_ai_cli.pick_llm(stub=False).api_key == "a-key"
     signed_in(monkeypatch, how="")
     assert film_ai_cli.pick_llm(stub=True).name == "stub"
-
-
-def test_the_tmdb_lock_stops_a_real_run_until_approval_is_recorded(monkeypatch):
-    signed_in(monkeypatch, how="key")
-    monkeypatch.setattr(settings, "TMDB_READ_ACCESS_TOKEN", "token")
-    monkeypatch.setattr(settings, "FILM_AI_ALLOW_WITH_TMDB", False)
-    with pytest.raises(SystemExit) as stopped:
-        film_ai_cli.pick_llm(stub=False)
-    assert "FILM_AI_ALLOW_WITH_TMDB" in str(stopped.value)
-    monkeypatch.setattr(settings, "FILM_AI_ALLOW_WITH_TMDB", True)
-    assert film_ai_cli.pick_llm(stub=False).name == "anthropic"

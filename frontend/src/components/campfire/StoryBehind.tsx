@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import './StoryShell.css';
-import './StoryBehind.css';
 import type { CapsuleDetail } from '../../types';
 import { StoryPhoto } from './StoryPhoto';
 import { RichText } from '../RichText';
-import { CastCrewDialog } from './StoryDialogs';
 import { filmFacts, parseCredits } from '../../filmInfo';
 import { guideLinks, useGuideTexts } from './guide';
 import { ImproveSection } from './ImproveSection';
+import { BehindPage, type BehindSection } from './BehindPage';
 import { useClient } from '../../client';
 import { SlideRow } from '../../mobile/SlideRow';
 
@@ -28,7 +26,6 @@ const SECTIONS = [
   { field: 'bts_process', key: 'process', label: 'Process', button: 'bts_process_button' },
 ] as const;
 
-
 /** Whether the story has a behind-the-scenes page to offer. */
 export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
   return Boolean(
@@ -42,18 +39,10 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
 }
 
 /**
- * "Behind the film". Figma "BEHIND THE FILM", at 1920:
- *
- * "<" back to the film; the large picture x 40..1880; then two columns --
- * on the left the title (48 size), the film's year / director / runtime, its
- * description and "+ Cast and Crew" (the credits, in a popup), with the
- * copyright line and logo under them; on the right (the 660 line) "Behind
- * the film" and Filmmaker, Intention and Process as ruled rows, each label at
- * 660 and its text at 970 -- Intention and Process with a button that's the
- * same on every film for now. Then the gallery, three to a row.
- *
- * Every part comes from the admin's Behind the film tab and is left out when
- * empty.
+ * A monthly story's "Behind the film": the shared page (BehindPage) with
+ * everything from the admin's Behind the film tab -- the large picture, the
+ * written sections, the credits, the copyright line and logo, and the
+ * gallery -- each left out when empty.
  */
 export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
   const photos = capsule.bts_photos ?? [];
@@ -61,86 +50,43 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
   const [photoPage, setPhotoPage] = useState(0);
   useEffect(() => setPhotoPage(0), [capsule.id]);
   const texts = useGuideTexts();
-  const sections = SECTIONS.map((s) => ({
+  const sections: BehindSection[] = SECTIONS.map((s) => ({
     ...s,
     text: capsule[s.field]?.trim(),
     link: s.button ? guideLinks(texts?.[s.button])[0] : undefined,
-  })).filter((s) => s.text);
+  }))
+    .filter((s) => s.text)
+    .map((s) => ({
+      key: s.field,
+      label: s.label,
+      body: <RichText text={s.text} className="story-behind-section-body" />,
+      button: s.link ? { label: s.link.label, url: s.link.url } : null,
+      improve: <ImproveSection capsuleId={capsule.id} section={s.key} onClaimGuide={onClaimGuide} />,
+    }));
   const copyright = capsule.bts_copyright?.trim();
-  const credits = capsule.bts_credits?.trim();
-  const facts = filmFacts(capsule.film);
-  const [castOpen, setCastOpen] = useState(false);
-
-  // A section change keeps the scroll position; this page starts at the top.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [capsule.id]);
 
   return (
-    <div className="story-behind">
-      <button
-        type="button"
-        className="story-shell-back"
-        aria-label={`Back to ${capsule.title}`}
-        data-label={capsule.title}
-        onClick={onBack}
-      >
-        &lt;
-      </button>
-
-      {capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />}
-
-      <div className="story-behind-columns">
-        <div className="story-behind-film">
-          <h1 className="story-behind-title">{capsule.title}</h1>
-          {facts.length > 0 && (
-            <p className="story-behind-facts">
-              {facts.map((f, i) => (
-                <span key={i}>
-                  {i > 0 && <br />}
-                  {f}
-                </span>
-              ))}
-            </p>
-          )}
-          {capsule.film?.description?.trim() && <p className="story-behind-description">{capsule.film.description.trim()}</p>}
-          {credits && (
-            <button type="button" className="story-shell-cast" onClick={() => setCastOpen(true)}>
-              + Cast and Crew
-            </button>
-          )}
-          {(copyright || capsule.bts_logo) && (
-            <div className="story-behind-rights">
-              {copyright && <p className="story-behind-copyright">{copyright}</p>}
-              {capsule.bts_logo && (
-                <StoryPhoto photo={capsule.bts_logo} className="story-behind-logo" alt="Distributor / production company logo" />
-              )}
-            </div>
-          )}
-        </div>
-
-        {sections.length > 0 && (
-          <div className="story-behind-written">
-            <h2 className="story-behind-heading">Behind the film</h2>
-            {sections.map((s) => (
-              <section key={s.field} className="story-behind-section">
-                <h3 className="story-behind-section-heading">{s.label}</h3>
-                <div className="story-behind-section-text">
-                  <RichText text={s.text} className="story-behind-section-body" />
-                  {s.link && (
-                    <a className="lgn-btn story-behind-section-btn" href={s.link.url} target="_blank" rel="noopener noreferrer">
-                      {s.link.label}
-                    </a>
-                  )}
-                  <ImproveSection capsuleId={capsule.id} section={s.key} onClaimGuide={onClaimGuide} />
-                </div>
-              </section>
-            ))}
+    <BehindPage
+      title={capsule.title}
+      resetKey={capsule.id}
+      onBack={onBack}
+      hero={capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />}
+      facts={filmFacts(capsule.film)}
+      description={capsule.film?.description}
+      credits={capsule.bts_credits}
+      rights={
+        (copyright || capsule.bts_logo) && (
+          <div className="story-behind-rights">
+            {copyright && <p className="story-behind-copyright">{copyright}</p>}
+            {capsule.bts_logo && (
+              <StoryPhoto photo={capsule.bts_logo} className="story-behind-logo" alt="Distributor / production company logo" />
+            )}
           </div>
-        )}
-      </div>
-
-      {photos.length > 0 &&
+        )
+      }
+      sections={sections}
+      gallery={
+        photos.length > 0 &&
         (mobile ? (
           // Phones: one photo at a time, swipe or "< Previous" / "Next >" (UX).
           <div className="story-behind-gallery" role="group" aria-label="Photos from the making of the film">
@@ -160,11 +106,8 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
               </li>
             ))}
           </ul>
-        ))}
-
-      {credits && (
-        <CastCrewDialog open={castOpen} onClose={() => setCastOpen(false)} title={capsule.title} credits={credits} />
-      )}
-    </div>
+        ))
+      }
+    />
   );
 }

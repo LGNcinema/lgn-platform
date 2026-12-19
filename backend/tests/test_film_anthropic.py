@@ -110,12 +110,11 @@ def ask(llm, **over):
 
 @pytest.fixture(autouse=True)
 def hermetic(monkeypatch):
-    """No TMDB lock, no key, no chosen models, whatever the developer's .env says."""
+    """No TMDB token, no key, no chosen models, whatever the developer's .env says."""
     for name in ("TMDB_READ_ACCESS_TOKEN", "FILM_AI_MODEL", "FILM_AI_RESEARCH_MODEL", "FILM_AI_WRITING_MODEL",
                  "FILM_AI_REVIEW_MODEL", "ANTHROPIC_API_KEY"):
         monkeypatch.setattr(settings, name, "")
     monkeypatch.setattr(settings, "GEME_MODEL", "claude-opus-5")
-    monkeypatch.setattr(settings, "FILM_AI_ALLOW_WITH_TMDB", False)
     monkeypatch.setattr(settings, "FILM_AI_MAX_SEARCHES", 10)
     monkeypatch.setattr(settings, "FILM_AI_USE_LOGIN", False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -238,6 +237,8 @@ def conforms(value, schema) -> bool:
                 and all(conforms(value[k], schema["properties"][k]) for k in value))
     if kind == "array":
         return isinstance(value, list) and all(conforms(v, schema["items"]) for v in value)
+    if "enum" in schema and value not in schema["enum"]:
+        return False
     return {"string": str, "boolean": bool}[kind] is type(value)
 
 
@@ -253,25 +254,32 @@ def objects_in(schema):
 
 
 def test_the_schemas_describe_what_the_parsers_read():
-    circle = {"anchor": "a", "reflect": "r?", "practice": "p.", "examples": ["If a, b.", "If c, d.", "If e, f."]}
-    guide = {"generate": True, "content_note": "", "show_content_note": False, "elevate_support": False,
-             "needs_human_review": False, "circles": {d: circle for d in ("self", "neighbor", "world")}}
-    decline = {"generate": False, "reason": "beyond_r"}
-    review = {"pass": False, "issues": [{"item": "VOICE", "problem": "p", "fix": "f"}], "needs_human_review": True}
+    circles = {d: {"anchor": "a", "shape": "notice", "reflect": "r?", "practice": "p.",
+                   "examples": [{"slot": s, "text": f"If {s}, do it."} for s in fp.SLOTS[d]]} for d in fp.DIMS}
+    guide = {"generate": True, "circles": circles}
+    decline = {"generate": False, "reason": "flagged"}
+    review = {"issues": [{"check": "safety", "where": "self practice", "problem": "p", "fix": "f"}]}
 
     for answer in (guide, decline):
         assert conforms(answer, fp.GUIDE_SCHEMA)
         assert fp.parse_guide(json.dumps(answer))["generate"] is answer["generate"]
-    assert conforms(review, fp.REVIEW_SCHEMA) and fp.parse_review(json.dumps(review))["issues"][0]["fix"] == "f"
-    assert conforms({"pass": True, "issues": [], "needs_human_review": False}, fp.REVIEW_SCHEMA)
+    parsed = fp.parse_review(json.dumps(review))
+    assert conforms(review, fp.REVIEW_SCHEMA) and parsed["issues"][0]["fix"] == "f"
+    assert parsed["pass"] is False and parsed["issues"][0]["blocks"] is True  # worked out from the check, not given
+    assert conforms({"issues": []}, fp.REVIEW_SCHEMA) and fp.parse_review('{"issues": []}')["pass"] is True
 
     # And they hold an answer to the doc's shape: no missing parts, no extra ones, no mixing the two.
     assert not conforms({k: v for k, v in guide.items() if k != "circles"}, fp.GUIDE_SCHEMA)
     assert not conforms({**guide, "extra": 1}, fp.GUIDE_SCHEMA)
-    assert not conforms({**guide, "reason": "beyond_r"}, fp.GUIDE_SCHEMA)
+    assert not conforms({**guide, "reason": "flagged"}, fp.GUIDE_SCHEMA)
     assert not conforms({"generate": False}, fp.GUIDE_SCHEMA)
-    assert not conforms({"issues": [], "needs_human_review": False}, fp.REVIEW_SCHEMA)
-    assert not conforms({**review, "pass": "yes"}, fp.REVIEW_SCHEMA)
+    assert not conforms({"generate": False, "reason": "because"}, fp.GUIDE_SCHEMA)  # only the doc's two reasons
+    wrong_slot = {**guide, "circles": {**circles, "self": {**circles["self"], "examples": [{"slot": "ask", "text": "If a, b."}]}}}
+    assert not conforms(wrong_slot, fp.GUIDE_SCHEMA)  # a Self example can't take a Neighbor slot
+    assert not conforms({}, fp.REVIEW_SCHEMA)
+    assert not conforms({**review, "pass": True}, fp.REVIEW_SCHEMA)  # no verdict of its own to give
+    assert not conforms({"issues": [{**review["issues"][0], "check": "whatever_it_likes"}]}, fp.REVIEW_SCHEMA)  # only named checks
+    assert not conforms({"issues": [{k: v for k, v in review["issues"][0].items() if k != "check"}]}, fp.REVIEW_SCHEMA)
 
 
 def test_every_object_in_the_schemas_is_closed_as_anthropic_requires():
@@ -423,11 +431,6 @@ def test_the_login_switch_does_nothing_where_it_must_not(monkeypatch):
     monkeypatch.setattr(settings, "ENV", "development")
     assert film_llm.get_llm().name == "stub"
 
-    # TMDB's lock holds for it too.
-    monkeypatch.setattr(film_llm, "anthropic_credentials", lambda: "login")
-    monkeypatch.setattr(settings, "TMDB_READ_ACCESS_TOKEN", "token")
-    assert film_llm.live_blocked() and film_llm.get_llm().name == "stub"
-
 
 def test_a_key_wins_over_the_login_switch(monkeypatch):
     monkeypatch.setattr(film_llm, "anthropic_credentials", lambda: "key")
@@ -456,16 +459,6 @@ def test_anthropic_credentials_come_from_the_key_or_from_the_sdks_own_login(monk
     assert film_llm.anthropic_credentials() == ""
 
 
-def test_the_tmdb_lock_holds(monkeypatch):
-    """A TMDB credential is set and its approval isn't recorded: no real model."""
-    monkeypatch.setattr(settings, "TMDB_READ_ACCESS_TOKEN", "token")
-    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "anthropic-key")
-    monkeypatch.setattr(settings, "ENV", "development")
-    assert film_llm.live_blocked() and film_llm.get_llm().name == "stub"
-    monkeypatch.setattr(settings, "FILM_AI_ALLOW_WITH_TMDB", True)
-    assert film_llm.get_llm().name == "anthropic"
-
-
 def test_models_come_from_settings_with_the_chat_model_as_the_fallback(monkeypatch):
     assert model_for("review") == settings.GEME_MODEL
     monkeypatch.setattr(settings, "FILM_AI_MODEL", "claude-sonnet-5-5")
@@ -483,16 +476,15 @@ def test_only_what_tmdb_approved_ever_leaves_the_server_through_anthropic_too(fa
     short overview may be sent. Nothing else of it may be, in any step."""
     brief = {
         "identity": {"title": "Paddington 2", "year": "2017", "director": "Paul King", "confidence": "high", "notes": ""},
-        "format": "narrative", "ready_for_writing": True, "themes": [], "sources": [],
+        "format": "narrative", "ready_for_writing": True, "weight": "mild", "sources": [],
     }
-    guide = {"generate": True, "content_note": "", "show_content_note": False, "elevate_support": False, "needs_human_review": False,
-             "circles": {d: {"anchor": "a", "reflect": "r?", "practice": "p.", "examples": ["If a, b.", "If c, d.", "If e, f."]}
-                         for d in ("self", "neighbor", "world")}}
+    guide = {"generate": True,
+             "circles": {d: {"anchor": "a", "shape": "notice", "reflect": "r?", "practice": "p.",
+                             "examples": [{"slot": s, "text": f"If {s}, do {d}."} for s in fp.SLOTS[d]]} for d in fp.DIMS}}
 
     def handler(body):
         system = body["system"]
-        data = brief if system.startswith("You are the research") else guide if system.startswith("You write") else \
-            {"pass": True, "issues": [], "needs_human_review": False}
+        data = brief if system.startswith("You are the research") else guide if system.startswith("You write") else {"issues": []}
         return reply([text(json.dumps(data))], searches=1 if "tools" in body else 0)
 
     server = fake(handler)

@@ -314,8 +314,7 @@
   max-width: 100%;
 }
 
-.admin-portal .fa-subhead,
-.admin-portal .fa-subhead--tight {
+.admin-portal .fa-subhead {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 700;

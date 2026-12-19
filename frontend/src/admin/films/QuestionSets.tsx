@@ -20,7 +20,7 @@ import { splitLines } from '../../filmInfo';
 import { adminFetch } from '../adminClient';
 import { SaveBar, TextArea } from '../panels/Fields';
 import { useEditState, useSaveState } from '../panels/formState';
-import type { AdminPrompt } from './filmsTypes';
+import type { FilmPrompt } from '../../components/beyond/beyond';
 
 type Saved = () => void | Promise<void>;
 type Draft = Record<string, string>;
@@ -31,7 +31,7 @@ const KINDS: { kind: PromptKind; label: string; noun: string }[] = [
 ];
 
 /** One value per box, keyed `<circle>_<field>`. The first saved row of a circle fills it. */
-function toDraft(kind: PromptKind, rows: AdminPrompt[]): Draft {
+function toDraft(kind: PromptKind, rows: FilmPrompt[]): Draft {
   const draft: Draft = {};
   for (const { key } of DIMENSIONS) {
     const row = rows.find((r) => r.kind === kind && r.dimension === key);
@@ -70,11 +70,11 @@ function toItems(kind: PromptKind, draft: Draft): Built {
 interface SetProps {
   kind: PromptKind;
   /** Every saved row of LGN's guide (both kinds); this picks its own. */
-  saved: AdminPrompt[];
+  saved: FilmPrompt[];
   /** Where Save goes: the whole set for this kind. */
   endpoint: string;
   /** The AI-started guide as rows (both kinds), to start from. */
-  ai?: AdminPrompt[];
+  ai?: FilmPrompt[];
   /** The site-wide Universal guide's text (`reflect_self`, ...), shown as a hint in an empty Reflect slot. */
   hints?: Record<string, string>;
   onSaved: Saved;
@@ -150,8 +150,8 @@ function QuestionSet({ kind, saved, endpoint, ai = [], hints = {}, onSaved }: Se
               <TextArea
                 label="Tips"
                 rows={4}
-                help="Advice for doing it well, one tip per line. Number them (1. 2. 3.) the way you want them shown."
-                placeholder="1. "
+                help="Advice for doing it well, one tip to a line. The page shows them as a bulleted list under “Tips:”, so there is no need to number them."
+                placeholder="One tip to a line"
                 value={draft[`${key}_tips`]}
                 onChange={(v) => set(`${key}_tips`, v)}
               />
@@ -210,11 +210,11 @@ function QuestionSet({ kind, saved, endpoint, ai = [], hints = {}, onSaved }: Se
 
 interface Props {
   /** The saved rows being edited: LGN's guide for the film. */
-  saved: AdminPrompt[];
+  saved: FilmPrompt[];
   /** Where a kind's Save goes. */
   endpointFor: (kind: PromptKind) => string;
   hints?: Record<string, string>;
-  ai?: AdminPrompt[];
+  ai?: FilmPrompt[];
   onSaved: Saved;
 }
 

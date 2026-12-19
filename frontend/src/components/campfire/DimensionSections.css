@@ -192,14 +192,55 @@ button.dim-version-option:focus-visible {
   padding-bottom: 0;
 }
 
-/* A guide still being written: grey text beside the versions, not a choice. */
-.dim-version-pending {
+/* A film's page only (a monthly story passes neither). The AI-started guide's preface sits between the
+   versions and the rows; the lines that belong under the universal questions ("We couldn't find enough...",
+   "Our universal questions may not fit...") sit under the rows. Both are quiet grey text. */
+.dim-preface,
+.dim-foot {
+  max-width: 560px;
   color: var(--text-grey);
-  cursor: default;
 }
 
-/* "Our universal questions may not fit every film...": a quiet line under them. */
-.dim-experimental {
-  margin-top: 1.1em;
+.dim-preface {
+  margin-top: 20px;
+}
+
+.dim-foot {
+  margin-top: calc(40 * var(--vdp));
+}
+
+.dim-foot p + p {
+  margin-top: 1em;
+}
+
+/* "reporting a problem": the one link in the preface, black and underlined so it reads as one. */
+.dim-preface-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dim-preface-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+:root[data-client='mobile'] .dim-foot {
+  margin-top: var(--dim-gap);
+}
+
+/* Small text links go grey while pressed on phones; no focus box. */
+:root[data-client='mobile'] .dim-preface-link:active {
   color: var(--text-grey);
+}
+
+:root[data-client='mobile'] .dim-preface-link:focus-visible {
+  outline: none;
 }

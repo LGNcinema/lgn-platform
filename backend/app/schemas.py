@@ -708,7 +708,10 @@ BtsSectionKey = Literal["filmmaker", "intention", "process"]
 
 
 class SectionFeedbackCreate(BaseModel):
-    capsule_id: int
+    # A monthly story's id, or (Beyond the Screen) any other film's TMDB id with its title as shown.
+    capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = None
+    film_title: Optional[str] = Field(None, max_length=300)
     section: BtsSectionKey
     message: str = Field(min_length=1, max_length=3000)
     source: Optional[str] = Field(None, max_length=1000)
@@ -717,10 +720,17 @@ class SectionFeedbackCreate(BaseModel):
     # Bot trap: a hidden field people never fill in.
     website: Optional[str] = None
 
+    @model_validator(mode="after")
+    def _exactly_one_film(self):
+        if (self.capsule_id is None) == (self.tmdb_id is None):
+            raise ValueError("Say which film: a story (capsule_id) or another film (tmdb_id), not both.")
+        return self
+
 
 class SectionFeedback(BaseModel):
     id: int
     capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = None
     film_title: Optional[str] = None
     section: str
     message: str
@@ -778,18 +788,17 @@ class WitnessEntry(WitnessEntryBase):
 # ---------------------------------------------------------------------------
 # Beyond the Screen: any film
 # ---------------------------------------------------------------------------
-FilmHandling = Literal["normal", "universal_only", "held"]
+# "ai_off": LGN turned the AI-started guide off for this film (the doc's flag of that name).
+FilmHandling = Literal["normal", "ai_off"]
 PromptKind = Literal["reflect", "practice"]
-PromptSource = Literal["universal", "lgn", "ai"]
-AiStatus = Literal["none", "pending", "ready", "unavailable", "failed"]
-# The AI-started guide pipeline's states (the doc's eight, plus none/generating, plus failed: a
-# technical failure the job retries).
-GuideStatus = Literal["none", "generating", "published", "universal_only", "awaiting_review", "held",
-                      "confirmed_harmful", "kept_held", "excluded", "failed"]
-# Which page copy a held film shows: the neutral hold note, the stand-taking note (after LGN
-# confirms), or the production-harm note (kept held).
-GuideHold = Literal["hold", "stand", "production_harm"]
-FeedbackType = Literal["suggestion", "something_off", "not_found"]
+# The AI-started guide pipeline's states (the doc's six, plus none, plus failed: a technical failure
+# the job retries).
+GuideStatus = Literal["none", "generating", "published", "universal_only", "held", "confirmed_harmful",
+                      "excluded", "failed"]
+# Which page copy a held film shows: the neutral hold note, or the stand-taking note (after LGN
+# confirms).
+GuideHold = Literal["hold", "stand"]
+FeedbackType = Literal["something_off", "not_found"]  # "Report a problem", "Can't find it?"
 FeedbackStatus = Literal["new", "reviewed", "resolved"]
 
 
@@ -823,6 +832,8 @@ class FilmDetail(BaseModel):
     handling: FilmHandling = "normal"
     care_note: Optional[str] = None
     logline: Optional[str] = None
+    # Beyond the Screen: the filmmaker's interview, if LGN added one. None: the Watch tab leaves the section out.
+    interview_url: Optional[str] = None
     # An LGN story for this film: the page sends the visitor there instead.
     lgn_capsule_id: Optional[int] = None
 
@@ -909,14 +920,24 @@ class PromptSet(BaseModel):
     practice: List[FilmPromptOut] = []
 
 
+class FilmGuideBuilding(BaseModel):
+    """A guide being written, for the page's progress element: the step it is on, how long it has
+    been going, and how long a guide usually takes. Nothing internal."""
+    stage: Optional[Literal["research", "writing", "review"]] = None
+    elapsed_seconds: int = 0
+    estimate_seconds: int = 120
+
+
 class FilmGuideInfo(BaseModel):
     """What a film page needs from the guide pipeline, and nothing internal: never the brief,
-    the review, the tags or why a film was held."""
+    the review, the tags or why a film was held. The flags a viewer can meet are in here: held (hold),
+    heavy, and (from the film's own handling) ai_off; excluded is a page of its own."""
     status: GuideStatus = "none"
+    building: Optional[FilmGuideBuilding] = None   # a guide is being written: how far along
     hold: Optional[GuideHold] = None
     hold_note: Optional[str] = None            # the copy for a hold; Universal and Storyboard are hidden
-    content_note: Optional[str] = None         # shown at the top for significant or heavy films
-    elevate_support: bool = False              # makes the Support button prominent
+    heavy: bool = False                        # research rated the weight significant or heavy: the heavy-film note
+    not_enough_info: bool = False              # on Universal for want of a guide: the not-enough-information line
     experimental: bool = False                 # a film without a story: the experimental-films line
     watch_note: Optional[str] = None           # under "How this film was made", once LGN has reviewed it
     storyboard: bool = False                   # LGN has opened the film's Storyboard
@@ -930,11 +951,10 @@ class FilmPromptsResponse(BaseModel):
     # /api/guide) is always offered beside it.
     default_sources: dict
     default: PromptSet
-    # Only when ai_status is "ready" (and the film allows it), and only for the
+    # Only once the guide is published (and the film allows it), and only for the
     # kinds LGN has not written yet (the others come back empty). None when
     # there is nothing to offer.
     ai: Optional[PromptSet] = None
-    ai_status: AiStatus = "none"
     guide: FilmGuideInfo = FilmGuideInfo()
 
 
@@ -942,10 +962,7 @@ class FilmFeedbackCreate(BaseModel):
     type: FeedbackType
     tmdb_id: Optional[int] = None
     film_title: Optional[str] = Field(None, max_length=300)
-    kind: Optional[PromptKind] = None
-    dimension: Optional[Dimension] = None
     message: Optional[str] = Field(None, max_length=2000)
-    suggested_text: Optional[str] = Field(None, max_length=2000)
     film_year_typed: Optional[str] = Field(None, max_length=16)
     email: Optional[str] = Field(None, max_length=254)
     # Honeypot: real visitors never see this field, so a value means a bot.
@@ -957,10 +974,7 @@ class FilmFeedbackOut(BaseModel):
     tmdb_id: Optional[int] = None
     film_title: Optional[str] = None
     type: FeedbackType
-    kind: Optional[PromptKind] = None
-    dimension: Optional[Dimension] = None
     message: Optional[str] = None
-    suggested_text: Optional[str] = None
     film_year_typed: Optional[str] = None
     email: Optional[str] = None
     status: FeedbackStatus
@@ -981,7 +995,6 @@ class AdminFilmRow(BaseModel):
     year: Optional[int] = None
     handling: FilmHandling
     has_care_note: bool = False
-    ai_status: AiStatus
     guide_status: GuideStatus = "none"
     tags: List[str] = []
     lgn_prompt_count: int = 0
@@ -995,11 +1008,7 @@ class AdminFilmUpdate(BaseModel):
     handling: Optional[FilmHandling] = None
     care_note: Optional[str] = Field(None, max_length=1000)
     logline: Optional[str] = Field(None, max_length=1000)
-
-
-class AdminPrompt(FilmPromptOut):
-    source: PromptSource
-    external_film_id: Optional[int] = None
+    interview_url: Optional[str] = Field(None, max_length=500)
 
 
 class AdminFilmDetail(BaseModel):
@@ -1009,22 +1018,10 @@ class AdminFilmDetail(BaseModel):
     handling: FilmHandling
     care_note: Optional[str] = None
     logline: Optional[str] = None
-    ai_status: AiStatus
-    ai_model: Optional[str] = None
-    lgn: List[AdminPrompt] = []
-    ai: List[AdminPrompt] = []
+    interview_url: Optional[str] = None
+    lgn: List[FilmPromptOut] = []   # LGN's own questions for this film
+    ai: List[FilmPromptOut] = []    # the AI-started guide as rows, to start from
     guide: Optional["AdminGuide"] = None
-
-
-class AdminPromptCreate(BaseModel):
-    # None = a universal prompt.
-    tmdb_id: Optional[int] = None
-    kind: PromptKind
-    dimension: Dimension
-    title: Optional[str] = Field(None, max_length=300)
-    content: Optional[str] = Field(None, max_length=2000)
-    steps: Optional[str] = Field(None, max_length=4000)
-    tips: Optional[str] = Field(None, max_length=1000)
 
 
 class AdminPromptItem(BaseModel):
@@ -1040,20 +1037,6 @@ class AdminPromptSet(BaseModel):
     # At most one per circle. Whatever is left out is removed, so an emptied slot
     # in the editor is simply not sent.
     items: List[AdminPromptItem] = Field(default_factory=list, max_length=3)
-
-
-class AdminPromptUpdate(BaseModel):
-    dimension: Optional[Dimension] = None
-    position: Optional[int] = None
-    title: Optional[str] = Field(None, max_length=300)
-    content: Optional[str] = Field(None, max_length=2000)
-    steps: Optional[str] = Field(None, max_length=4000)
-    tips: Optional[str] = Field(None, max_length=1000)
-
-
-class AdminPromote(BaseModel):
-    # Replace an existing LGN set for the same kind (otherwise that is a 409).
-    replace: bool = False
 
 
 class PublicFeatures(BaseModel):
@@ -1125,9 +1108,6 @@ class AdminGuideEdit(BaseModel):
     """What LGN can change by hand. Editing the guide's own text stops generation from
     ever touching it again; the notes and the Storyboard switch are LGN's own fields."""
     circles: Optional[dict] = None   # {"self": AdminGuideCircleEdit, ...}
-    content_note: Optional[str] = Field(None, max_length=1000)
-    show_content_note: Optional[bool] = None
-    elevate_support: Optional[bool] = None
     watch_note: Optional[str] = Field(None, max_length=2000)
     stand_taking_note: Optional[str] = Field(None, max_length=2000)
     storyboard_enabled: Optional[bool] = None

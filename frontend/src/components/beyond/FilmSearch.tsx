@@ -82,29 +82,30 @@ export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props
 
   return (
     <div className="fs">
-    <form className="cf-search" role="search" onSubmit={onSubmit}>
-      <input
-        className="lgn-field cf-search-field"
-        type="search"
-        name="film"
-        placeholder="Search film"
-        aria-label="Search film"
-        autoComplete="off"
-        id="film-search-field"
-        value={query}
-        onChange={(e) => {
-          edited.current = true;
-          setQuery(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
+      {/* "Film title" and "Search", the words the home page's own bar uses. */}
+      <form className="cf-search" role="search" onSubmit={onSubmit}>
+        <input
+          className="lgn-field cf-search-field"
+          type="search"
+          name="film"
+          placeholder="Film title"
+          aria-label="Film title"
+          autoComplete="off"
+          id="film-search-field"
+          value={query}
+          onChange={(e) => {
             edited.current = true;
-            setQuery('');
-          }
-        }}
-      />
-      <button type="submit" className="lgn-btn cf-search-btn">Go beyond</button>
-    </form>
+            setQuery(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              edited.current = true;
+              setQuery('');
+            }
+          }}
+        />
+        <button type="submit" className="lgn-btn cf-search-btn">Search</button>
+      </form>
 
       <div className="fs-results" role="status" aria-live="polite">
         {state.kind === 'loading' && <p className="fs-note">Searching…</p>}

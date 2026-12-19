@@ -1,5 +1,7 @@
-.feedback-dialog .lgn-dialog-inner {
-  width: min(560px, calc(100vw - 32px));
+/* Sized on the pop-up itself, like the others (Where to watch, Improve this question): the phone
+   sheet then stretches it to the full width. On the inner box it stopped 32px short of the edge. */
+.feedback-dialog {
+  width: 560px;
 }
 
 .feedback-body {
@@ -47,8 +49,3 @@
 }
 
 .feedback-error { color: var(--text-grey); }
-
-/* "Reports are sent to LGN. ... Support is right here." */
-.feedback-note {
-  color: var(--text-grey);
-}

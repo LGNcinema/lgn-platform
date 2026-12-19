@@ -100,7 +100,7 @@ export function FilmList({ onOpen }: { onOpen: (tmdbId: number) => void }) {
                   {r.handling !== 'normal' && <span className="fa-pill fa-pill--warn">{HANDLING_LABEL[r.handling]}</span>}
                   {r.has_care_note && <span className="fa-pill">Care note</span>}
                   {r.guide_status !== 'none' && (
-                    <span className={`fa-pill${['held', 'awaiting_review', 'excluded', 'failed'].includes(r.guide_status) ? ' fa-pill--warn' : ''}`}>
+                    <span className={`fa-pill${['held', 'excluded', 'failed'].includes(r.guide_status) ? ' fa-pill--warn' : ''}`}>
                       {STATUS_LABEL[r.guide_status]}
                     </span>
                   )}

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '../../api';
 import { filmFacts } from '../../components/beyond/beyond';
 import { adminFetch } from '../adminClient';
-import { Alert, DeleteControl, Disclosure, SaveBar, SelectField, TextArea } from '../panels/Fields';
+import { Alert, DeleteControl, Disclosure, SaveBar, SelectField, TextArea, TextField } from '../panels/Fields';
 import { errorMessage, useEditState, useSaveState } from '../panels/formState';
 import { HANDLING_LABEL, STATUS_LABEL, type AdminFilmDetail, type Handling } from './filmsTypes';
 import { QuestionSets } from './QuestionSets';
@@ -86,8 +86,7 @@ export function FilmEditor({ tmdbId, onGone, onOpenReview }: Props) {
 /** What the selected option does, in the terms the server applies. */
 const HANDLING_HELP: Record<Handling, string> = {
   normal: 'The Universal guide, always, with LGN’s guide beside it where you’ve written one, or the AI-started one where you haven’t (once it’s ready).',
-  universal_only: 'Always the Universal guide, even if LGN or the AI has written one for this film.',
-  held: 'This film has no page and isn’t in search: visitors can’t open it, and no guide is written.',
+  ai_off: 'No AI-started guide for this film: no toggle and no message, and one is never written. Universal shows, with LGN’s own guide beside it where you’ve written one. Use it after a report or a filmmaker’s request. (To take a film out of the Library, use Exclude in the review queue.)',
 };
 
 function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSaved: () => void | Promise<void>; onGone: () => void }) {
@@ -95,6 +94,7 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
     handling: film.handling as string,
     care_note: film.care_note ?? '',
     logline: film.logline ?? '',
+    interview_url: film.interview_url ?? '',
   });
   const save = useSaveState();
   const [busy, setBusy] = useState(false);
@@ -105,6 +105,7 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
     film.handling !== 'normal' ? HANDLING_LABEL[film.handling] : null,
     film.care_note ? 'care note' : null,
     film.logline ? 'logline' : null,
+    film.interview_url ? 'interview' : null,
   ].filter(Boolean);
 
   const run = async (action: () => Promise<unknown>) => {
@@ -133,7 +134,7 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
         rows={3}
         value={draft.care_note}
         onChange={(v) => set('care_note', v)}
-        help="Shown at the top of the film’s page instead of the AI’s content note. The Support button already offers 988 and findahelpline.com."
+        help="Shown at the top of the film’s page. On a heavy film it takes the place of the standard note (“This film carries weight…”). The Support button already offers 988 and findahelpline.com."
       />
       <TextArea
         label="Logline"
@@ -141,6 +142,12 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
         value={draft.logline}
         onChange={(v) => set('logline', v)}
         help="Optional, and only shown if you write one: TMDB’s own summaries can spoil the film."
+      />
+      <TextField
+        label="Beyond the Screen interview (YouTube link)"
+        value={draft.interview_url}
+        onChange={(v) => set('interview_url', v)}
+        help="The filmmaker’s interview in LGN’s Beyond the Screen series: the “Meet the filmmaker” block at the foot of the film’s Watch tab. Empty (the default) hides that block."
       />
       <SaveBar
         dirty={dirty}
@@ -160,22 +167,6 @@ function FilmSettings({ film, onSaved, onGone }: { film: AdminFilmDetail; onSave
       />
 
       <div className="fa-foot">
-        <p className="admin-muted">
-          AI-started guide: {STATUS_LABEL[film.guide?.status ?? 'none'].toLowerCase()}.{' '}
-          {film.guide && film.guide.status !== 'none' && (
-            <button
-              type="button"
-              className="apnl-btn apnl-btn--link"
-              disabled={busy}
-              onClick={() => void run(async () => {
-                await adminFetch(`/api/admin/films/${film.tmdb_id}/ai`, { method: 'DELETE' });
-                await onSaved();
-              })}
-            >
-              Start it over, so the next visit writes a new one
-            </button>
-          )}
-        </p>
         {error && <Alert>{error}</Alert>}
         <DeleteControl
           label="Remove this film"

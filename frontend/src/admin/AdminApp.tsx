@@ -16,6 +16,7 @@ import { CapsulePicker } from './CapsulePicker';
 import { StoryboardNav } from './StoryboardNav';
 import { SITE_PAGES, SiteNav, type SitePage } from './SiteNav';
 import { FilmsAdmin } from './films/FilmsAdmin';
+import { needsPerson, type ReviewItem } from './films/filmsTypes';
 import { FilmsNav } from './FilmsNav';
 import { useBeyondFlag } from './films/useBeyondFlag';
 import { FilmmakersPagePanel } from './panels/FilmmakersPagePanel';
@@ -137,7 +138,7 @@ export function AdminApp() {
   const [waitingReports, setWaitingReports] = useState(0);
   /** Visitor notes about films that nobody has looked at yet. */
   const [filmInboxNew, setFilmInboxNew] = useState(0);
-  /** Films that need a person: held, waiting for review, or reported. */
+  /** Films that need a person: held, failed review, or reported. */
   const [filmReviewWaiting, setFilmReviewWaiting] = useState(0);
   const beyondFlag = useBeyondFlag(authState === 'in');
 
@@ -253,11 +254,11 @@ export function AdminApp() {
   const refreshFilmInbox = useCallback(async () => {
     try {
       const [notes, queue] = await Promise.all([
-        adminFetch<unknown[]>('/api/admin/film-feedback?status_filter=new&types=not_found,suggestion'),
-        adminFetch<unknown[]>('/api/admin/film-review'),
+        adminFetch<unknown[]>('/api/admin/film-feedback?status_filter=new&types=not_found'),
+        adminFetch<ReviewItem[]>('/api/admin/film-review'),
       ]);
       setFilmInboxNew(notes.length);
-      setFilmReviewWaiting(queue.length);
+      setFilmReviewWaiting(queue.filter(needsPerson).length);
     } catch {
       // A badge is a convenience.
     }

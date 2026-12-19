@@ -19,25 +19,6 @@
   color: var(--primary);
 }
 
-/* Under a page heading of its own (a film beneath the search bar): the heading
-   supplies the space above, and the panel follows it closely. */
-.story-shell--embedded {
-  padding-top: calc(48 * var(--vdp));
-}
-
-.story-shell--embedded .story-shell-panel {
-  margin-top: 0;
-}
-
-/* "Not the right film?": in the gap above the title, as in the frame. Out of
-   the flow, so it takes none of the title's space and the section links stay
-   exactly where they are on every page. */
-.story-shell-eyebrow {
-  position: absolute;
-  top: -26px;
-  left: 0;
-}
-
 .story-shell-back {
   display: block;
   padding: 0;
@@ -482,36 +463,14 @@
 
 /* ------------------------------------------------- any film, not a story */
 
-/* Under a search bar of its own (a film opened from search): the bar supplies
-   the space above, so no back arrow and a closer panel. */
+/* Under a search bar of its own (a film opened from search): the bar takes the back arrow's place,
+   so there is no arrow and the panel follows the bar as it follows the arrow: the arrow's line and
+   the panel's own 49.3px margin, less what the bar is taller by. A film and a story open at
+   exactly the same height at every window size. */
 .story-shell--embedded {
-  padding-top: calc(48 * var(--vdp));
+  padding-top: calc(49.3 * var(--vdp) + var(--text-36) * var(--leading-display) - var(--control-height));
 }
 
 .story-shell--embedded .story-shell-panel {
   margin-top: 0;
-}
-
-/* "Not the right film?" sits in the gap above the title, out of the flow so the
-   section links stay exactly where they are on every page. */
-.story-shell-eyebrow {
-  position: absolute;
-  top: -26px;
-  left: 0;
-}
-
-/* The guide's dots, and "Report this page" beside them (away from Support). */
-.story-shell-tier-wrap {
-  display: inline-flex;
-  align-items: baseline;
-  gap: calc(48 * var(--dp));
-  flex-wrap: wrap;
-}
-
-/* A heavy film: Support is the one thing on the label row that stands out. */
-.story-shell-support--elevated {
-  padding: 6px 14px;
-  border: 1px solid var(--primary);
-  color: var(--primary);
-  font-weight: 700;
 }

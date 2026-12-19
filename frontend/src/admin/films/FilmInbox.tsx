@@ -1,6 +1,6 @@
 /**
- * Everything visitors send about films: suggested questions, things that look
- * off, films they couldn't find. Never shown publicly, never sent to the AI.
+ * The films visitors looked for and couldn't find. (A report of a problem is in the Review tab, and a better
+ * question is in Feedback, through "Improve this".) Never shown publicly, never sent to the AI.
  * A note is either open or done: one click to move it between them.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -12,8 +12,7 @@ import type { FeedbackItem } from './filmsTypes';
 type Filter = 'open' | 'done' | 'all';
 
 const TYPE_LABEL: Record<FeedbackItem['type'], string> = {
-  suggestion: 'Suggestion',
-  something_off: 'Something off',
+  something_off: 'Report',
   not_found: 'Can’t find it',
 };
 
@@ -28,8 +27,8 @@ export function FilmInbox({ onChanged, onOpenFilm }: { onChanged: () => void; on
   const load = useCallback(async () => {
     try {
       setError(null);
-      // Reports ("Report this page") are in the Review tab; this is what else visitors sent.
-      setItems(await adminFetch<FeedbackItem[]>('/api/admin/film-feedback?types=not_found,suggestion'));
+      // Reports ("Report a problem") are in the Review tab.
+      setItems(await adminFetch<FeedbackItem[]>('/api/admin/film-feedback?types=not_found'));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -104,10 +103,6 @@ export function FilmInbox({ onChanged, onOpenFilm }: { onChanged: () => void; on
                   {item.created_at ? new Date(`${item.created_at}Z`).toLocaleDateString() : ''}
                 </span>
               </p>
-              {(item.kind || item.dimension) && (
-                <p className="admin-muted">{[item.kind, item.dimension].filter(Boolean).join(' · ')}</p>
-              )}
-              {item.suggested_text && <blockquote className="fa-quote">{item.suggested_text}</blockquote>}
               {item.message && <p className="fa-text">{item.message}</p>}
               {item.email && (
                 <p className="admin-muted">

@@ -7,7 +7,9 @@ and the pipeline fixes them at the start of a run, so an edit made while a film 
 mid-run does not change that run.
 
 Version 1 of each prompt is the doc's text (app/film_ai_prompts.py), inserted the
-first time it is needed.
+first time it is needed. When the seed wording is revised, a database that still runs
+an unedited seed is brought forward: the new wording becomes its next version. A
+prompt LGN has edited, or deliberately gone back from, is never touched.
 """
 
 from __future__ import annotations
@@ -22,15 +24,32 @@ from app import models
 from app.film_ai_prompts import PROMPT_SEEDS
 
 NAMES = ("research", "writing", "review")
-SEED_NOTE = "From the doc: LGN Library, AI-Started Guide Pipeline (Nov 21, 2026)."
+SEED_NOTE = (
+    "From the doc: LGN Library: AI-Started Guides (v2), Dec 14, 2026. One change from the doc: the review files each "
+    "issue under a check, and the code decides which checks stop a guide (a pass or fail of its own isn't read)."
+)
+SEED_NOTE_START = "From the doc:"  # how an unedited seed, of any revision, announces itself
 
 
 def ensure_seeded(db: Session) -> None:
-    """Make sure each prompt has a version 1 and an active version."""
+    """Make sure each prompt has an active version, and that an unedited seed is the current one."""
     changed = False
     for name in NAMES:
-        if db.query(models.FilmAiPrompt).filter_by(name=name).first() is None:
-            db.add(models.FilmAiPrompt(name=name, version=1, body=PROMPT_SEEDS[name], note=SEED_NOTE, active=True))
+        seed = PROMPT_SEEDS[name]
+        active = db.query(models.FilmAiPrompt).filter_by(name=name, active=True).first()
+        if db.query(models.FilmAiPrompt.id).filter_by(name=name).first() is None:
+            db.add(models.FilmAiPrompt(name=name, version=1, body=seed, note=SEED_NOTE, active=True))
+            changed = True
+        elif (
+            active is not None
+            and (active.note or "").startswith(SEED_NOTE_START)
+            and active.body != seed
+            and db.query(models.FilmAiPrompt.id).filter_by(name=name, body=seed).first() is None
+        ):
+            # An older, unedited seed is running and this wording has never been offered: bring it forward.
+            last = db.query(func.max(models.FilmAiPrompt.version)).filter_by(name=name).scalar() or 0
+            active.active = False
+            db.add(models.FilmAiPrompt(name=name, version=last + 1, body=seed, note=SEED_NOTE, active=True))
             changed = True
     if changed:
         try:

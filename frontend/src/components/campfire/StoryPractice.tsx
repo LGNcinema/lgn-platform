@@ -7,6 +7,7 @@ import { byDimension, DIMENSIONS, type Dimension } from './campfire';
 import { CalendarDialog, GoFurtherDialog } from './StoryDialogs';
 import { capsuleSubject, guideLinks, universalText, useGuideTexts, useSectionVersion, type GuideSubject } from './guide';
 import { RichText } from '../RichText';
+import { guideFoot, guidePreface } from './GuideNotes';
 import { ImproveQuestion } from './ImproveQuestion';
 
 interface Props {
@@ -53,7 +54,8 @@ export function PracticeSections({ subject }: { subject: GuideSubject }) {
         versions={versions}
         version={version}
         onVersion={setVersion}
-        pending={subject.pending}
+        preface={guidePreface(subject, version)}
+        foot={guideFoot(subject, version, 'practice')}
         renderBody={(dimension) => {
           const steps = stepsFor(dimension);
           const extras = [...steps.slice(1), ...tipsFor(dimension).flatMap((tip) => splitLines(tip))];
@@ -71,7 +73,8 @@ export function PracticeSections({ subject }: { subject: GuideSubject }) {
                   <p>{version === 'universal' || version === 'ai' ? 'For example:' : 'Tips:'}</p>
                   <ul>
                     {extras.map((item, i) => (
-                      <li key={i}>{item.replace(/^(for example|tips?)[,:]?\s*/i, '')}</li>
+                      // The page supplies the heading and the bullets: drop a typed "For example:", "Tips:", "1." or "-".
+                      <li key={i}>{item.replace(/^(for example|tips?)[,:]?\s*/i, '').replace(/^(\d+[.)]|[-•*])\s+/, '')}</li>
                     ))}
                   </ul>
                 </div>

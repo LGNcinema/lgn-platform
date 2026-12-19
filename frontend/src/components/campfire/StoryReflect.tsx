@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import './StoryReflect.css';
 import type { CapsuleDetail } from '../../types';
 import { DimensionSections } from './DimensionSections';
@@ -6,6 +6,7 @@ import { copyToClipboard } from './clipboard';
 import { byDimension, DIMENSIONS, type Dimension } from './campfire';
 import { capsuleSubject, universalText, useGuideTexts, useSectionVersion, type GuideSubject } from './guide';
 import { RichText } from '../RichText';
+import { guideFoot, guidePreface } from './GuideNotes';
 import { ImproveQuestion } from './ImproveQuestion';
 import type { GuideVersion } from '../../types';
 
@@ -82,21 +83,12 @@ export function ReflectSections({ subject }: { subject: GuideSubject }) {
     <DimensionSections
       variant="reflect"
       resetKey={subject.id}
-      intro={
-        <>
-          <RichText text={texts?.reflect_intro} />
-          {subject.experimental && version === 'universal' && (
-            <p className="dim-experimental">
-              Our universal questions may not fit every film, especially ones without a conventional story. If you
-              have a better question for this one, help us build it.
-            </p>
-          )}
-        </>
-      }
+      intro={<RichText text={texts?.reflect_intro} />}
       versions={versions}
       version={version}
       onVersion={setVersion}
-      pending={subject.pending}
+      preface={guidePreface(subject, version)}
+      foot={guideFoot(subject, version, 'reflect')}
       renderBody={(dimension) => (
         <ReflectAnswer
           key={`${subject.id}-${dimension}`}
@@ -127,10 +119,8 @@ interface AnswerProps {
   version: GuideVersion;
 }
 
-/** One circle's question, the visitor's box, and "Copy" -- which turns into
- *  "Copied! Paste it somewhere safe—" until they type again (Figma popup 9). */
+/** One circle's question, the visitor's box, and "Copy". */
 function ReflectAnswer({ text, onChange, title, label, dimension, questions, capsuleId, tmdbId, version }: AnswerProps) {
-  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const fieldId = useId();
 
   return (
@@ -149,8 +139,41 @@ function ReflectAnswer({ text, onChange, title, label, dimension, questions, cap
         </p>
       )}
 
+      <AnswerField id={fieldId} text={text} onChange={onChange} copyText={() => buildCopy(title, label, dimension, questions, text)}>
+        {questions.length > 0 && (
+          <ImproveQuestion
+            capsuleId={capsuleId}
+            tmdbId={tmdbId}
+            filmTitle={title}
+            section="reflect"
+            dimension={dimension}
+            version={version}
+            question={questions.join('\n')}
+          />
+        )}
+      </AnswerField>
+    </div>
+  );
+}
+
+interface AnswerFieldProps {
+  id: string;
+  text: string;
+  onChange: (text: string) => void;
+  /** What "Copy" puts on the clipboard. */
+  copyText: () => string;
+  /** After Copy, in the same row of actions ("Improve this question.", "Report a problem."). */
+  children?: ReactNode;
+}
+
+/** The visitor's box and "Copy" -- which turns into "Copied! Paste it somewhere safe—" until they type
+ *  again (Figma popup 9). Reflect's, and a held film's page's. PRIVACY: nothing typed here is sent or kept. */
+export function AnswerField({ id, text, onChange, copyText, children }: AnswerFieldProps) {
+  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
+  return (
+    <>
       <textarea
-        id={fieldId}
+        id={id}
         className="lgn-field lgn-field--quiet reflect-field"
         placeholder="Write it out if it helps..."
         value={text}
@@ -170,7 +193,7 @@ function ReflectAnswer({ text, onChange, title, label, dimension, questions, cap
             type="button"
             className="lgn-btn reflect-save"
             onClick={async () => {
-              const ok = await copyToClipboard(buildCopy(title, label, dimension, questions, text));
+              const ok = await copyToClipboard(copyText());
               setCopied(ok ? 'copied' : 'failed');
             }}
           >
@@ -182,18 +205,8 @@ function ReflectAnswer({ text, onChange, title, label, dimension, questions, cap
             It couldn’t be copied automatically. Select your text to copy it.
           </span>
         )}
-        {questions.length > 0 && (
-          <ImproveQuestion
-            capsuleId={capsuleId}
-            tmdbId={tmdbId}
-            filmTitle={title}
-            section="reflect"
-            dimension={dimension}
-            version={version}
-            question={questions.join('\n')}
-          />
-        )}
+        {children}
       </div>
-    </div>
+    </>
   );
 }
