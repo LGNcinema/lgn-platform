@@ -4,7 +4,7 @@ import { API_URL } from '../../api';
 
 type Gate = { state: 'checking' } | { state: 'open' } | { state: 'locked'; launch: Date };
 
-/** "Sunday, January 3" in Anaheim's time, wherever the visitor is. */
+/** "Sunday, January 10" in Anaheim's time, wherever the visitor is. */
 function launchDay(launch: Date): string {
   return launch.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' });
 }
