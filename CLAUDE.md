@@ -255,7 +255,7 @@ licensed font files (see Fonts).
 ## Open items
 
 - **Pre-launch gate** (until the public launch, midnight Pacific on Sunday
-  3 Jan 2027): the whole site behind one password, `SITE_PASSWORD` in
+  10 Jan 2027): the whole site behind one password, `SITE_PASSWORD` in
   Vercel's environment (none set: no gate). The API refuses `/api` without
   the pass (an HttpOnly cookie) except `/api/site-access` and the admin's;
   an admin login also gives the pass. Reading published stories and photos

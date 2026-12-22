@@ -30,8 +30,8 @@ from datetime import datetime, timezone
 
 from app.config import settings
 
-# Midnight on Sunday 3 January 2027 in Anaheim (PST, UTC-8).
-PUBLIC_LAUNCH = datetime(2027, 1, 3, 8, 0, tzinfo=timezone.utc)
+# Midnight on Sunday 10 January 2027 in Anaheim (PST, UTC-8).
+PUBLIC_LAUNCH = datetime(2027, 1, 10, 8, 0, tzinfo=timezone.utc)
 
 COOKIE_NAME = "lgn_site"
 # The gate's endpoint and the admin's are reachable without the cookie.
@@ -40,7 +40,7 @@ OPEN_PATHS = ("/api/site-access", "/api/admin/")
 # a gated response can't be kept at Vercel's CDN (it would hand it to anyone,
 # skipping the check), so behind the gate every story and picture came from
 # Neon on every view and the home page was slow. These would be public on
-# 3 January anyway, and the site's pages still need the pass. GET only.
+# 10 January anyway, and the site's pages still need the pass. GET only.
 OPEN_READS = re.compile(
     r"/api/(capsules(/(\d+|active|upcoming))?|capsule-photos/\d+|storyboard/photos/\d+)"
 )
