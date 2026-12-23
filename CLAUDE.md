@@ -227,8 +227,8 @@ licensed font files (see Fonts).
 - **Storyboard on the film page** (`StoryboardStrip`): under all three tabs,
   the film's stories three at a time (one on phones) and "Add your story",
   the Storyboard's own form opened in place, tagged with the film and tab.
-  Reflect's and Practice's "Share" open it too, their circle tagged; the
-  visitor's reflection is not carried over. `stories.ts` loads stories for
+  Reflect's and Practice's "Share" open it too, their circle tagged; Reflect's
+  fills in what they wrote, in memory only, sent only if they add the story. `stories.ts` loads stories for
   both this and the Storyboard page.
 - **Watching:** near-black around the player, "< (title)" and "Reflect >"
   over it.

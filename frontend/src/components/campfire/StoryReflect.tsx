@@ -11,8 +11,9 @@ import type { GuideVersion } from '../../types';
 
 interface Props {
   capsule: CapsuleDetail;
-  /** "Share": the Storyboard form, tagged with this film, Reflect and the circle. */
-  onShare: (dimension: Dimension) => void;
+  /** "Share": the Storyboard form, tagged with this film, Reflect and the
+   *  circle, with what they wrote for it (see PRIVACY below). */
+  onShare: (dimension: Dimension, text: string) => void;
 }
 
 /** The question(s) for a circle: a reflection's `content`, or its title when
@@ -60,8 +61,10 @@ function buildCopy(title: string, month: string, dimension: Dimension, questions
  * PRIVACY -- the page promises "nothing you write is saved", so this component
  * makes NO network request with the visitor's text and stores nothing: answers
  * live in memory while the page is open (so opening another row keeps them),
- * and "Copy" puts one on the visitor's own clipboard. Anyone changing this:
- * keep it that way, or change the copy first.
+ * and "Copy" puts one on the visitor's own clipboard. "Share" hands one to the
+ * Storyboard form on this page, still in memory: they see it there, can edit or
+ * delete it, and it is only sent if they add the story themselves. Anyone
+ * changing this: keep it that way, or change the copy first.
  */
 export function StoryReflect({ capsule, onShare }: Props) {
   const groups = useMemo(() => byDimension(capsule.reflections ?? []), [capsule.reflections]);
@@ -93,7 +96,7 @@ export function StoryReflect({ capsule, onShare }: Props) {
           questions={questionsFor(dimension)}
           capsuleId={capsule.id}
           version={version}
-          onShare={() => onShare(dimension)}
+          onShare={() => onShare(dimension, answers[dimension]?.trim() ?? '')}
         />
       )}
     />
@@ -113,8 +116,8 @@ interface AnswerProps {
 }
 
 /** One circle's question, the visitor's box, then "Copy" and "Share". Copying
- *  says so under them until they type again. "Share" only opens the form: what
- *  they wrote stays here unless they paste it in themselves. */
+ *  says so under them until they type again. "Share" opens the
+ *  Storyboard form with it filled in. */
 function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version, onShare }: AnswerProps) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const fieldId = useId();

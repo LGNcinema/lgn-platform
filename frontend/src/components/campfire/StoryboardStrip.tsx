@@ -11,6 +11,8 @@ import { useStories } from './stories';
 export interface StoryTags {
   engagement: Engagement;
   dimension: Dimension | null;
+  /** The story to start from: what they wrote in Reflect. */
+  text?: string;
 }
 
 interface Props {
@@ -154,6 +156,7 @@ export function StoryboardStrip({ capsule, films, section, adding, onAdding, onW
         initialFilm={capsule.id}
         initialEngagement={adding?.engagement ?? null}
         initialFocus={adding?.dimension ?? null}
+        initialText={adding?.text}
         onClose={() => onAdding(null)}
         onShared={(filmId, entry) => {
           addMine(filmId, entry);

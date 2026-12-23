@@ -598,6 +598,9 @@ interface AddProps {
   /** Opened from a film's guide: the tab and the circle already tagged. */
   initialEngagement?: Engagement | null;
   initialFocus?: Dimension | null;
+  /** The story to start from (a reflection being shared). In this form only,
+   *  like anything typed here, until they add the story. */
+  initialText?: string;
   onClose: () => void;
   onShared: (filmId: number, entry: MyStory) => void;
 }
@@ -607,7 +610,7 @@ interface AddProps {
  * in sections -- the film tag (the story's LGN film, plus any others), the
  * optional engagement and focus tags, the entry itself, and the author's info.
  */
-export function AddStoryDialog({ open, films, initialFilm, initialEngagement = null, initialFocus = null, onClose, onShared }: AddProps) {
+export function AddStoryDialog({ open, films, initialFilm, initialEngagement = null, initialFocus = null, initialText = '', onClose, onShared }: AddProps) {
   // The story's own film -- one of LGN's or any other (Karson, 2026-12) --
   // and any more films tagged.
   const [film, setFilm] = useState<PickedFilm | null>(() => lgnFilm(films, initialFilm));
@@ -634,9 +637,14 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
   const fileRef = useRef<HTMLInputElement>(null);
   const ids = useId();
 
-  // Each opening starts on the film it was opened for.
+  // Each opening starts on the film it was opened for, and from the text it was
+  // opened with, unless they have written something of their own here.
+  const carried = useRef('');
   useEffect(() => {
     if (open) {
+      const last = carried.current;
+      carried.current = initialText;
+      setDraft((prev) => (!prev.trim() || prev === last ? initialText : prev));
       setFilm(lgnFilm(films, initialFilm));
       setOthers([]);
       setPicking(false);
@@ -644,7 +652,7 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
       setFocus(initialFocus);
       setHint(null);
     }
-  }, [open, initialFilm, initialEngagement, initialFocus, films]);
+  }, [open, initialFilm, initialEngagement, initialFocus, initialText, films]);
 
   const words = wordCount(draft);
 

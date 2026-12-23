@@ -422,7 +422,7 @@ function App() {
               <StoryWatch capsule={activeCapsule} onEnterWatch={() => setCurrentView('watch')} />
             )}
             {storySection === 'reflect' && (
-              <StoryReflect capsule={activeCapsule} onShare={(dimension) => setAddingStory({ engagement: 'reflect', dimension })} />
+              <StoryReflect capsule={activeCapsule} onShare={(dimension, text) => setAddingStory({ engagement: 'reflect', dimension, text })} />
             )}
             {storySection === 'practice' && (
               <StoryPractice capsule={activeCapsule} onShare={(dimension) => setAddingStory({ engagement: 'practice', dimension })} />
