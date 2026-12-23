@@ -21,8 +21,10 @@ licensed font files (see Fonts).
   git-excluded `vite.cloud.config.ts` that merges `vite.config.ts` with that
   proxy and `define: { 'import.meta.env.VITE_API_URL': 'window.location.origin' }`;
   a bare `localhost:8000` API base breaks through the remote preview). The
-  container can't reach Neon's Postgres port; `tools/pull-neon`'s
-  `pull_neon.py` copies a Neon dev branch into SQLite over HTTPS instead. Run
+  container can't reach Neon's Postgres port, so two scripts in `backend/`
+  go over HTTPS instead: `pull_neon.py` copies a Neon dev branch into SQLite,
+  and `neon_migrate.py status|up --branch <name>` stands in for
+  `migrate.py --neon` (production also needs `--production`). Run
   `npm run fetch-fonts` first (`BLOB_READ_WRITE_TOKEN` is set in the cloud
   environment). Review with 1920px screenshots. The container is ephemeral:
   anything uncommitted is lost when the session ends, so say so before it does.
