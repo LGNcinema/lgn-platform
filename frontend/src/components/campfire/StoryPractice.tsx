@@ -11,6 +11,8 @@ import { ImproveQuestion } from './ImproveQuestion';
 
 interface Props {
   capsule: CapsuleDetail;
+  /** "Share": the Storyboard form, tagged with this film, Practice and the circle. */
+  onShare: (dimension: Dimension) => void;
 }
 
 /**
@@ -18,7 +20,7 @@ interface Props {
  * Self / Neighbor / World rows as Reflect, each opening onto a numbered
  * list of steps.
  */
-export function StoryPractice({ capsule }: Props) {
+export function StoryPractice({ capsule, onShare }: Props) {
   const groups = useMemo(() => byDimension(capsule.practices ?? []), [capsule.practices]);
   const texts = useGuideTexts();
   const { versions, version, setVersion } = useSectionVersion(capsule, 'practice');
@@ -70,15 +72,20 @@ export function StoryPractice({ capsule }: Props) {
                 </div>
               )}
               <div className="question-actions practice-actions">
-                {dimension === 'world' && worldLinks.length > 0 ? (
-                  <button type="button" className="lgn-btn" onClick={() => setGoFurtherOpen(true)}>
-                    Go further
+                <div className="question-buttons">
+                  {dimension === 'world' && worldLinks.length > 0 ? (
+                    <button type="button" className="lgn-btn" onClick={() => setGoFurtherOpen(true)}>
+                      Go further
+                    </button>
+                  ) : (
+                    <button type="button" className="lgn-btn" onClick={() => setCalendarFor(dimension)}>
+                      Add to calendar
+                    </button>
+                  )}
+                  <button type="button" className="lgn-btn" onClick={() => onShare(dimension)}>
+                    Share
                   </button>
-                ) : (
-                  <button type="button" className="lgn-btn" onClick={() => setCalendarFor(dimension)}>
-                    Add to calendar
-                  </button>
-                )}
+                </div>
                 <ImproveQuestion
                   capsuleId={capsule.id}
                   section="practice"

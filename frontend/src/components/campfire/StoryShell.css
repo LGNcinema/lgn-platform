@@ -1,6 +1,7 @@
 /* StoryShell -- the film page frame. Figma v3 "Campfire—lightpoles",
    "—reflect", "—practice", at 1920:
-   - the back link, a bare "<" (UX), the 36 size, baseline y=218;
+   - the back link, "<" and where it goes ("< LGN Presents", or on Behind
+     the film the film's title), the 36 size, baseline y=218;
    - the #EDEDED panel: x 40..1880, top y=274 (49px under the back link's
      line), 877 tall;
    - labels (12px caps) baseline 28px under the panel's top, at x = 61 / 660
@@ -29,6 +30,11 @@
   font-weight: var(--weight-display);
   letter-spacing: var(--track-36);
   line-height: var(--leading-display);
+  /* A long film title stays on one line. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -65,18 +71,14 @@
   display: grid;
   grid-template-columns: minmax(0, calc(599 * var(--dp))) minmax(0, 1fr) auto;
   align-items: baseline;
+  /* Quiet until used (UX): grey, the links black on hover. */
+  color: var(--text-grey);
 }
 
 .story-shell-tier {
   display: inline-flex;
   align-items: baseline;
   gap: 12px;
-}
-
-/* The dots read larger than the caps beside them, as drawn. */
-.story-shell-dots {
-  font-size: 10px;
-  letter-spacing: 2px;
 }
 
 .story-shell-label-links {
@@ -97,7 +99,7 @@
 }
 
 .story-shell-label-btn:hover {
-  color: var(--text-grey);
+  color: var(--primary);
 }
 
 .story-shell-label-btn:focus-visible {
@@ -204,29 +206,24 @@
   outline-offset: 2px;
 }
 
-/* The buttons at the foot of the column, stacked ("Beyond the Screen >"
-   over "Behind the film >"), level with the bottom of the video. */
+/* "Behind the film" and "Beyond the Screen" (StoryFoot), a set distance under
+   the film's details, so they're in the same place on every tab and stay put
+   as a question opens beside them. Each a caps label over a rule, then the
+   line of text on the left and its button on the right. */
 .story-shell-foot {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 32px;
-}
-
-/* Watch's sections at the foot (StoryFoot): a caps label over a rule, then
-   the line of text on the left and its button on the right. */
-.story-shell-foot:has(.story-foot-block) {
   align-items: stretch;
   gap: 28px;
+  width: 100%;
+  margin-top: calc(88 * var(--vdp));
 }
 
 /* Where the column is too narrow for a block's text and button side by side
    (about 1600px windows and narrower), it squeezes; keep it clear of the
    video (Karson, 2026-12: they touched). One column below 1025px. */
 @media (min-width: 1025px) {
-  .story-shell-foot:has(.story-foot-block) {
+  .story-shell-foot {
     max-width: calc(100% - 32px);
   }
 }
@@ -316,9 +313,8 @@
    24px under it, padded 14px. In it, one column (StoryShell.tsx orders it):
    - the tier's dots over its name at the left, "SHARE" at the right;
    - the title (32px) ~84px under them, the tabs 22px under the title;
-   - Watch: the still and the details, each 30px apart. Reflect / Practice:
-     the details, then the tabs and the section;
-   - the buttons, then "HOW THESE GUIDES ARE MADE" and "NEED SUPPORT?" at
+   - the still, or the section on Reflect / Practice, then the details;
+   - the two foot blocks, then "HOW THESE GUIDES ARE MADE" and "NEED SUPPORT?" at
      the foot, each wrapping onto two lines as drawn. */
 :root[data-client='mobile'] .story-shell {
   padding: 120px var(--grid-margin) 78px;
@@ -382,18 +378,14 @@
   padding: 0;
 }
 
-/* Reflect / Practice: one gap, --dim-gap (DimensionSections.css), between
-   the film's details and the intro, the intro and the versions, and the
-   versions and Self (UX). 4px less above the intro: "+ Cast and Crew" is
-   grey with nothing below its baseline, so an equal gap there looks wider
-   than the one under the intro's last line. */
-:root[data-client='mobile'] .story-shell-facts + .story-shell-right {
-  margin-top: calc(var(--dim-gap) - 4px);
+/* Reflect / Practice: World's row, then the film's details. */
+:root[data-client='mobile'] .story-shell-right:has(.dim) + .story-shell-facts {
+  margin-top: 84px;
 }
 
 :root[data-client='mobile'] .story-shell-foot {
-  margin-top: 48px;
-  padding: 0;
+  gap: 64px;
+  margin-top: 64px;
 }
 
 :root[data-client='mobile'] .story-shell-labels--foot {
@@ -415,28 +407,13 @@
   height: 32px;
 }
 
-:root[data-client='mobile'] .story-shell-right:has(.dim) + .story-shell-foot {
-  margin-top: 84px;
-}
-
 :root[data-client='mobile'] .story-shell-labels--foot .story-shell-support {
   max-width: 5em;
-}
-
-/* Phones: "<" with where it goes, an easier target to read and hit: "<
-   LGN Presents" on the film page, "< (the film's title)" on Behind the film
-   (UX, 2026-12). The text is the button's data-label. */
-:root[data-client='mobile'] .story-shell-back::after {
-  content: '\00a0 ' attr(data-label);
 }
 
 /* Phones (UX mock, 2026-12): each block a caps label over its rule, the
    line of text, then its button well under the text; the two blocks set
    further apart. */
-:root[data-client='mobile'] .story-shell-foot:has(.story-foot-block) {
-  gap: 64px;
-}
-
 :root[data-client='mobile'] .story-foot-label {
   padding-bottom: 6px;
 }

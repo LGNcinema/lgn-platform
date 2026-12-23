@@ -553,7 +553,7 @@ GUIDE_TEXT_KEYS = (
     "world_links", "bts_intention_button", "bts_process_button",
     "filmmakers_intro", "filmmakers_side", "witness_intro",
     "invest_intro", "invest_build", "invest_share", "invest_give", "invest_side", "invest_small",
-    "demo_video_url",
+    "demo_video_url", "logline_caps",
     "popup_wrp_lead", "popup_wrp_steps", "popup_presents_lead", "popup_presents_body",
     "popup_guides_intro", "popup_guides_universal", "popup_guides_ai", "popup_guides_lgn",
     "popup_guides_filmmaker", "popup_guides_outro", "popup_support", "popup_share",
@@ -586,9 +586,12 @@ class GuideTexts(BaseModel):
     invest_give: str = Field("", max_length=5000)
     invest_side: str = Field("", max_length=5000)
     invest_small: str = Field("", max_length=5000)
-    # The home page's (i) button: a Vimeo or YouTube link to the demo video
+    # The home page's "Tutorial" button: a Vimeo or YouTube link to the demo video
     # (the button's popup says it is on its way while this is empty).
     demo_video_url: str = Field("", max_length=1000)
+    # The home page's film cards: "off" shows loglines as typed, anything else
+    # in capitals.
+    logline_caps: str = Field("", max_length=10)
     # The popups' text (Site pages > Popups;
     # migrations/20261210120000_popup_texts.sql).
     popup_wrp_lead: str = Field("", max_length=5000)

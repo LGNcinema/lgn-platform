@@ -217,7 +217,7 @@ function PersonRow({ person }: { person: Person }) {
                 {film}
               </a>
             ) : (
-              <span className="rich-link">{film}</span>
+              film
             )}
             {year && ` (${year})`}
             {why && `. ${/[.!?]["'”’)]*$/.test(why) ? why : `${why}.`}`}

@@ -4,7 +4,8 @@ import { API_URL } from '../../api';
 import type { CapsuleDetail, GemeTuning } from '../../types';
 import { filmFacts } from '../../filmInfo';
 import { GemeChat } from '../GemeChat';
-import { GUIDE_TIERS, GuidesDialog, tierDots } from './GuidesDialog';
+import { GuideDots } from '../GuideDots';
+import { GUIDE_TIERS, GuidesDialog, tierRank } from './GuidesDialog';
 import { storyVersion } from './guide';
 import { CastCrewDialog, ShareDialog, SupportDialog } from './StoryDialogs';
 import { STORY_NAV_SECTIONS, type StorySection } from './campfire';
@@ -29,9 +30,11 @@ interface Props {
   gemeTuningVersion: number;
   /** Replaces the film credit under the title (the search page's own copy). */
   intro?: ReactNode;
-  /** At the foot of the left column (above Geme, when shown): Watch's
-   *  "Beyond the Screen" / "Behind the film", or "Add to the storyboard". */
+  /** Under the film's details (above Geme, when shown): "Behind the film"
+   *  and "Beyond the Screen". */
   leftFoot?: ReactNode;
+  /** Under the panel, on every tab: the film's stories (StoryboardStrip). */
+  storyboard?: ReactNode;
   /** The active section's content, rendered in the right column. */
   children: ReactNode;
 }
@@ -42,12 +45,13 @@ interface Props {
  * "LGN PRESENTS—FEATURED", "REFLECT", "PRACTICE" (and "SEARCH—WATCH", which
  * reuses it for any film).
  *
- * "<" over an #EDEDED panel (x 40..1880 at 1920). Across its top: the guide's
+ * "< LGN Presents" over an #EDEDED panel (x 40..1880 at 1920). Across its top: the guide's
  * most specific version as dots ("●●●● FILMMAKER") at the left, "HOW THESE GUIDES ARE
  * MADE" and "SHARE" from the 660 line, "NEED SUPPORT?" at the right -- each
  * opening its popup. Below: the title, the Watch / Reflect / Practice tabs,
- * the film's details and "+ Cast and Crew" on the left, buttons at its foot;
- * the section on the right (from x = 660).
+ * the film's details, "+ Cast and Crew", "Behind the film" and "Beyond the
+ * Screen" on the left; the section on the right (from x = 660). Under the
+ * panel, the film's stories.
  */
 export function StoryShell({
   capsule,
@@ -59,6 +63,7 @@ export function StoryShell({
   gemeTuningVersion,
   intro,
   leftFoot,
+  storyboard,
   children,
 }: Props) {
   const film = capsule.film;
@@ -127,7 +132,7 @@ export function StoryShell({
 
   const tierLabel = (
     <span className="story-shell-tier">
-      <span className="story-shell-dots" aria-hidden="true">{tierDots(version)}</span>
+      <GuideDots count={tierRank(version)} />
       {tierInfo.label}
     </span>
   );
@@ -153,18 +158,16 @@ export function StoryShell({
       type="button"
       className="story-shell-back"
       aria-label="Back to LGN Presents"
-      data-label="LGN Presents"
       onClick={onBackToCampfire}
     >
-      &lt;
+      &lt; LGN Presents
     </button>
   );
 
   // Phones (Figma mobile "LGN PRESENTS—FEATURED" / "REFLECT"): one column in
   // the panel. The tier and "Share" across its top; the title and the tabs;
-  // then Watch shows the still and the film's details, while Reflect and
-  // Practice show the details first, then the section. The
-  // buttons, then "How these guides are made" and "Need support?" across the
+  // the section first on every tab (so Self / Neighbor / World come at once),
+  // then the film's details, "Behind the film" and "Beyond the Screen", then "How these guides are made" and "Need support?" across the
   // foot. Geme stays desktop-only while it is off.
   if (mobile) {
     return (
@@ -182,23 +185,15 @@ export function StoryShell({
           {/* The tabs stay under the title on every section (UX), so they
               don't move when you switch. */}
           {nav}
-          {section === 'watch' ? (
-            <>
-              <div className="story-shell-right">{children}</div>
-              {factsBlock}
-            </>
-          ) : (
-            <>
-              {factsBlock}
-              <div className="story-shell-right">{children}</div>
-            </>
-          )}
+          <div className="story-shell-right">{children}</div>
+          {factsBlock}
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
           <div className="story-shell-labels story-shell-labels--foot lgn-label">
             {labelButton('guides', 'How these guides are made')}
             {labelButton('support', 'Need support?', ' story-shell-support')}
           </div>
         </div>
+        {storyboard}
         {popups}
       </div>
     );
@@ -243,6 +238,7 @@ export function StoryShell({
         <div className="story-shell-right">{children}</div>
       </div>
 
+      {storyboard}
       {popups}
 
       {chatOpen && (
@@ -256,28 +252,19 @@ export function StoryShell({
 
 interface StoryFootProps {
   capsule: CapsuleDetail;
-  section: StorySection;
   /** "Behind the film >": the story's Behind the film page. Omit to hide. */
   onOpenMaking?: () => void;
-  onAddToStoryboard: () => void;
 }
 
 /**
- * The foot of the panel's left column. Reflect and Practice: "Add to the
- * storyboard". Watch (Karson's mock, 2026-12): two short sections, each a
- * caps label over a rule, a line of text and its button, so the steps after
- * the film aren't missed -- "Behind the film" (the story's Behind the film
- * page) over "Beyond the Screen" (the filmmaker's interview in LGN's YouTube
- * series), each shown when the story has it.
+ * Under the film's details, the same on all three tabs (Karson's mock,
+ * 2026-12): two short sections, each a caps label over a rule, a line of text
+ * and its button, so the steps after the film aren't missed -- "Behind the
+ * film" (the story's Behind the film page) over "Beyond the Screen" (the
+ * filmmaker's interview in LGN's YouTube series), each shown when the story
+ * has it.
  */
-export function StoryFoot({ capsule, section, onOpenMaking, onAddToStoryboard }: StoryFootProps) {
-  if (section !== 'watch') {
-    return (
-      <button type="button" className="lgn-btn" onClick={onAddToStoryboard}>
-        Add to the storyboard
-      </button>
-    );
-  }
+export function StoryFoot({ capsule, onOpenMaking }: StoryFootProps) {
   const interview = capsule.spark_url?.trim();
   if (!interview && !onOpenMaking) return null;
   return (

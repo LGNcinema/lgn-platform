@@ -1,6 +1,7 @@
 import './GuidesDialog.css';
 import { LgnDialog } from '../LgnDialog';
 import type { GuideVersion } from '../../types';
+import { GuideDots } from '../GuideDots';
 import { RichBlocks, RichInline } from '../RichText';
 import { useGuideTexts } from './guide';
 
@@ -24,9 +25,6 @@ export const GUIDE_TIERS: { key: GuideVersion; label: string }[] = [
 /** A version's place, 1 (Universal) to 4 (Filmmaker). */
 export const tierRank = (version: GuideVersion) => GUIDE_TIERS.findIndex((t) => t.key === version) + 1;
 
-/** "●●●●" for a version or its place (1-4). */
-export const tierDots = (tier: number | GuideVersion) => '●'.repeat(typeof tier === 'number' ? tier : tierRank(tier));
-
 /**
  * "How these guides are made". Figma popup 2 -- opened from a film page's
  * label of the same name and the landing page's "How guides work." Its text
@@ -39,12 +37,10 @@ export function GuidesDialog({ open, onClose, onOpenFilmmakers }: Props) {
     <LgnDialog open={open} onClose={onClose} className="guides-dialog" label="How these guides are made">
       <div className="guides-dialog-body">
         <RichBlocks text={texts?.popup_guides_intro} />
-        <ul className="guides-dialog-tiers">
+        <ul className="guide-tiers">
           {GUIDE_TIERS.map((tier, i) => (
             <li key={tier.label}>
-              <span className="guides-dialog-dots" aria-hidden="true">
-                {tierDots(i + 1)}
-              </span>
+              <GuideDots count={i + 1} />
               <span>
                 <strong>{tier.label}.</strong> <RichInline text={texts?.[`popup_guides_${tier.key}`]} />
               </span>

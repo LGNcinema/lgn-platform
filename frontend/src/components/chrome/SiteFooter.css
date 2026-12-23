@@ -31,7 +31,8 @@
 .footer-logo {
   display: block;
   align-self: end;
-  width: calc(497 * var(--dp));
+  /* Scales with the page: the frame's 497px at 1920, never under 240. */
+  width: clamp(240px, calc(100vw * 497 / 1920), 497px);
   max-width: 100%;
   height: auto;
   padding: 0;
@@ -49,6 +50,16 @@
 .footer-logo:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 4px;
+}
+
+/* "Newsletter" over "Give", one width, the ">" at the right edge of each. */
+.col-join {
+  gap: 12px;
+}
+
+.col-join .lgn-btn {
+  width: 140px;
+  justify-content: space-between;
 }
 
 .footer-list {
@@ -88,10 +99,6 @@
     row-gap: 40px;
     min-height: 0;
   }
-
-  .footer-logo {
-    width: 300px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -102,9 +109,8 @@
 }
 
 /* ---- Mobile (Figma mobile, the foot of every frame) ----
-   One column: the rule, the links, the contact lines and "Join us", each
-   group a blank line apart; the field across the column with "Submit" under
-   it; then the wordmark across the column, the EIN and the copyright. */
+   One column: the rule, the links, the contact lines, "Newsletter" and
+   "Give", each group a blank line apart; then the wordmark across the column, the EIN and the copyright. */
 :root[data-client='mobile'] .page-body > main {
   /* More room before the footer on every page (UX, 2026-12). */
   padding-bottom: 72px;
@@ -129,10 +135,6 @@
 
 :root[data-client='mobile'] .col-join {
   margin-top: 2.2em;
-}
-
-:root[data-client='mobile'] .footer-join {
-  min-width: 118px;
 }
 
 :root[data-client='mobile'] .footer-logo {

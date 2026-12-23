@@ -2,7 +2,7 @@
 
 The Storyboard form's "Email me when each month's film arrives" box adds the
 author to LGN's Givebutter contacts, subscribed to email and tagged, so
-signups land in the same place as the footer's "Join us" form. Givebutter
+signups land in the same place as the footer's "Newsletter" form. Givebutter
 matches an existing contact by email and adds the tag to it rather than
 making a duplicate.
 

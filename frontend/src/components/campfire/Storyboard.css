@@ -26,13 +26,20 @@
      line like the header, so the space after the intro shrinks as the menu
      moves in on narrower windows. */
   grid-template-columns: max(200px, calc(50% - 318 * var(--dp))) minmax(0, calc(912 * var(--dp))) auto;
+  /* The tagline beside everything else, so a long one can't push the filters
+     away from the field (UX). */
+  grid-template-rows: auto auto auto 1fr;
   column-gap: calc(18 * var(--dp));
   justify-content: start;
   margin-top: calc(36.5 * var(--vdp));
 }
 
+/* Kept well clear of the field (UX). */
 .storyboard-tagline {
+  grid-row: 1 / -1;
+  max-width: 460px;
   margin-top: -0.3px;
+  padding-right: calc(120 * var(--dp));
 }
 
 .storyboard-search::-webkit-search-cancel-button {
@@ -145,15 +152,14 @@
   overflow-wrap: anywhere;
 }
 
-/* A story's photo, small and round, at the card's top right (Karson,
-   2026-12; the middle of the reader's crop), the text kept clear of it. */
+/* A story's photo, small and square (UX), at the card's top right (the
+   middle of the reader's crop), the text kept clear of it. */
 .storyboard-card-photo {
   position: absolute;
   top: 20px;
   right: 20px;
   width: 96px;
   aspect-ratio: 1;
-  border-radius: 50%;
   object-fit: cover;
   background: var(--placeholder-box);
 }
@@ -297,7 +303,6 @@
   display: block;
   width: 100%;
   aspect-ratio: 600 / 285;
-  margin-top: 40px;
   object-fit: cover;
   background: var(--placeholder-box);
 }
@@ -311,10 +316,6 @@
   border: none;
   background: none;
   cursor: zoom-in;
-}
-
-.storyboard-reader-photo-btn .storyboard-reader-photo {
-  margin-top: 0;
 }
 
 .storyboard-reader-photo-btn:focus-visible {
@@ -340,13 +341,17 @@
 
 .storyboard-reader-report {
   align-self: flex-start;
-  margin-top: 10px;
+  margin-top: 40px;
   padding: 0;
   border: none;
   background: none;
   color: var(--text-grey);
   text-decoration: none;
   cursor: pointer;
+}
+
+.storyboard-reader-photo-btn + .storyboard-reader-report {
+  margin-top: 10px;
 }
 
 .storyboard-reader-report:hover {
@@ -377,8 +382,9 @@
 }
 
 .storyboard-reader-block:first-of-type {
+  /* Well clear of the story above (UX). */
   margin-top: auto;
-  padding-top: 56px;
+  padding-top: 120px;
 }
 
 .storyboard-reader-row {
@@ -561,6 +567,7 @@
 @media (max-width: 1024px) {
   .storyboard-bar {
     grid-template-columns: 1fr auto;
+    grid-template-rows: none;
     row-gap: 16px;
   }
 
@@ -568,6 +575,12 @@
   .storyboard-filters,
   .storyboard-thanks {
     grid-column: 1 / -1;
+  }
+
+  .storyboard-tagline {
+    grid-row: auto;
+    max-width: none;
+    padding-right: 0;
   }
 
   .storyboard-cards {
@@ -703,16 +716,9 @@
   margin-left: 20px;
 }
 
-:root[data-client='mobile'] .storyboard-reader-photo {
+:root[data-client='mobile'] .storyboard-reader-photo-btn,
+:root[data-client='mobile'] .storyboard-reader-nav + .storyboard-reader-report {
   margin-top: 68px;
-}
-
-:root[data-client='mobile'] .storyboard-reader-photo-btn {
-  margin-top: 68px;
-}
-
-:root[data-client='mobile'] .storyboard-reader-photo-btn .storyboard-reader-photo {
-  margin-top: 0;
 }
 
 :root[data-client='mobile'] .storyboard-reader-tag {
@@ -745,7 +751,7 @@
 
 :root[data-client='mobile'] .storyboard-reader-block:first-of-type {
   margin-top: 0;
-  padding-top: 48px;
+  padding-top: 96px;
 }
 
 :root[data-client='mobile'] .storyboard-reader-row {

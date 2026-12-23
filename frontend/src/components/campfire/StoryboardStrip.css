@@ -1,0 +1,130 @@
+/* The Storyboard under a film's guide: the guide panel's grey carried on
+   below it, a rule between the two; "Storyboard" and a line about it on the
+   left, the arrows and "Add your story" on the right; then the Storyboard
+   page's cards, in the page's colour so they stand on the panel. */
+.strip {
+  padding: 0 calc(40 * var(--dp)) 40px calc(21 * var(--dp));
+  background: var(--panel);
+}
+
+.strip-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.strip-heading {
+  font-size: var(--text-36);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--track-36);
+  line-height: var(--control-height);
+}
+
+.strip-note {
+  color: var(--text-grey);
+  line-height: var(--control-height);
+}
+
+.strip-actions {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.strip-thanks,
+.strip-status {
+  margin-top: 16px;
+}
+
+.strip-thanks:empty {
+  display: none;
+}
+
+.strip .storyboard-cards {
+  margin-top: 20px;
+}
+
+.strip .storyboard-card {
+  background: var(--bg-darker);
+}
+
+/* No stories yet: the cards' places, the first with the invitation. */
+.strip-blank {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 309px;
+  padding: 20.9px 20px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-align: left;
+}
+
+.strip-blank--first {
+  border-color: var(--text-grey);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.strip-blank--first:hover {
+  border-color: var(--primary);
+}
+
+.strip-blank--first:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.strip-blank-title {
+  font-size: var(--text-36);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--track-36);
+  line-height: 1.06;
+}
+
+.strip-blank-text {
+  max-width: 280px;
+  color: var(--text-grey);
+}
+
+@media (max-width: 1024px) {
+  .strip {
+    padding: 0 20px 24px;
+  }
+
+  .strip-empty li:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+/* ---- Mobile: the heading and the button on one line, the note left out;
+   one card at a time (SlideRow). */
+:root[data-client='mobile'] .strip {
+  padding: 0 20px 24px;
+  overflow-x: clip;
+}
+
+:root[data-client='mobile'] .strip-bar {
+  align-items: center;
+  justify-content: space-between;
+}
+
+:root[data-client='mobile'] .strip-note {
+  display: none;
+}
+
+:root[data-client='mobile'] .strip .storyboard-cards {
+  margin-top: 20px;
+}
+
+:root[data-client='mobile'] .strip-blank {
+  height: 224px;
+  padding: 16px 14px;
+}

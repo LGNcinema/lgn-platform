@@ -34,7 +34,7 @@ const GROUPS: { title: string; pages: { id: SitePage; title: string; sub: string
   {
     title: 'Site pages',
     pages: [
-      { id: 'home', title: 'Home page', sub: 'The (i) demo video' },
+      { id: 'home', title: 'Home page', sub: 'Tutorial video, logline capitals' },
       { id: 'about', title: 'About pages', sub: 'Life > Numbers, LGN Cinema, People, FAQs' },
       { id: 'witness', title: 'A witness through time', sub: 'The intro and the quotes, by era' },
       { id: 'legal', title: 'Privacy, terms, accessibility', sub: 'From the footer' },

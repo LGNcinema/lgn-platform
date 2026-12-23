@@ -9,9 +9,6 @@ import { LgnFilmChooser } from '../forms/LgnFilmChooser';
 import {
   DIMENSIONS,
   ENGAGEMENTS,
-  fetchOwnStoryStatus,
-  fetchOtherFilmStories,
-  fetchStoryboard,
   cropPhoto,
   type PhotoCrop,
   loadPhoto,
@@ -19,10 +16,8 @@ import {
   type LoadedPhoto,
   type StoryReportReason,
   storiesInOrder,
-  storyPhotoSrc,
   submitStory,
   type Engagement,
-  type StoryboardStory,
   type StoryStatus,
 } from './campfire';
 import { useClient } from '../../client';
@@ -30,6 +25,7 @@ import { SlideRow } from '../../mobile/SlideRow';
 import { useSwipe } from '../../mobile/useSwipe';
 import { RichInline, richLines } from '../RichText';
 import { useGuideTexts } from './guide';
+import { OTHER_FILMS, useStories, type BoardStory, type MyStory } from './stories';
 
 interface Props {
   /** The film the visitor came from: the form's film to start with. */
@@ -38,8 +34,6 @@ interface Props {
   films: CapsuleSummary[];
   /** "Watch with us": open a film's page. */
   onOpenFilm: (capsuleId: number) => void;
-  /** Arrived from a film's "Add to the storyboard": open the form at once. */
-  startWithForm?: boolean;
 }
 
 /** The form's limit ("UP TO 500 WORDS"); the server's own cap is 5,000 characters. */
@@ -55,81 +49,6 @@ const OPEN_FORM_ON_LOAD = (() => {
   const value = new URLSearchParams(window.location.search).get('modal');
   return value === '1' || value === 'true';
 })();
-
-/* --------------------------------------------------------------- storage
- * Per browser -- there are no visitor accounts. mineKey holds the stories
- * this browser submitted for one film, with the token that lets it ask the
- * server whether each was approved. Every access is wrapped: storage throws
- * outright in some privacy modes, and none of this may take the page down.
- * --------------------------------------------------------------------- */
-
-const mineKey = (capsuleId: number) => `campfire_storyboard_mine_${capsuleId}`;
-
-/** Where stories about films that aren't LGN's are kept on this page: in
- *  place of an LGN film's id (Karson, 2026-12: post about any film). */
-const OTHER_FILMS = 0;
-
-interface MyStory {
-  id: number;
-  token: string;
-  content: string;
-  author_name: string | null;
-  author_location: string | null;
-  /** The cropped JPEG data URL, so the visitor sees their photo while pending. */
-  photo: string | null;
-  created_at: string | null;
-  status: StoryStatus;
-  /** A story about another film: its title and year. */
-  film_title?: string | null;
-  film_year?: string | null;
-  /** Removed from their own view (a declined story). */
-  dismissed?: boolean;
-}
-
-function readMine(capsuleId: number): MyStory[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(mineKey(capsuleId)) ?? '[]');
-    return Array.isArray(parsed) ? (parsed as MyStory[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeMine(capsuleId: number, mine: MyStory[]) {
-  try {
-    localStorage.setItem(mineKey(capsuleId), JSON.stringify(mine));
-  } catch {
-    // Most likely over quota: keep the stories, drop the photo copies.
-    try {
-      localStorage.setItem(mineKey(capsuleId), JSON.stringify(mine.map((m) => ({ ...m, photo: null }))));
-    } catch {
-      // Blocked storage: the board just won't remember them next visit.
-    }
-  }
-}
-
-/* ----------------------------------------------------------------- data */
-
-/** A story on the board, from any film, the visitor's own included. */
-interface BoardStory {
-  key: string;
-  id: number;
-  /** The LGN film, or OTHER_FILMS for a story about any other film. */
-  capsuleId: number;
-  filmTitle: string;
-  filmYear: string | null;
-  content: string;
-  author_name: string | null;
-  author_location: string | null;
-  photo: string | null;
-  created_at: string | null;
-  dimension: Dimension | null;
-  engagement: Engagement | null;
-  /** Titles of the other films the author tagged. */
-  extra: string[];
-  /** Set on the visitor's own stories only. */
-  status?: StoryStatus;
-}
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -163,10 +82,10 @@ function byline(s: Pick<BoardStory, 'author_name' | 'author_location'>): string 
 }
 
 /** "LIGHTPOLES, PAST LIVES, PRACTICE, NEIGHBOR": the films, then the tags. */
-function tagLine(s: BoardStory): string {
+function tagLine(s: BoardStory, namesFilm = true): string {
   const engagement = ENGAGEMENTS.find((e) => e.key === s.engagement)?.label;
   const dim = DIMENSIONS.find((d) => d.key === s.dimension)?.label;
-  return [s.filmTitle, ...s.extra, engagement, dim].filter(Boolean).join(', ');
+  return [namesFilm ? s.filmTitle : null, ...s.extra, engagement, dim].filter(Boolean).join(', ');
 }
 
 const STATUS_LABEL: Record<StoryStatus, string> = {
@@ -177,8 +96,6 @@ const STATUS_LABEL: Record<StoryStatus, string> = {
 
 const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
-
-type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; stories: BoardStory[] };
 
 /* ----------------------------------------------------------------- page */
 
@@ -193,19 +110,17 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; storie
  * appears; the visitor's own show in the meantime, marked with where they
  * stand.
  */
-export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }: Props) {
+export function Storyboard({ capsule, films, onOpenFilm }: Props) {
   const ordered = useMemo(() => storiesInOrder(films), [films]);
-  const filmIds = ordered.map((f) => f.id).join(',');
-  const titleOf = useMemo(() => new Map(ordered.map((f) => [f.id, f.title])), [ordered]);
+  // Every LGN film's stories, and those about any other film.
+  const { load, all, addMine, removeMine } = useStories(ordered, true);
 
-  const [load, setLoad] = useState<Load>({ state: 'loading' });
-  const [mine, setMine] = useState<Record<number, MyStory[]>>({});
   const [query, setQuery] = useState('');
   const [dimension, setDimension] = useState<Dimension | 'all'>('all');
   const [newestFirst, setNewestFirst] = useState(true);
   const [pages, setPages] = useState<Record<string, number>>({});
   const [reading, setReading] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(OPEN_FORM_ON_LOAD || startWithForm);
+  const [formOpen, setFormOpen] = useState(OPEN_FORM_ON_LOAD);
   // The film the form opens on; OTHER_FILMS opens it with none.
   const [formFilm, setFormFilm] = useState(capsule.id);
   const [thanks, setThanks] = useState(false);
@@ -213,109 +128,6 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
   const pageSize = mobile ? MOBILE_PAGE_SIZE : PAGE_SIZE;
   // The tagline, edited on the admin's Storyboard page.
   const texts = useGuideTexts();
-
-  // Everyone's approved stories, for every film.
-  useEffect(() => {
-    let cancelled = false;
-    const ids = filmIds ? filmIds.split(',').map(Number) : [];
-    setLoad({ state: 'loading' });
-    const toBoard = (s: StoryboardStory, capsuleId: number): BoardStory => ({
-      key: `s-${s.id}`,
-      id: s.id,
-      capsuleId,
-      filmTitle: capsuleId === OTHER_FILMS ? s.film_title ?? '' : titleOf.get(capsuleId) ?? '',
-      filmYear: capsuleId === OTHER_FILMS ? s.film_year ?? null : null,
-      content: s.content,
-      author_name: s.author_name,
-      author_location: s.author_location,
-      photo: s.photo_url ? storyPhotoSrc(s.photo_url) : null,
-      created_at: s.created_at,
-      dimension: s.dimension ?? null,
-      engagement: s.engagement ?? null,
-      extra: (s.extra_films ?? []).map((f) => f.title),
-    });
-    // Every LGN film's stories, and the stories about any other film.
-    Promise.all([Promise.allSettled(ids.map((id) => fetchStoryboard(id))), fetchOtherFilmStories().catch(() => null)]).then(
-      ([results, otherFilms]) => {
-        if (cancelled) return;
-        if (results.length > 0 && results.every((r) => r.status === 'rejected') && otherFilms === null) {
-          setLoad({ state: 'error' });
-          return;
-        }
-        const stories = [
-          ...results.flatMap((r) => (r.status === 'fulfilled' ? r.value.stories.map((s) => toBoard(s, r.value.capsule_id)) : [])),
-          ...(otherFilms ?? []).map((s) => toBoard(s, OTHER_FILMS)),
-        ];
-        setLoad({ state: 'ready', stories });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [filmIds, titleOf]);
-
-  // The visitor's own stories, and where each pending one stands now.
-  useEffect(() => {
-    const ids = [...(filmIds ? filmIds.split(',').map(Number) : []), OTHER_FILMS];
-    const stored = Object.fromEntries(ids.map((id) => [id, readMine(id)]));
-    setMine(stored);
-    let cancelled = false;
-    for (const id of ids) {
-      const pending = stored[id].filter((m) => m.status === 'pending');
-      if (pending.length === 0) continue;
-      Promise.all(pending.map((m) => fetchOwnStoryStatus(m.id, m.token).then((s) => [m.id, s] as const))).then(
-        (results) => {
-          if (cancelled) return;
-          const next = new Map(results.filter(([, s]) => s !== null) as [number, StoryStatus][]);
-          if (next.size === 0) return;
-          setMine((prev) => {
-            const updated = (prev[id] ?? []).map((m) => (next.has(m.id) ? { ...m, status: next.get(m.id)! } : m));
-            writeMine(id, updated);
-            return { ...prev, [id]: updated };
-          });
-        },
-      );
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [filmIds]);
-
-  const removeMine = (capsuleId: number, id: number) => {
-    setMine((prev) => {
-      const updated = (prev[capsuleId] ?? []).map((m) => (m.id === id ? { ...m, dismissed: true } : m));
-      writeMine(capsuleId, updated);
-      return { ...prev, [capsuleId]: updated };
-    });
-  };
-
-  // Approved stories plus the visitor's own (each once: an approved one of
-  // theirs comes back from the server too, and shows as theirs).
-  const all: BoardStory[] = useMemo(() => {
-    const own = Object.entries(mine).flatMap(([capsuleId, list]) =>
-      list
-        .filter((m) => !m.dismissed)
-        .map<BoardStory>((m) => ({
-          key: `m-${m.id}`,
-          id: m.id,
-          capsuleId: Number(capsuleId),
-          filmTitle: Number(capsuleId) === OTHER_FILMS ? m.film_title ?? '' : titleOf.get(Number(capsuleId)) ?? '',
-          filmYear: Number(capsuleId) === OTHER_FILMS ? m.film_year ?? null : null,
-          content: m.content,
-          author_name: m.author_name,
-          author_location: m.author_location,
-          photo: m.photo,
-          created_at: m.created_at,
-          dimension: null,
-          engagement: null,
-          extra: [],
-          status: m.status,
-        })),
-    );
-    const ownIds = new Set(own.map((s) => s.id));
-    const others = load.state === 'ready' ? load.stories.filter((s) => !ownIds.has(s.id)) : [];
-    return [...own, ...others];
-  }, [mine, load, titleOf]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -393,11 +205,11 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
         </p>
       </div>
 
-      {load.state === 'loading' && all.length === 0 && <p className="storyboard-note">Loading stories&hellip;</p>}
-      {load.state === 'error' && all.length === 0 && (
+      {load === 'loading' && all.length === 0 && <p className="storyboard-note">Loading stories&hellip;</p>}
+      {load === 'error' && all.length === 0 && (
         <p className="storyboard-note">The stories could not be loaded. Please try again later.</p>
       )}
-      {load.state === 'ready' && visible.length === 0 && (
+      {load === 'ready' && visible.length === 0 && (
         <p className="storyboard-note">
           {all.length === 0 ? 'No stories yet. Be the first to add one.' : 'No stories match. Try another film or filter.'}
         </p>
@@ -481,11 +293,7 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
         initialFilm={formFilm}
         onClose={() => setFormOpen(false)}
         onShared={(filmId, entry) => {
-          setMine((prev) => {
-            const updated = [entry, ...(prev[filmId] ?? readMine(filmId))];
-            writeMine(filmId, updated);
-            return { ...prev, [filmId]: updated };
-          });
+          addMine(filmId, entry);
           setFormOpen(false);
           setThanks(true);
         }}
@@ -498,7 +306,18 @@ export function Storyboard({ capsule, films, onOpenFilm, startWithForm = false }
 
 /** One story. Figma: a 600x309 #EDEDED card -- the story in 36px (clipped
  *  to four lines), the byline and date, then "READ MORE >" and the film. */
-function StoryCard({ story, onOpen, onRemove }: { story: BoardStory; onOpen: () => void; onRemove?: () => void }) {
+export function StoryCard({
+  story,
+  onOpen,
+  onRemove,
+  namesFilm = true,
+}: {
+  story: BoardStory;
+  onOpen: () => void;
+  onRemove?: () => void;
+  /** The tag line starts with the story's film; off on that film's own page. */
+  namesFilm?: boolean;
+}) {
   return (
     <article className={`storyboard-card${story.status ? ' storyboard-card--mine' : ''}${story.photo ? ' storyboard-card--photo' : ''}`}>
       {/* A small copy of the story's photo, in the reader's frame (Karson,
@@ -528,7 +347,7 @@ function StoryCard({ story, onOpen, onRemove }: { story: BoardStory; onOpen: () 
         <button type="button" className="storyboard-card-more" onClick={onOpen}>
           Read more &gt;
         </button>
-        <span className="storyboard-card-tag">{tagLine(story)}</span>
+        <span className="storyboard-card-tag">{tagLine(story, namesFilm)}</span>
       </div>
     </article>
   );
@@ -537,7 +356,7 @@ function StoryCard({ story, onOpen, onRemove }: { story: BoardStory; onOpen: () 
 /* --------------------------------------------------------------- reader */
 
 /** A story in full, in a panel from the right. Figma: "Storyboard—read". */
-function StoryReader({
+export function StoryReader({
   story,
   filmDescription,
   onClose,
@@ -599,7 +418,7 @@ function StoryReader({
               </button>
             </div>
 
-            {story.photo ? (
+            {story.photo && (
               <button
                 type="button"
                 className="storyboard-reader-photo-btn"
@@ -609,8 +428,6 @@ function StoryReader({
               >
                 <img className="storyboard-reader-photo" src={story.photo} alt="" />
               </button>
-            ) : (
-              <div className="storyboard-reader-photo" aria-hidden="true" />
             )}
             {/* To the admin's Story reports, not an email (Karson, 2026-12).
                 The visitor's own pending story isn't public, so can't be reported. */}
@@ -778,6 +595,9 @@ interface AddProps {
   open: boolean;
   films: CapsuleSummary[];
   initialFilm: number;
+  /** Opened from a film's guide: the tab and the circle already tagged. */
+  initialEngagement?: Engagement | null;
+  initialFocus?: Dimension | null;
   onClose: () => void;
   onShared: (filmId: number, entry: MyStory) => void;
 }
@@ -787,7 +607,7 @@ interface AddProps {
  * in sections -- the film tag (the story's LGN film, plus any others), the
  * optional engagement and focus tags, the entry itself, and the author's info.
  */
-function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProps) {
+export function AddStoryDialog({ open, films, initialFilm, initialEngagement = null, initialFocus = null, onClose, onShared }: AddProps) {
   // The story's own film -- one of LGN's or any other (Karson, 2026-12) --
   // and any more films tagged.
   const [film, setFilm] = useState<PickedFilm | null>(() => lgnFilm(films, initialFilm));
@@ -820,9 +640,11 @@ function AddStoryDialog({ open, films, initialFilm, onClose, onShared }: AddProp
       setFilm(lgnFilm(films, initialFilm));
       setOthers([]);
       setPicking(false);
+      setEngagement(initialEngagement);
+      setFocus(initialFocus);
       setHint(null);
     }
-  }, [open, initialFilm, films]);
+  }, [open, initialFilm, initialEngagement, initialFocus, films]);
 
   const words = wordCount(draft);
 

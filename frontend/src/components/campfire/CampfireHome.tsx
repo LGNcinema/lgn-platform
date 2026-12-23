@@ -10,6 +10,7 @@ import { VideoPlayer } from '../VideoPlayer';
 import { useGuideTexts } from './guide';
 import { comingSoonMonths, storiesInOrder } from './campfire';
 import { FramedImg } from './StoryPhoto';
+import { ScrollCue } from '../ScrollCue';
 import { SearchSoon } from '../forms/SearchSoon';
 import { useSwipe } from '../../mobile/useSwipe';
 import { RichBlocks, RichInline, richLines } from '../RichText';
@@ -160,6 +161,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
             How guides work.
           </button>
         </p>
+        <ScrollCue label="See LGN Presents" target=".cf-presents" className="cf-hero-cue" />
       </section>
 
       <section className="cf-presents" aria-labelledby="cf-presents-heading">
@@ -311,6 +313,10 @@ function FilmCarousel({ slides, active, details, onSelect, onOpen }: CarouselPro
   );
 }
 
+/** Whether the cards' loglines are set in capitals: the admin's Site pages >
+ *  Home page. On unless switched off. */
+const useLoglineCaps = () => useGuideTexts()?.logline_caps !== 'off';
+
 interface FilmCardProps {
   story: CapsuleSummary;
   detail: DetailState | undefined;
@@ -331,6 +337,7 @@ export function FilmCard({ story, detail, interactive, onClick, stillSrc }: Film
   // the video's frame.
   const poster = detail && detail !== 'failed' ? (detail.poster ?? detail.still) : undefined;
   const thumbnail = stillSrc ?? (poster ? `${API_URL}${poster.url}` : film?.thumbnail_url?.trim());
+  const caps = useLoglineCaps();
   // A broken thumbnail URL falls back to the same grey block as "no still yet".
   const [stillFailed, setStillFailed] = useState(false);
 
@@ -342,7 +349,7 @@ export function FilmCard({ story, detail, interactive, onClick, stillSrc }: Film
           {story.title}
         </button>
       </h3>
-      {film && <FilmCredit film={film} className="cf-card-credit lgn-label" />}
+      {film && <FilmCredit film={film} className={`cf-card-credit lgn-label${caps ? '' : ' is-as-typed'}`} />}
       {thumbnail && !stillFailed ? (
         <FramedImg className="cf-card-still" src={thumbnail} crop={poster?.crop} onError={() => setStillFailed(true)} />
       ) : (
@@ -365,13 +372,14 @@ export function TeaserCard({
   /** As FilmCard's. */
   stillSrc?: string;
 }) {
+  const caps = useLoglineCaps();
   const src = stillSrc ?? (teaser.image_url ? `${API_URL}${teaser.image_url}` : undefined);
   const [stillFailed, setStillFailed] = useState(false);
   return (
     <article className={`cf-card cf-card--film cf-card--teaser${onClick ? '' : ' is-still'}`} onClick={onClick}>
       <p className="cf-card-month lgn-label">{monthLabel(teaser.month)}</p>
       <h3 className="cf-card-title">{teaser.title || 'Coming soon'}</h3>
-      {teaser.text && <p className="cf-card-credit lgn-label">{teaser.text}</p>}
+      {teaser.text && <p className={`cf-card-credit lgn-label${caps ? '' : ' is-as-typed'}`}>{teaser.text}</p>}
       {src && !stillFailed ? (
         <FramedImg className="cf-card-still" src={src} crop={teaser.image_crop} onError={() => setStillFailed(true)} />
       ) : (
@@ -469,8 +477,8 @@ function WatchReflectPracticeText() {
 }
 
 /**
- * The grey (i) at the bottom right of the home page (Karson, 2026-12): a
- * popup with the demo video, its link set in the admin (Site pages > Home
+ * "Tutorial", floating at the bottom right of the home page (product, 2026-12;
+ * it was a grey "i" people didn't read as help): a popup with the demo video, its link set in the admin (Site pages > Home
  * page). The player mounts only while the popup is open, so closing it stops
  * the video, and the click that opened it lets the video start at once.
  */
@@ -485,14 +493,13 @@ function DemoVideo() {
     <>
       <button
         type="button"
-        className="cf-demo-btn"
-        aria-label="How LGN Cinema works (video)"
+        className="lgn-btn cf-demo-btn"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        i
+        Tutorial
       </button>
-      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-demo-dialog" label="How LGN Cinema works">
+      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-demo-dialog" label="Tutorial">
         <div className="cf-demo-body">
           {open && (film ? <VideoPlayer film={film} autoStart /> : <p>The video is on its way.</p>)}
         </div>

@@ -1,7 +1,7 @@
 /* For Filmmakers. Figma "FOR FILMMAKERS" / "—CAST/CREW", at 1920:
    - left (x=40): "For / Filmmakers" in the 48 size (now 36px), the three
      short paragraphs ~340px wide, then the photo, 291x385, ~45px under;
-   - right (from the 660 line): the intro to ~1010 wide, then sections each
+   - right (from the 660 line): the intro, then sections each
      under a rule with a 48-size heading: Film, Your Role, Information;
    - fields in the grey (quiet) style; the button and "*REQUIRED FIELD". */
 
@@ -38,14 +38,16 @@
   margin-top: calc(78 * var(--vdp));
 }
 
+/* Stops where the photo's column starts on the About pages (x 660..1570),
+   not at the right margin (UX, 2026-12). */
 .filmmakers-main {
   min-width: 0;
+  max-width: calc(910 * var(--dp));
 }
 
 /* Its first line level with "For" beside it (capital tops aligned), and
    more room before the first section (UX). */
 .filmmakers-intro {
-  max-width: calc(1010 * var(--dp));
   margin-top: 6px;
 }
 
@@ -83,10 +85,6 @@
   border-top: none;
 }
 
-.filmmakers-note {
-  max-width: calc(1010 * var(--dp));
-}
-
 .filmmakers-gap {
   margin-top: calc(40 * var(--vdp)) !important;
 }
@@ -107,6 +105,10 @@
   .filmmakers {
     grid-template-columns: 1fr;
     row-gap: 40px;
+  }
+
+  .filmmakers-main {
+    max-width: none;
   }
 }
 

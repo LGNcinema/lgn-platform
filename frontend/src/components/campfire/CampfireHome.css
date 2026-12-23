@@ -101,10 +101,21 @@
   margin-top: calc(32 * var(--vdp));
 }
 
-.cf-search-field {
-  width: 360px;
+/* One line at every width (Karson, 2026-12): the field gives way, never the
+   button. */
+.cf-search {
+  width: 100%;
+  justify-content: center;
 }
 
+.cf-search-field {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+
+.cf-search > .lgn-btn {
+  flex: none;
+}
 
 .cf-hero-note {
   margin-top: 16px;
@@ -318,6 +329,12 @@
   color: var(--text-grey);
 }
 
+/* Capitals switched off in the admin: as typed, but for the film's and the
+   director's names (FilmCredit). */
+.cf-card-credit.is-as-typed {
+  text-transform: none;
+}
+
 /* The frame's credit is all one weight. */
 .cf-card-credit .film-credit-name {
   font-weight: inherit;
@@ -431,54 +448,31 @@ button.cf-card--coming {
     --centre: 50%;
   }
 
-  .cf-search {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    max-width: 480px;
-  }
-
-  .cf-search-field {
-    width: 100%;
-  }
-
-  /* The button keeps its own width under the field, at its left edge. */
-  .cf-search > .lgn-btn {
-    align-self: flex-start;
-  }
 }
 
-/* The (i) demo button: a grey disc fixed at the bottom right of the home
-   page, on the grid margin. */
+/* The arrow down to LGN Presents: on desktop in the middle of the 220 between
+   the search and its rule, at the foot of the first screen on phones. */
+.cf-hero {
+  position: relative;
+}
+
+.cf-hero-cue {
+  position: absolute;
+  top: calc(100% + 110 * var(--vdp) - var(--control-height) / 2);
+  left: calc(50% - var(--control-height) / 2);
+}
+
+/* "Tutorial": the shared button, floating at the bottom right of the home
+   page on the grid margin, filled so the page doesn't show through it. */
 .cf-demo-btn {
   position: fixed;
   right: var(--grid-margin);
   bottom: 32px;
   z-index: 20;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--text-grey);
-  color: #fff;
-  font: inherit;
-  font-size: 18px;
-  font-weight: var(--weight-display);
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 150ms ease;
 }
 
-.cf-demo-btn:hover {
-  background: #5c5c5c;
-}
-
-.cf-demo-btn:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+.cf-demo-btn:not(:hover) {
+  background: var(--bg-darker);
 }
 
 .cf-demo-dialog {
@@ -554,22 +548,11 @@ button.cf-card--coming {
 }
 
 :root[data-client='mobile'] .cf-search {
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: none;
   margin-top: 30px;
-  gap: 14px;
 }
 
 :root[data-client='mobile'] .cf-search-field {
-  width: 100%;
-}
-
-:root[data-client='mobile'] .cf-search-btn,
-:root[data-client='mobile'] .cf-search > .lgn-btn {
-  align-self: center;
-  min-width: 141px;
+  flex: 1 1 0;
 }
 
 :root[data-client='mobile'] .cf-hero-note {
@@ -651,15 +634,19 @@ button.cf-card--coming {
   left: calc(var(--grid-margin) / -2);
 }
 
-/* The (i): a little in from the corner, without a hover colour. */
+/* "Tutorial", and the arrow down to LGN Presents, level at the foot of the
+   first screen. The arrow scrolls away with the page; the button stays. */
 :root[data-client='mobile'] .cf-demo-btn {
   bottom: 24px;
 }
 
-:root[data-client='mobile'] .cf-demo-btn:hover {
-  background: var(--text-grey);
+:root[data-client='mobile'] .cf-hero-cue {
+  top: auto;
+  bottom: 24px;
 }
 
-:root[data-client='mobile'] .cf-demo-btn:focus-visible {
-  outline: none;
+@media (hover: none) {
+  :root[data-client='mobile'] .cf-demo-btn:not(:active) {
+    background: var(--bg-darker);
+  }
 }

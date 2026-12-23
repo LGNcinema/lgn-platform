@@ -1,6 +1,6 @@
 /* StoryWatch -- the film still in the Watch section's right column.
    Figma v3 "Campfire—lightpoles": 1180x664 at x=660, y=377 (the column's
-   full width, square corners), the 91px play mark at its centre. */
+   full width, square corners), the play mark at its centre. */
 
 .story-watch {
   position: relative;
@@ -40,13 +40,13 @@
   filter: brightness(0.92);
 }
 
-/* 91px at 1920, centred on the still. */
+/* 56px at 1920 (UX: smaller than the frame's 91), centred on the still. */
 .story-watch-play {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: clamp(56px, 4.7396vw, 91px);
-  height: clamp(56px, 4.7396vw, 91px);
+  width: clamp(40px, 2.9167vw, 56px);
+  height: clamp(40px, 2.9167vw, 56px);
   transform: translate(-50%, -50%);
   transition: transform 0.2s ease-in-out;
 }

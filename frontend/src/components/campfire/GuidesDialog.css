@@ -21,32 +21,6 @@
   font-weight: var(--weight-display);
 }
 
-.guides-dialog-tiers {
-  list-style: none;
-  margin: 1.4em 0;
-  padding: 0;
-}
-
-/* Each title follows its own dots after the same gap (UX: not lined up in a
-   column); a wrapped line stays under the title. */
-.guides-dialog-tiers li {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.guides-dialog-tiers li + li {
-  margin-top: 0.5em;
-}
-
-/* The dot glyph draws large in most fonts: sized down to the frame's. */
-.guides-dialog-dots {
-  flex: none;
-  margin-right: -2px; /* the last dot's letter-spacing */
-  font-size: 9px;
-  letter-spacing: 2px;
-}
-
 .guides-dialog-cta {
   margin-top: 1.8em;
 }

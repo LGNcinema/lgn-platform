@@ -35,7 +35,7 @@ export function InvestPagePanel() {
           { key: 'invest_build', label: 'Build', rows: 6, help: LIST_HELP },
           { key: 'invest_share', label: 'Share', rows: 6, help: LIST_HELP },
           { key: 'invest_give', label: 'Give', rows: 6, help: LIST_HELP },
-          { key: 'invest_side', label: 'Giving details (beside the rows)', rows: 5, help: FORMAT_HELP },
+          { key: 'invest_side', label: 'Giving details (under the giving form)', rows: 5, help: FORMAT_HELP },
           { key: 'invest_small', label: 'Small print', rows: 5, help: FORMAT_HELP },
         ]}
       />

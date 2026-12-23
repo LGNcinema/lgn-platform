@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './SiteFooter.css';
-import { JoinDialog } from './JoinDialog';
+import { GiveDialog, NewsletterDialog } from './FooterDialogs';
 import type { AboutSubView, SiteView } from './SiteHeader';
 
 interface Props {
@@ -15,13 +15,14 @@ const CONTACT_EMAIL = 'info@lgncinema.org';
 /**
  * Global footer. Figma "FOOTER V3": a 1px rule across the page, then three
  * columns on the 40 / 660 / 1280 lines -- links; contact and address; a
- * "Join us" button (Givebutter's signup form in a popup) -- and a bottom row of the wordmark, the EIN and the copyright.
+ * "Newsletter" and "Give" buttons (Givebutter's forms in popups) -- and a
+ * bottom row of the wordmark, the EIN and the copyright.
  *
  * Where it deliberately does NOT follow the frame: the frame spells the
  * social link "Youtube"; the brand is "YouTube".
  */
 export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
-  const [joinOpen, setJoinOpen] = useState(false);
+  const [dialog, setDialog] = useState<'newsletter' | 'give' | null>(null);
 
   const link = (label: string, onClick: () => void) => (
     <li>
@@ -33,7 +34,8 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
 
   return (
     <footer className="lgn-footer">
-      <JoinDialog open={joinOpen} onClose={() => setJoinOpen(false)} />
+      <NewsletterDialog open={dialog === 'newsletter'} onClose={() => setDialog(null)} />
+      <GiveDialog open={dialog === 'give'} onClose={() => setDialog(null)} />
       <div className="footer-grid">
         <nav className="footer-col col-nav" aria-label="Footer">
           <ul className="footer-list">
@@ -71,13 +73,11 @@ export function SiteFooter({ theme, onNavigate, onOpenAbout }: Props) {
         </div>
 
         <div className="footer-col col-join">
-          <button
-            type="button"
-            className="lgn-btn footer-join"
-            aria-haspopup="dialog"
-            onClick={() => setJoinOpen(true)}
-          >
-            Join us
+          <button type="button" className="lgn-btn" aria-haspopup="dialog" onClick={() => setDialog('newsletter')}>
+            Newsletter
+          </button>
+          <button type="button" className="lgn-btn" aria-haspopup="dialog" onClick={() => setDialog('give')}>
+            Give
           </button>
         </div>
 

@@ -170,3 +170,15 @@ On `mobile` (phones only; desktop renders unchanged):
   section's heading and text, more room before its button and between
   sections; the distributor / production logo smaller (120 x 44 max).
 
+## 12. January revisions, round 1 (2026-12-23)
+
+On `ui-v3`, phones and desktop together; see CLAUDE.md for what each is.
+Phones only:
+
+- Home: the search on one line; the boxed arrow at the foot of the first
+  screen, level with "Tutorial".
+- Reflect / Practice: Self / Neighbor / World before the film's details.
+- Player: once playing (out of full screen) its box is the film's shape at
+  the screen's width, not the screen's height, for the black bars iPhones
+  showed. Still to check on an iPhone.
+- Invest: the giving form under the Give row, the disclaimers under it.

@@ -72,7 +72,8 @@ licensed font files (see Fonts).
   Give / Add to Storyboard mock): the logo, then About, Invest and Storyboard
   as text links at the top right, the current page underlined. The rest is
   in the footer ("FOOTER V3"). Dropdowns all start closed; text fields show
-  focus by the caret alone; back links are a bare "<".
+  focus by the caret alone; back links say where they go ("< LGN Presents",
+  "< (the film's title)").
 - Columns are measured from the page centre: header links, the home logo's
   "L", About/Invest body text and search fields start on the 660 line
   (`50% - 300 * var(--dp)`); `#root` is capped at 1920 and centred.
@@ -134,12 +135,15 @@ licensed font files (see Fonts).
   Practice. (hover or focus; "Read more about how it works >" -> About >
   LGN Cinema), How these guides are made ("How guides work."; "For
   filmmakers >") and How "LGN Presents" works ("How it works."; "How we
-  choose our films >" -> About > FAQs), as UX confirmed. A grey (i) fixed
-  at the bottom right opens the demo video (`guide_texts` `demo_video_url`,
+  choose our films >" -> About > FAQs), as UX confirmed. "Tutorial >", fixed
+  at the bottom right, opens the demo video (`guide_texts` `demo_video_url`,
   admin Site pages > Home page; "on its way" while empty). Film search is
   held until TMDB: the bar says so (`SearchSoon`), and For filmmakers and
   the Storyboard form offer LGN's films as chips (`LgnFilmChooser`).
-- **Home cards:** a story's card shows its uploaded poster (admin Details >
+- **"More below" arrow** (`ScrollCue`): a small boxed "v" on the home page
+  (down to LGN Presents) and on desktop's Behind the film picture.
+- **Home cards:** the logline is in capitals unless switched off (admin Site
+  pages > Home page, `guide_texts` `logline_caps`: "off"). A story's card shows its uploaded poster (admin Details >
   Poster, `capsule_photos` kind `poster`), else its video still, else the
   video's frame. The **video still** (admin Watch > Video still, kind
   `still`) is the picture on the Watch tab's player and behind the Watch
@@ -186,14 +190,16 @@ licensed font files (see Fonts).
   updated" is `legal_updated_at` in the snapshot: set by a publish that
   changes that text.
 - **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
-  in `index.html`; edited in Givebutter, not here) in the left column under
-  the giving details (on phones after the rows). The text
+  in `index.html`; edited in Givebutter, not here) across the right
+  column under the Give row, the giving details and small print under it. The text
   is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
   buttons are in the code.
-- **Footer "Join us":** a button opening Givebutter's signup form
+- **Footer "Give":** the Invest page's widget (`GiveWidget.tsx`, where LGN's
+  own giving panel will go) in a popup.
+- **Footer "Newsletter":** a button opening Givebutter's signup form
   (`<givebutter-widget id="L4E1vw">`) in a popup, loaded at the first open;
   signups feed LGN's donor records and the monthly email
-  (`JoinDialog.tsx`). The Storyboard form's "Email me when each month's
+  (`FooterDialogs.tsx`). The Storyboard form's "Email me when each month's
   film arrives" box adds the author through Givebutter's API instead
   (`app/givebutter.py`: a contact subscribed to email, tagged "Monthly
   email (Storyboard)"; `GIVEBUTTER_API_KEY` in Vercel, without it the box
@@ -215,14 +221,24 @@ licensed font files (see Fonts).
   Watch. Reflect. Practice., How "LGN Presents" works, How these guides are
   made, Need support?, Share, Go further's note and the Storyboard terms, as
   `guide_texts` `popup_*` keys rendered with `RichBlocks` / `RichInline` /
-  `richLines` (RichText.tsx; "●" runs draw small as `.rich-dots`). Titles,
+  `richLines` (RichText.tsx; "●" runs draw as `GuideDots`, the one
+  look for a version's dots everywhere; pasted arrows become ">"). Titles,
   buttons, form labels and the guide versions' names and dots stay in code.
+- **Storyboard on the film page** (`StoryboardStrip`): under all three tabs,
+  the film's stories three at a time (one on phones) and "Add your story",
+  the Storyboard's own form opened in place, tagged with the film and tab.
+  Reflect's and Practice's "Share" open it too, their circle tagged; the
+  visitor's reflection is not carried over. `stories.ts` loads stories for
+  both this and the Storyboard page.
+- **Watching:** near-black around the player, "< (title)" and "Reflect >"
+  over it.
 - **Behind the film** (`?section=making`): large picture; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)
   on the right, with a site-wide button under Intention and Process
-  (`guide_texts` `bts_*_button`); the gallery in rows of three. Each
+  (`guide_texts` `bts_*_button`); the gallery in rows of three, each photo
+  opening large (`PhotoViewer`). Each
   section has "Improve this section" (something to add or correct, where
   they learned it, a required email -> `section_feedback`, in Feedback with
   question feedback), ending "Made this film? Claim its guide >" (For
