@@ -482,7 +482,7 @@ textarea.lgn-field {
 }
 
 /* A square boxed arrow, the button's box: the Storyboard row's "<" ">", and
-   the cue that there is more below (its ">" turned to point down). */
+   Behind the film's cue that there is more below. */
 .lgn-arrow {
   display: grid;
   place-items: center;
@@ -515,11 +515,8 @@ textarea.lgn-field {
   outline-offset: 2px;
 }
 
-.lgn-arrow--down {
-  background: var(--bg-darker);
-}
-
-.lgn-arrow--down > span {
+/* ScrollCue's ">", turned to point down. */
+.scroll-cue-arrow {
   transform: rotate(90deg);
 }
 

@@ -108,7 +108,7 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
           <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />
           {/* On desktop the picture fills the first screen and can look like
               the whole page; on phones the text already shows under it. */}
-          {!mobile && <ScrollCue label="More about the film" target=".story-behind-columns" className="story-behind-cue" />}
+          {!mobile && <ScrollCue label="More about the film" target=".story-behind-columns" className="lgn-arrow story-behind-cue" />}
         </div>
       )}
 

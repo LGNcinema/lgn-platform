@@ -450,20 +450,9 @@ button.cf-card--coming {
 
 }
 
-/* The arrow down to LGN Presents: on desktop in the middle of the 220 between
-   the search and its rule, at the foot of the first screen on phones. */
-.cf-hero {
-  position: relative;
-}
-
-.cf-hero-cue {
-  position: absolute;
-  top: calc(100% + 110 * var(--vdp) - var(--control-height) / 2);
-  left: calc(50% - var(--control-height) / 2);
-}
-
 /* "Tutorial": the shared button, floating at the bottom right of the home
-   page on the grid margin, filled so the page doesn't show through it. */
+   page on the grid margin, without the ">" (UX, 2026-12), in the panels' grey
+   so it doesn't turn white over them. */
 .cf-demo-btn {
   position: fixed;
   right: var(--grid-margin);
@@ -472,7 +461,11 @@ button.cf-card--coming {
 }
 
 .cf-demo-btn:not(:hover) {
-  background: var(--bg-darker);
+  background: var(--panel);
+}
+
+.cf-demo-btn::after {
+  content: none;
 }
 
 .cf-demo-dialog {
@@ -634,19 +627,40 @@ button.cf-card--coming {
   left: calc(var(--grid-margin) / -2);
 }
 
-/* "Tutorial", and the arrow down to LGN Presents, level at the foot of the
+/* "Tutorial", and "LGN Presents" over its arrow, level at the foot of the
    first screen. The arrow scrolls away with the page; the button stays. */
 :root[data-client='mobile'] .cf-demo-btn {
   bottom: 24px;
 }
 
+:root[data-client='mobile'] .cf-hero {
+  position: relative;
+}
+
+/* A quiet callout rather than a button (UX, 2026-12): small and grey, no box.
+   The padding is only for the finger. */
 :root[data-client='mobile'] .cf-hero-cue {
-  top: auto;
-  bottom: 24px;
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font: inherit;
+  font-size: var(--text-12);
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  cursor: pointer;
 }
 
 @media (hover: none) {
   :root[data-client='mobile'] .cf-demo-btn:not(:active) {
-    background: var(--bg-darker);
+    background: var(--panel);
   }
 }

@@ -52,7 +52,7 @@
 }
 
 /* Prose stops at ~760 (x 660..1420). People's rows, the FAQs and the legal
-   dropdowns, rules and all, stop where the photo's column starts on the pages
+   dropdowns, rules and all, stop just before the photo's column on the pages
    that have one (x 660..1570), not at the right margin (UX, 2026-12). */
 .about-section {
   max-width: calc(760 * var(--dp) + 40px);

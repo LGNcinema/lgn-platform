@@ -38,7 +38,7 @@
   margin-top: calc(78 * var(--vdp));
 }
 
-/* Stops where the photo's column starts on the About pages (x 660..1570),
+/* Stops just before the photo's column on the About pages (x 660..1570),
    not at the right margin (UX, 2026-12). */
 .filmmakers-main {
   min-width: 0;

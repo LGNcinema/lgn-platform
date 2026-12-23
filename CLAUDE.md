@@ -135,13 +135,14 @@ licensed font files (see Fonts).
   Practice. (hover or focus; "Read more about how it works >" -> About >
   LGN Cinema), How these guides are made ("How guides work."; "For
   filmmakers >") and How "LGN Presents" works ("How it works."; "How we
-  choose our films >" -> About > FAQs), as UX confirmed. "Tutorial >", fixed
+  choose our films >" -> About > FAQs), as UX confirmed. "Tutorial" (no ">"), fixed
   at the bottom right, opens the demo video (`guide_texts` `demo_video_url`,
   admin Site pages > Home page; "on its way" while empty). Film search is
   held until TMDB: the bar says so (`SearchSoon`), and For filmmakers and
   the Storyboard form offer LGN's films as chips (`LgnFilmChooser`).
-- **"More below" arrow** (`ScrollCue`): a small boxed "v" on the home page
-  (down to LGN Presents) and on desktop's Behind the film picture.
+- **"More below" arrow** (`ScrollCue`): small grey "LGN Presents" over a "v"
+  on phones' home page (down to that section; not on desktop, where it already
+  shows), a boxed "v" on desktop's Behind the film picture.
 - **Home cards:** the logline is in capitals unless switched off (admin Site
   pages > Home page, `guide_texts` `logline_caps`: "off"). A story's card shows its uploaded poster (admin Details >
   Poster, `capsule_photos` kind `poster`), else its video still, else the

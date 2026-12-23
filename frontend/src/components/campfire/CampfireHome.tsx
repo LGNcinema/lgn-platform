@@ -10,6 +10,7 @@ import { VideoPlayer } from '../VideoPlayer';
 import { useGuideTexts } from './guide';
 import { comingSoonMonths, storiesInOrder } from './campfire';
 import { FramedImg } from './StoryPhoto';
+import { useClient } from '../../client';
 import { ScrollCue } from '../ScrollCue';
 import { SearchSoon } from '../forms/SearchSoon';
 import { useSwipe } from '../../mobile/useSwipe';
@@ -79,6 +80,7 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
   const [selected, setSelected] = useState<number | null>(null);
   const [guidesOpen, setGuidesOpen] = useState(false);
   const [presentsOpen, setPresentsOpen] = useState(false);
+  const mobile = useClient() === 'mobile';
 
   // Keyed on the id list rather than the array so a parent re-render that hands
   // us an equal-but-new array does not refetch every story.
@@ -161,7 +163,13 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
             How guides work.
           </button>
         </p>
-        <ScrollCue label="See LGN Presents" target=".cf-presents" className="cf-hero-cue" />
+        {/* On phones the films start under the first screen; on desktop they
+            already show at its foot. */}
+        {mobile && (
+          <ScrollCue target=".cf-presents" className="cf-hero-cue">
+            LGN Presents
+          </ScrollCue>
+        )}
       </section>
 
       <section className="cf-presents" aria-labelledby="cf-presents-heading">

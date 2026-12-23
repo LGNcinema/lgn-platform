@@ -42,8 +42,10 @@
   line-height: 1.2;
 }
 
+/* Stops where the About pages, legal and For filmmakers do (x 660..1570). */
 .invest-main {
   min-width: 0;
+  max-width: calc(910 * var(--dp));
 }
 
 .invest-row {
@@ -51,9 +53,8 @@
 }
 
 /* The intro: its first line level with "Invest" beside it (capital tops
-   aligned), as wide as For Filmmakers', and more room before Build (UX). */
+   aligned), and more room before Build (UX). */
 .invest-intro {
-  max-width: calc(1010 * var(--dp));
   margin-top: 6px;
 }
 
@@ -127,6 +128,10 @@
   .invest {
     grid-template-columns: 1fr;
     row-gap: 40px;
+  }
+
+  .invest-main {
+    max-width: none;
   }
 }
 

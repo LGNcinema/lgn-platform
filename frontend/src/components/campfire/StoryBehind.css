@@ -30,6 +30,11 @@
   left: calc(50% - var(--control-height) / 2);
 }
 
+/* Filled, to stand on the picture. */
+.story-behind-cue:not(:hover) {
+  background: var(--bg-darker);
+}
+
 .story-behind-hero {
   display: block;
   width: 100%;
