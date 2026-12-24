@@ -15,11 +15,9 @@ type Row = { key: string; title: string; body?: ReactNode };
 
 /**
  * Invest. Figma "INVEST": the title on the left; on the right an intro and
- * three ruled rows -- Build, Share, Give -- all closed to start (UX). Under
- * Give, always in view, the giving form across the column, then the giving
- * details and small print (UX, 2026-12). The text is the admin's (Site pages >
- * Invest); two Give lines there are still placeholders. Phones: the same, in
- * one column.
+ * three ruled rows -- Build, Share, Give -- all closed to start (UX). Give
+ * opens to the giving form. The text is the admin's (Site pages > Invest).
+ * Phones: the same, in one column.
  */
 export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
   const [open, setOpen] = useState<string | null>(null);
@@ -56,7 +54,7 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
     {
       key: 'give',
       title: 'Give',
-      body: <RichText text={texts?.invest_give} className="invest-row-text" />,
+      body: <GiveWidget />,
     },
   ];
 
@@ -99,11 +97,6 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
             </section>
           );
         })}
-        <div className="invest-widget">
-          <GiveWidget />
-        </div>
-        <RichText text={texts?.invest_side} className="invest-side-text" />
-        <RichText text={texts?.invest_small} className="invest-small" />
       </div>
     </div>
   );

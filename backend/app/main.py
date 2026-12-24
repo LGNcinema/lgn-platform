@@ -27,6 +27,8 @@ from app.video import fetch_vimeo_metadata, parse_video_source
 # both. Used only to keep local-development bootstrapping out of a deployment.
 IS_SERVERLESS = bool(os.getenv("VERCEL"))
 
+EMAIL_PATTERN = r"[^@\s]+@[^@\s]+\.[^@\s]+"
+
 
 def _should_bootstrap_database() -> bool:
     """Whether this process should create and seed tables on startup.
@@ -640,7 +642,7 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
     email = _clean(submission.author_email)
     if not email:
         raise HTTPException(status_code=422, detail="Add your email, so we can ask about edits.")
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if not re.fullmatch(EMAIL_PATTERN, email):
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
     if not (name and last_name):
         raise HTTPException(status_code=422, detail="Add your first and last name.")
@@ -681,13 +683,27 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
     # the function once it answers) but bounded, and a failure there
     # doesn't undo the story.
     if submission.monthly_email:
-        givebutter.subscribe_monthly_email(email, name, last_name)
+        givebutter.subscribe(email, name, last_name, givebutter.STORYBOARD_TAG)
     return schemas.StoryboardSubmitted(
         id=db_submission.id,
         token=db_submission.owner_token,
         status=db_submission.review_status,
         created_at=db_submission.created_at,
     )
+
+
+@app.post("/api/submissions/newsletter", status_code=status.HTTP_204_NO_CONTENT)
+def submit_newsletter(signup: schemas.NewsletterSignup):
+    """The footer's newsletter form: straight to Givebutter's contacts, nothing
+    kept here. It says so when Givebutter didn't take it, so nobody thinks
+    they signed up when they didn't."""
+    first, last, email = _clean(signup.first_name), _clean(signup.last_name), _clean(signup.email)
+    if not (first and last):
+        raise HTTPException(status_code=422, detail="Add your first and last name.")
+    if not email or not re.fullmatch(EMAIL_PATTERN, email):
+        raise HTTPException(status_code=422, detail="That email address doesn't look right.")
+    if not givebutter.subscribe(email, first, last, givebutter.NEWSLETTER_TAG):
+        raise HTTPException(status_code=502, detail="We couldn't sign you up just now. Please try again later.")
 
 
 @app.get("/api/submissions/storyboard/{item_id}", response_model=schemas.StoryboardOwnStatus)
@@ -1105,7 +1121,7 @@ def admin_delete_capsule_photo(photo_id: int, db: Session = Depends(get_db), _: 
 
 # --- For Filmmakers: claim requests -------------------------------------------
 
-_EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+_EMAIL_RE = re.compile(EMAIL_PATTERN)
 
 
 @app.post("/api/submissions/filmmaker-request", status_code=status.HTTP_201_CREATED)

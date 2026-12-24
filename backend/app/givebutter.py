@@ -1,14 +1,14 @@
 """Givebutter, for the monthly email.
 
-The Storyboard form's "Email me when each month's film arrives" box adds the
-author to LGN's Givebutter contacts, subscribed to email and tagged, so
-signups land in the same place as the footer's "Newsletter" form. Givebutter
-matches an existing contact by email and adds the tag to it rather than
+The footer's "Newsletter" form and the Storyboard form's "Email me when each
+month's film arrives" box add the person to LGN's Givebutter contacts,
+subscribed to email and tagged with where they signed up. Givebutter matches an existing contact by email and adds the tag to it rather than
 making a duplicate.
 
 API: POST https://api.givebutter.com/v1/contacts with a Bearer key
 (docs.givebutter.com, "Create a contact"). Without GIVEBUTTER_API_KEY this
-does nothing. A failure is logged and never undoes the story.
+does nothing. A failure is logged and returned as False: the newsletter form
+says so, and a story is kept either way.
 """
 import json
 import logging
@@ -20,14 +20,14 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 CONTACTS_URL = "https://api.givebutter.com/v1/contacts"
-MONTHLY_EMAIL_TAG = "Monthly email (Storyboard)"
+NEWSLETTER_TAG = "Newsletter (footer)"
+STORYBOARD_TAG = "Monthly email (Storyboard)"
 TIMEOUT_SECONDS = 5
 
 
-def subscribe_monthly_email(email: str, first_name: str, last_name: str) -> bool:
+def subscribe(email: str, first_name: str, last_name: str, tag: str) -> bool:
     """Add `email` to Givebutter's contacts, subscribed to email. True when
-    Givebutter accepted it. Givebutter needs both names (the form requires
-    them)."""
+    Givebutter accepted it. Both names are sent (the forms require them)."""
     if not settings.GIVEBUTTER_API_KEY:
         logger.warning("GIVEBUTTER_API_KEY is not set; monthly-email signup skipped.")
         return False
@@ -36,7 +36,7 @@ def subscribe_monthly_email(email: str, first_name: str, last_name: str) -> bool
         "last_name": last_name,
         "primary_email": email,
         "email_subscription": True,
-        "tags": [MONTHLY_EMAIL_TAG],
+        "tags": [tag],
     }
     request = urllib.request.Request(
         CONTACTS_URL,

@@ -84,7 +84,7 @@ how it works".
 | Privacy, Terms & Accessibility | none | About's single column, no photo |
 | Storyboard form | none | POC: the popup sheet, one field per row |
 | Behind the Film | none | POC: one column, photos one at a time (swipe) |
-| Invest | none | POC: title, Givebutter widget, rows, legal lines at the foot |
+| Invest | none | POC: title, intro, rows; the giving form (UX's mock, 2026-12) inside Give |
 | For Filmmakers | none | POC: one column, fields one per row |
 | A witness through time | none | POC: one column, no column heads |
 | Watch mode (player) | none | unchanged; already fills the screen |

@@ -191,22 +191,26 @@ licensed font files (see Fonts).
   the intro, each headed one a dropdown; `- ` lines make a list). "Last
   updated" is `legal_updated_at` in the snapshot: set by a publish that
   changes that text.
-- **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
-  in `index.html`; edited in Givebutter, not here) across the right
-  column under the Give row, the giving details and small print under it. The text
-  is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
-  buttons are in the code.
-- **Footer "Give":** the Invest page's widget (`GiveWidget.tsx`, where LGN's
-  own giving panel will go) in a popup.
-- **Footer "Newsletter":** a button opening Givebutter's signup form
-  (`<givebutter-widget id="L4E1vw">`) in a popup, loaded at the first open;
-  signups feed LGN's donor records and the monthly email
-  (`FooterDialogs.tsx`). The Storyboard form's "Email me when each month's
-  film arrives" box adds the author through Givebutter's API instead
-  (`app/givebutter.py`: a contact subscribed to email, tagged "Monthly
-  email (Storyboard)"; `GIVEBUTTER_API_KEY` in Vercel, without it the box
-  does nothing; a failure never undoes the story). Givebutter needs both
-  names, so the Storyboard form requires them.
+- **Invest:** Build / Share / Give rows; the text is `guide_texts` `invest_*`
+  (admin Site pages > Invest), the row titles and buttons are in the code.
+- **Giving form** (`GiveWidget.tsx`): inside Invest's Give row, and in a popup
+  from the footer's "Give to LGN". Ours, not Givebutter's widget: it picks
+  the gift ($3.50 a month, "Join the crew", or an own amount; one-time is an
+  own amount only), and "Continue" opens the Givebutter campaign's checkout
+  in a new tab with `?amount=&frequency=` (Givebutter's API can't take
+  payments). The campaign's link is `guide_texts` `give_url` (admin Site
+  pages > Invest); while empty the form says online giving is on its way.
+  It must be a Form campaign offering one-time and monthly (ours is "Invest
+  in LGN"); the plain link keeps the gift, `/donate` on it drops it.
+- **Newsletter:** fields in the footer (`NewsletterForm.tsx`) ->
+  `/api/submissions/newsletter` -> Givebutter's contacts API
+  (`app/givebutter.py`: subscribed to email, tagged "Newsletter (footer)"),
+  which feeds LGN's donor records and the monthly email; nothing is kept
+  here. The Storyboard form's "Email me when each month's film arrives" box
+  goes the same way, tagged "Monthly email (Storyboard)". Both need
+  `GIVEBUTTER_API_KEY` in Vercel: without it the newsletter form says it
+  couldn't sign them up and the box does nothing. A failure never undoes a
+  story. Both forms require both names.
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
   `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
   requests (`filmmaker_requests`) are reviewed in Feedback and requests >
@@ -292,8 +296,7 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- Placeholders on screen until real copy: two Invest Give lines (in code),
-  People bios and one FAQ answer (admin-editable).
+- Placeholders on screen until real copy: People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options
   (the rest, grey, bulleted). AI-started versions may later be generated
   automatically; for now the admin picks the version by hand.

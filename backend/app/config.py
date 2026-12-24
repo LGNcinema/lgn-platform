@@ -51,7 +51,9 @@ class Settings(BaseSettings):
     SITE_PASSWORD: str = ""
 
     # --- Givebutter (app/givebutter.py) -------------------------------------
-    # For the Storyboard form's monthly-email box. Empty: that box does nothing.
+    # For the footer's newsletter form and the Storyboard form's monthly-email
+    # box. Empty: the newsletter form says it couldn't sign them up, and the
+    # box does nothing.
     GIVEBUTTER_API_KEY: str = ""
 
     # --- Geme ---------------------------------------------------------------

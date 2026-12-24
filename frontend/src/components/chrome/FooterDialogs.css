@@ -1,9 +1,0 @@
-/* Givebutter's forms in the footer's popups ("Newsletter", "Give"). */
-.footer-dialog {
-  width: 480px;
-}
-
-.footer-dialog-widget {
-  min-height: 200px;
-  margin-top: 20px;
-}
