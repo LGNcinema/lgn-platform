@@ -485,8 +485,8 @@ function WatchReflectPracticeText() {
 }
 
 /**
- * "Tutorial", floating at the bottom right of the home page (product, 2026-12;
- * it was a grey "i" people didn't read as help): a popup with the demo video, its link set in the admin (Site pages > Home
+ * The boxed "i" at the bottom right of the home page (Karson; UX's mock,
+ * 2026-12): a popup with the demo video, its link set in the admin (Site pages > Home
  * page). The player mounts only while the popup is open, so closing it stops
  * the video, and the click that opened it lets the video start at once.
  */
@@ -501,13 +501,14 @@ function DemoVideo() {
     <>
       <button
         type="button"
-        className="lgn-btn cf-demo-btn"
+        className="lgn-arrow cf-demo-btn"
+        aria-label="How LGN Cinema works (video)"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        Tutorial
+        i
       </button>
-      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-demo-dialog" label="Tutorial">
+      <LgnDialog open={open} onClose={() => setOpen(false)} className="cf-demo-dialog" label="How LGN Cinema works">
         <div className="cf-demo-body">
           {open && (film ? <VideoPlayer film={film} autoStart /> : <p>The video is on its way.</p>)}
         </div>

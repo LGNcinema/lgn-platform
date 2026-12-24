@@ -176,7 +176,7 @@ On `ui-v3`, phones and desktop together; see CLAUDE.md for what each is.
 Phones only:
 
 - Home: the search on one line; small grey "LGN Presents" over a down arrow
-  at the foot of the first screen, level with "Tutorial".
+  at the foot of the first screen, level with the "i".
 - Reflect / Practice: Self / Neighbor / World before the film's details.
 - Player: once playing (out of full screen) its box is the film's shape at
   the screen's width, not the screen's height, for the black bars iPhones

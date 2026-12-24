@@ -1833,7 +1833,7 @@ textarea.lgn-field {
 .grid-toggle-btn {
   position: fixed;
   bottom: 24px;
-  left: 24px; /* clear of "Tutorial" at the bottom right */
+  left: 24px; /* clear of the "i" at the bottom right */
   z-index: 10000;
   background-color: #242424;
   border: 1px solid #454545;

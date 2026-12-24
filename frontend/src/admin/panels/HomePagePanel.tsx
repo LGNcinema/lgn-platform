@@ -1,5 +1,5 @@
 /**
- * HomePagePanel -- Site pages > Home page: the video behind the "Tutorial"
+ * HomePagePanel -- Site pages > Home page: the video behind the "i"
  * button at the bottom right of the home page, and whether the film cards'
  * loglines are in capitals. The page's other text is fixed.
  */
@@ -13,7 +13,7 @@ export function HomePagePanel() {
         title="Home page"
         description={
           <>
-            The tutorial video and the film cards. Saving updates the site straight away.{' '}
+            The demo video and the film cards. Saving updates the site straight away.{' '}
             <a href="/" target="_blank" rel="noreferrer">
               View the live page
             </a>
@@ -21,13 +21,13 @@ export function HomePagePanel() {
         }
       />
       <SiteTextsForm
-        title="Tutorial video"
+        title="Demo video"
         fields={[
           {
             key: 'demo_video_url',
             label: 'Video link',
             rows: 1,
-            help: 'Opens from the "Tutorial" button at the bottom right of the home page. A Vimeo or YouTube link (a private Vimeo link keeps its hash). While this is empty, the popup says the video is on its way.',
+            help: 'Opens from the "i" button at the bottom right of the home page. A Vimeo or YouTube link (a private Vimeo link keeps its hash). While this is empty, the popup says the video is on its way.',
           },
         ]}
       />

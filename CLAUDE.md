@@ -135,7 +135,7 @@ licensed font files (see Fonts).
   Practice. (hover or focus; "Read more about how it works >" -> About >
   LGN Cinema), How these guides are made ("How guides work."; "For
   filmmakers >") and How "LGN Presents" works ("How it works."; "How we
-  choose our films >" -> About > FAQs), as UX confirmed. "Tutorial" (no ">"), fixed
+  choose our films >" -> About > FAQs), as UX confirmed. A boxed "i", fixed
   at the bottom right, opens the demo video (`guide_texts` `demo_video_url`,
   admin Site pages > Home page; "on its way" while empty). Film search is
   held until TMDB: the bar says so (`SearchSoon`), and For filmmakers and

@@ -586,7 +586,7 @@ class GuideTexts(BaseModel):
     invest_give: str = Field("", max_length=5000)
     invest_side: str = Field("", max_length=5000)
     invest_small: str = Field("", max_length=5000)
-    # The home page's "Tutorial" button: a Vimeo or YouTube link to the demo video
+    # The home page's "i" button: a Vimeo or YouTube link to the demo video
     # (the button's popup says it is on its way while this is empty).
     demo_video_url: str = Field("", max_length=1000)
     # The home page's film cards: "off" shows loglines as typed, anything else
