@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import './StoryDialogs.css';
 import { LgnDialog } from '../LgnDialog';
 import { API_URL } from '../../api';
@@ -71,8 +71,6 @@ export function SupportDialog({ open, onClose }: DialogProps) {
  *  from the story's credits ("Role: Name, Name" a line; a blank line between
  *  groups). */
 export function CastCrewDialog({ open, onClose, title, credits }: DialogProps & { title: string; credits: string }) {
-  const groups = parseCredits(credits);
-
   return (
     <LgnDialog
       open={open}
@@ -86,23 +84,61 @@ export function CastCrewDialog({ open, onClose, title, credits }: DialogProps & 
         </>
       }
     >
-      <div className="story-dialog-body credits-grid">
-        {groups.map((group, gi) => (
-          <div key={gi} className="credits-group">
-            {group.map((row, ri) => (
-              <div key={ri} className="credits-row">
-                <span className="credits-role">{row.role}</span>
-                <span className="credits-names">
-                  {row.names.map((n, ni) => (
-                    <span key={ni}>{n}</span>
-                  ))}
-                </span>
-              </div>
-            ))}
-          </div>
-        ))}
+      <CreditsList credits={credits} className="story-dialog-body" />
+    </LgnDialog>
+  );
+}
+
+/** "+ Film info" on phones' Reflect and Practice (UX, 2026-12): the Cast and
+ *  crew popup with the film's date and logline (`children`) above the list. */
+export function FilmInfoDialog({
+  open,
+  onClose,
+  title,
+  label,
+  credits,
+  children,
+}: DialogProps & { title: string; label: string; credits?: string; children: ReactNode }) {
+  return (
+    <LgnDialog
+      open={open}
+      onClose={onClose}
+      className="story-dialog story-dialog--credits"
+      label={
+        <>
+          {title}
+          <br />
+          {label}
+        </>
+      }
+    >
+      <div className="story-dialog-body film-info">
+        {children}
+        {credits && <CreditsList credits={credits} />}
       </div>
     </LgnDialog>
+  );
+}
+
+/** The cast and crew in ruled groups, each role beside its names. */
+function CreditsList({ credits, className = '' }: { credits: string; className?: string }) {
+  return (
+    <div className={`credits-grid ${className}`}>
+      {parseCredits(credits).map((group, gi) => (
+        <div key={gi} className="credits-group">
+          {group.map((row, ri) => (
+            <div key={ri} className="credits-row">
+              <span className="credits-role">{row.role}</span>
+              <span className="credits-names">
+                {row.names.map((n, ni) => (
+                  <span key={ni}>{n}</span>
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

@@ -161,7 +161,8 @@ licensed font files (see Fonts).
   and World practice's buttons) is always offered beside it. Each tab shows
   the most specific first, with a caret to the other; the panel's top-left
   label is the story's most specific. Popups: How these
-  guides are made, Share, Need support? and + Cast and Crew. Reflect answers
+  guides are made, Share, Need support? and + Cast and Crew (on phones'
+  Reflect and Practice, "+ Film info": the date and logline with it). Reflect answers
   are never stored or sent (the copy promises "nothing you write is saved"):
   memory only, and "Copy" puts one on the clipboard. Practice: the
   instruction, then one grey bulleted list headed "For example:" (Universal,

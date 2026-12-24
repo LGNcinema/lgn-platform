@@ -7,7 +7,7 @@ import { GemeChat } from '../GemeChat';
 import { GuideDots } from '../GuideDots';
 import { GUIDE_TIERS, GuidesDialog, tierRank } from './GuidesDialog';
 import { storyVersion } from './guide';
-import { CastCrewDialog, ShareDialog, SupportDialog } from './StoryDialogs';
+import { CastCrewDialog, FilmInfoDialog, ShareDialog, SupportDialog } from './StoryDialogs';
 import { STORY_NAV_SECTIONS, type StorySection } from './campfire';
 import { useClient } from '../../client';
 
@@ -17,6 +17,9 @@ import { useClient } from '../../client';
  * panel all remain, so turning this back on is the whole change.
  */
 const SHOW_GEME = false;
+
+/** Phones' Reflect and Practice: the button under the title, and its popup. */
+const FILM_INFO_LABEL = 'Film info';
 
 interface Props {
   capsule: CapsuleDetail;
@@ -68,7 +71,7 @@ export function StoryShell({
 }: Props) {
   const film = capsule.film;
   const [chatOpen, setChatOpen] = useState(false);
-  const [popup, setPopup] = useState<'guides' | 'share' | 'support' | 'credits' | null>(null);
+  const [popup, setPopup] = useState<'guides' | 'share' | 'support' | 'credits' | 'info' | null>(null);
   const facts = filmFacts(film);
   const credits = capsule.bts_credits?.trim();
   const version = storyVersion(capsule);
@@ -109,8 +112,9 @@ export function StoryShell({
     </nav>
   );
 
-  const factsBlock = (facts.length > 0 || film?.description || credits) && (
-    <div className="story-shell-facts">
+  const hasDetails = facts.length > 0 || Boolean(film?.description?.trim()) || Boolean(credits);
+  const factsText = (
+    <>
       {facts.length > 0 && (
         <p>
           {facts.map((f, i) => (
@@ -122,6 +126,11 @@ export function StoryShell({
         </p>
       )}
       {film?.description?.trim() && <p className="story-shell-description">{film.description.trim()}</p>}
+    </>
+  );
+  const factsBlock = hasDetails && (
+    <div className="story-shell-facts">
+      {factsText}
       {credits && (
         <button type="button" className="story-shell-cast" onClick={() => setPopup('credits')}>
           + Cast and Crew
@@ -150,6 +159,17 @@ export function StoryShell({
       {credits && (
         <CastCrewDialog open={popup === 'credits'} onClose={() => setPopup(null)} title={capsule.title} credits={credits} />
       )}
+      {mobile && hasDetails && (
+        <FilmInfoDialog
+          open={popup === 'info'}
+          onClose={() => setPopup(null)}
+          title={capsule.title}
+          label={FILM_INFO_LABEL}
+          credits={credits}
+        >
+          {factsText}
+        </FilmInfoDialog>
+      )}
     </>
   );
 
@@ -166,9 +186,11 @@ export function StoryShell({
 
   // Phones (Figma mobile "LGN PRESENTS—FEATURED" / "REFLECT"): one column in
   // the panel. The tier and "Share" across its top; the title and the tabs;
-  // the section first on every tab (so Self / Neighbor / World come at once),
-  // then the film's details, "Behind the film" and "Beyond the Screen", then "How these guides are made" and "Need support?" across the
-  // foot. Geme stays desktop-only while it is off.
+  // the section; on Watch, the film's details under it, while on Reflect and
+  // Practice they open in a popup from "+ Film info" between the title and the
+  // tabs (UX, 2026-12), cast and crew included; then "Behind the film" and "Beyond the
+  // Screen", and "How these guides are made" and "Need support?" across the foot.
+  // Geme stays desktop-only while it is off.
   if (mobile) {
     return (
       <div className="story-shell">
@@ -182,11 +204,19 @@ export function StoryShell({
             <h1 className="story-shell-title">{capsule.title}</h1>
             {intro}
           </div>
-          {/* The tabs stay under the title on every section (UX), so they
-              don't move when you switch. */}
+          {section !== 'watch' && hasDetails && (
+            <button
+              type="button"
+              className="story-shell-cast story-shell-info"
+              aria-haspopup="dialog"
+              onClick={() => setPopup('info')}
+            >
+              + {FILM_INFO_LABEL}
+            </button>
+          )}
           {nav}
           <div className="story-shell-right">{children}</div>
-          {factsBlock}
+          {section === 'watch' && factsBlock}
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
           <div className="story-shell-labels story-shell-labels--foot lgn-label">
             {labelButton('guides', 'How these guides are made')}

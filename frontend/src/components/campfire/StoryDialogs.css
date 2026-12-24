@@ -68,6 +68,15 @@
   flex-direction: column;
 }
 
+/* "Film info": the date and the logline, then the list. */
+.film-info > * + * {
+  margin-top: 1.1em;
+}
+
+.film-info > .credits-grid {
+  margin-top: 32px;
+}
+
 /* "Go further": the links as boxed buttons, one under another, then the
    note in grey. */
 /* The buttons share one width, the longest label's; the ">" at the right

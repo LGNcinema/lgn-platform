@@ -312,8 +312,9 @@
    The "<" (16px) 151px down; the #EDEDED panel across the column (30..371),
    24px under it, padded 14px. In it, one column (StoryShell.tsx orders it):
    - the tier's dots over its name at the left, "SHARE" at the right;
-   - the title (32px) ~84px under them, the tabs 22px under the title;
-   - the still, or the section on Reflect / Practice, then the details;
+   - the title (32px) ~84px under them, the tabs 22px under the title; on
+     Reflect / Practice "+ Film info" between the two;
+   - the section, and on Watch the film's details;
    - the two foot blocks, then "HOW THESE GUIDES ARE MADE" and "NEED SUPPORT?" at
      the foot, each wrapping onto two lines as drawn. */
 :root[data-client='mobile'] .story-shell {
@@ -378,8 +379,19 @@
   padding: 0;
 }
 
-/* Reflect / Practice: World's row, then the film's details. */
-:root[data-client='mobile'] .story-shell-right:has(.dim) + .story-shell-facts {
+/* Reflect / Practice (UX mock, 2026-12): "+ Film info" between the title and
+   the tabs. */
+:root[data-client='mobile'] .story-shell-info {
+  align-self: flex-start;
+  margin-top: 26px;
+}
+
+:root[data-client='mobile'] .story-shell-info + .story-shell-nav {
+  margin-top: 28px;
+}
+
+/* World's row, then "Behind the film". */
+:root[data-client='mobile'] .story-shell-right:has(.dim) + .story-shell-foot {
   margin-top: 84px;
 }
 
