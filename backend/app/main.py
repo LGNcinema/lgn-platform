@@ -8,6 +8,7 @@ from collections import Counter
 from datetime import timedelta
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Query, status, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from sqlalchemy import and_, func, or_
@@ -19,7 +20,8 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import geme, givebutter, models, schemas, site_gate
+from app import edge_cache, geme, givebutter, models, schemas, site_gate
+from app.edge_cache import PUBLIC_CONTENT_CACHE
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
 
@@ -115,6 +117,19 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+@app.middleware("http")
+async def edge_cache_middleware(request: Request, call_next):
+    """Tag what Vercel's edge may keep, and clear it when an admin changes
+    something (app/edge_cache.py). Waited on: Vercel may stop the function
+    once it answers, and "Saved" should mean the site is up to date."""
+    response = await call_next(request)
+    if edge_cache.is_content(response.headers.get("Cache-Control")):
+        response.headers["Vercel-Cache-Tag"] = edge_cache.CONTENT_TAG
+    elif response.status_code < 300 and edge_cache.changes_content(request.method, request.url.path):
+        await run_in_threadpool(edge_cache.clear)
+    return response
+
+
 # ---------------------------------------------------------------------------
 # Pre-launch gate (app/site_gate.py): until the public launch, every /api
 # request needs the site pass except the gate's own endpoint and the admin's.
@@ -191,6 +206,19 @@ async def global_exception_handler(request: Request, exc: Exception):
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
+
+def _stories_cache(db: Session) -> str:
+    """Cache-Control for what depends on which stories are published. Set it
+    before reading the stories: a release landing in between then only means
+    a shorter-lived copy, never an old one kept past it."""
+    Capsule, now = models.Capsule, datetime.utcnow()
+    release = (
+        db.query(func.min(Capsule.publish_at))
+        .filter(Capsule.is_active.isnot(True), Capsule.publish_at > now)
+        .scalar()
+    )
+    return edge_cache.until(release, now)
+
 
 def _published_filter():
     """SQL condition selecting the capsules the public may see.
@@ -343,17 +371,6 @@ def _get_or_404(db: Session, model, item_id: int, label: str):
 def health_check():
     return {"status": "healthy", "environment": settings.ENV}
 
-# Public, read-only content (stories, the About and legal pages, the shared
-# texts, the Witness quotes, the storyboard): fresh at Vercel's edge for a
-# minute, then served stale for up to a week while the edge refreshes it in
-# the background. A visitor after a quiet spell gets the last copy at once
-# instead of waiting for this function and Neon to wake; an edit shows within
-# about a minute while people are browsing, or after one visit following a
-# quiet spell. The admin reads its own uncached endpoints, so editors always
-# see their latest saves.
-PUBLIC_CONTENT_CACHE = "public, s-maxage=60, stale-while-revalidate=604800"
-
-
 @app.get("/api/capsules/active", response_model=schemas.CapsuleDetail)
 def get_active_capsule(response: Response, db: Session = Depends(get_db)):
     """
@@ -371,7 +388,7 @@ def get_active_capsule(response: Response, db: Session = Depends(get_db)):
     most recently created capsule as it once did -- that fallback would serve a
     draft or an embargoed capsule, film video ids and all, to anyone.
     """
-    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    response.headers["Cache-Control"] = _stories_cache(db)
     try:
         capsule = (
             db.query(models.Capsule)
@@ -403,8 +420,8 @@ def upcoming_teaser(response: Response, db: Session = Depends(get_db)):
     """The home page's card for the next story, before it goes live: the
     soonest scheduled story's teaser (title, line and picture), or null when
     none is scheduled or it has no teaser yet. Cached at the edge
-    (PUBLIC_CONTENT_CACHE)."""
-    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    (_stories_cache)."""
+    response.headers["Cache-Control"] = _stories_cache(db)
     Capsule = models.Capsule
     capsule = (
         db.query(Capsule)
@@ -433,7 +450,7 @@ def list_capsules(response: Response, db: Session = Depends(get_db)):
     `publish_at` has not arrived yet are omitted entirely -- use
     GET /api/admin/capsules to see those.
     """
-    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    response.headers["Cache-Control"] = _stories_cache(db)
     return (
         db.query(models.Capsule)
         .filter(_published_filter())
@@ -449,7 +466,7 @@ def get_capsule_detail(capsule_id: int, response: Response, db: Session = Depend
     An unpublished capsule 404s with the same detail as a nonexistent id, so
     this endpoint cannot be used to confirm that a hidden draft exists.
     """
-    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    response.headers["Cache-Control"] = _stories_cache(db)
     try:
         capsule = (
             db.query(models.Capsule)
@@ -740,7 +757,7 @@ def get_storyboard(capsule_id: int, response: Response, db: Session = Depends(ge
     Photos are not inlined -- each story with one carries a `photo_url`, so
     this list stays a few KB however many photos there are.
     """
-    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    response.headers["Cache-Control"] = _stories_cache(db)
     capsule = (
         db.query(models.Capsule)
         .filter(models.Capsule.id == capsule_id, _published_filter())
@@ -781,7 +798,7 @@ def _public_story(row: models.StoryboardSubmission, has_photo: bool) -> schemas.
 def get_storyboard_other_films(response: Response, db: Session = Depends(get_db)):
     """Approved stories about films that aren't LGN's, oldest first (the
     page puts them on the board with every film's)."""
-    response.headers["Cache-Control"] = PUBLIC_CONTENT_CACHE
+    response.headers["Cache-Control"] = _stories_cache(db)
     Sub = models.StoryboardSubmission
     rows = (
         db.query(Sub, Sub.photo.isnot(None).label("has_photo"))

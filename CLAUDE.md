@@ -113,10 +113,15 @@ licensed font files (see Fonts).
   is derived at read time from `publish_at` (naive UTC). Use the server's
   `is_published`; public GETs serve published stories only.
 - Public read-only endpoints (stories, About / legal, shared texts, Witness,
-  storyboard) send `PUBLIC_CONTENT_CACHE` (main.py): fresh at Vercel's edge
+  storyboard) send `PUBLIC_CONTENT_CACHE` (`app/edge_cache.py`): fresh at Vercel's edge
   for 60s, then stale-while-revalidate for a week, so visitors rarely wait on
   a cold function or a sleeping Neon. The frontend fetches that text once per
   visit through `loadJson` (prefetch.ts), started at boot for the opening page.
+  Any admin write deletes the edge's copy by tag, so a save shows on the next
+  page load; needs `VERCEL_PURGE_TOKEN` (a project-scoped Vercel token) in
+  Vercel, else it shows after a minute and one visit. For a scheduled release the
+  stories' copies expire at `publish_at` (`_stories_cache`), so it shows on
+  time. Photos keep their own times.
 - Photos (story Behind the film photos, storyboard photos) are stored as bytea,
   shrunk in the browser before upload (WebP where the browser can make it,
   else JPEG; story pictures 3200px for the large one, 2000px otherwise),

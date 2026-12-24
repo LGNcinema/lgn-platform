@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     # box does nothing.
     GIVEBUTTER_API_KEY: str = ""
 
+    # --- Vercel's cache (app/edge_cache.py) ---------------------------------
+    # An access token for this project only: an admin's save clears the edge's
+    # copy of the content. Empty: the site catches up in about a minute.
+    VERCEL_PURGE_TOKEN: str = ""
+    VERCEL_TEAM_SLUG: str = "lgn4"
+
     # --- Geme ---------------------------------------------------------------
     # Geme, the Practice "Take It Inward" chat companion. Without an API key the
     # /api/geme endpoints report themselves as unavailable and the frontend
