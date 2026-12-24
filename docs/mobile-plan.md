@@ -84,7 +84,7 @@ how it works".
 | Privacy, Terms & Accessibility | none | About's single column, no photo |
 | Storyboard form | none | POC: the popup sheet, one field per row |
 | Behind the Film | none | POC: one column, photos one at a time (swipe) |
-| Invest | none | POC: title, Givebutter widget, rows, legal lines at the foot |
+| Invest | none | POC: title, intro, rows; the giving form (UX's mock, 2026-12) inside Give |
 | For Filmmakers | none | POC: one column, fields one per row |
 | A witness through time | none | POC: one column, no column heads |
 | Watch mode (player) | none | unchanged; already fills the screen |
@@ -170,3 +170,18 @@ On `mobile` (phones only; desktop renders unchanged):
   section's heading and text, more room before its button and between
   sections; the distributor / production logo smaller (120 x 44 max).
 
+## 12. January revisions, round 1 (2026-12-23)
+
+On `ui-v3`, phones and desktop together; see CLAUDE.md for what each is.
+Phones only:
+
+- Home: the search on one line; small grey "LGN Presents" over a down arrow
+  at the foot of the first screen, level with the "i".
+- Reflect / Practice: the film's details (date, logline, cast and crew) open
+  in a popup from "+ Film info" between the title and the tabs, so the section
+  comes at once (`FilmInfoDialog`, the Cast and crew popup's look). On Watch they
+  stay under the film, so its tabs sit 52px higher than the other two's.
+- Player: once playing (out of full screen) its box is the film's shape at
+  the screen's width, not the screen's height, for the black bars iPhones
+  showed. Still to check on an iPhone.
+- Invest: the giving form under the Give row, the disclaimers under it.

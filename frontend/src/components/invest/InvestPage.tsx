@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import './InvestPage.css';
+import { GiveWidget } from '../GiveWidget';
 import { RichText } from '../RichText';
 import { useGuideTexts } from '../campfire/guide';
 
@@ -10,17 +11,13 @@ interface Props {
   onOpenFilmmakers: () => void;
 }
 
-/** The Givebutter donation widget's id (edited in Givebutter). */
-const GIVEBUTTER_WIDGET_ID = 'Lyl381';
-
 type Row = { key: string; title: string; body?: ReactNode };
 
 /**
- * Invest. Figma "INVEST": "Invest", the giving details and the Givebutter
- * donation widget on the left; on the right an intro and three ruled rows --
- * Build, Share, Give -- all closed to start (UX). The text is the admin's
- * (Site pages > Invest); two Give lines there are still placeholders.
- * Phones: one column, the widget after the rows.
+ * Invest. Figma "INVEST": the title on the left; on the right an intro and
+ * three ruled rows -- Build, Share, Give -- all closed to start (UX). Give
+ * opens to the giving form. The text is the admin's (Site pages > Invest).
+ * Phones: the same, in one column.
  */
 export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
   const [open, setOpen] = useState<string | null>(null);
@@ -57,7 +54,7 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
     {
       key: 'give',
       title: 'Give',
-      body: <RichText text={texts?.invest_give} className="invest-row-text" />,
+      body: <GiveWidget />,
     },
   ];
 
@@ -65,13 +62,6 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
     <div className="invest">
       <aside className="invest-side">
         <h1 className="invest-title">Invest</h1>
-        <RichText text={texts?.invest_side} className="invest-side-text" />
-        <RichText text={texts?.invest_small} className="invest-small" />
-        {/* Under the giving details (Justin); on phones after the rows.
-            Givebutter's script (index.html) fills this in. */}
-        <div className="invest-widget">
-          <givebutter-widget id={GIVEBUTTER_WIDGET_ID}></givebutter-widget>
-        </div>
       </aside>
 
       <div className="invest-main">

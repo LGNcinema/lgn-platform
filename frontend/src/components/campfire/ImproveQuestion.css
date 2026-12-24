@@ -22,7 +22,14 @@
   outline-offset: 2px;
 }
 
-/* The circle's button with "Improve this question." under it. */
+/* A circle's buttons side by side (Reflect: Copy, Share; Practice: Add to
+   calendar or Go further, Share), "Improve this question." under them. */
+.question-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .question-actions {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,7 @@
 /* Reflect's open circle. Figma "REFLECT", at 1920: the question 2px in from
    the column; the answer box ~25px under it, full width, ~109 tall, a grey
-   1px outline with a grey hint; "Copy >" ~14px under the box, which turns
-   into the unboxed-caret "Copied! Paste it somewhere safe—" (popup 9). */
+   1px outline with a grey hint; "Copy >" and "Share >" ~14px under the box,
+   and under them a line once it's copied. */
 
 .reflect-questions {
   margin: 0;
@@ -20,31 +20,16 @@
   padding: 10px;
 }
 
-/* "Copy", then "Improve this question." under it (UX, 2026-12). */
 .reflect-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
   margin-top: 14px;
-}
-
-/* The copied state: the same box, without the ">". */
-.reflect-copied {
-  cursor: default;
-}
-
-.reflect-copied::after {
-  content: none;
-}
-
-.reflect-copied:hover {
-  background: transparent;
-  color: var(--primary);
 }
 
 .reflect-status {
   color: var(--text-grey);
+}
+
+.reflect-status:empty {
+  display: none;
 }
 
 /* ---- Mobile: the box 70px tall, 28px under the question; "Copy" 19px
@@ -61,14 +46,4 @@
 
 :root[data-client='mobile'] .reflect-actions {
   margin-top: 19px;
-}
-
-:root[data-client='mobile'] .reflect-save {
-  min-width: 102px;
-}
-
-:root[data-client='mobile'] .reflect-copied {
-  white-space: normal;
-  height: auto;
-  min-height: var(--control-height);
 }

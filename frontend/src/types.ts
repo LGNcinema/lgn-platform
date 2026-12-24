@@ -34,8 +34,12 @@ export interface GuideTexts {
   invest_give: string;
   invest_side: string;
   invest_small: string;
-  /** The home page's (i) demo video: a Vimeo or YouTube link (empty: none yet). */
+  /** The Givebutter campaign the giving form opens (empty: none yet). */
+  give_url: string;
+  /** The home page's "i" demo video: a Vimeo or YouTube link (empty: none yet). */
   demo_video_url: string;
+  /** "off": the home cards' loglines as typed; otherwise in capitals. */
+  logline_caps: string;
   /** The popups' text (admin Site pages > Popups). */
   popup_wrp_lead: string;
   popup_wrp_steps: string;

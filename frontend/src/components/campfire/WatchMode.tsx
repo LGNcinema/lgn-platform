@@ -10,6 +10,8 @@ interface Props {
   capsule: CapsuleDetail;
   /** Leave the immersive view and return to the story page. */
   onExit: () => void;
+  /** "Reflect >" while the film plays: the story's Reflect tab. */
+  onReflect: () => void;
 }
 
 /** The frame's prompt, used when the capsule has none of its own. */
@@ -33,7 +35,7 @@ function parseAspectRatio(raw: string | undefined): number {
  *  instead, so at 1920x1080 the whole composition is on screen with nothing to
  *  scroll -- a pause before a film should not start with a scrollbar. The
  *  still is cropped with object-fit: cover to whatever shape that leaves. */
-export function WatchMode({ capsule, onExit }: Props) {
+export function WatchMode({ capsule, onExit, onReflect }: Props) {
   const film = capsule.film;
   const [watching, setWatching] = useState(false);
   const [posterIndex, setPosterIndex] = useState(0);
@@ -117,14 +119,20 @@ export function WatchMode({ capsule, onExit }: Props) {
   );
 
   return (
-    <div className="watch-mode" ref={rootRef}>
+    <div className={`watch-mode${watching && film ? ' is-watching' : ''}`} ref={rootRef}>
       {watching && film ? (
         <>
         {/* Not in the frame: once the card is gone, the page still needs a way
-            out. It sits in the top page margin, in the card label's style. */}
-        <button type="button" className="watch-mode-back lgn-label" aria-label="Back" onClick={onExit}>
-          &lt;
-        </button>
+            out, and on to the next step. Over the film for as long as it's on
+            screen, so both are there when it ends or leaves full screen. */}
+        <div className="watch-mode-links">
+          <button type="button" className="watch-mode-link" aria-label={`Back to ${capsule.title}`} onClick={onExit}>
+            &lt; {capsule.title}
+          </button>
+          <button type="button" className="watch-mode-link" onClick={onReflect}>
+            Reflect &gt;
+          </button>
+        </div>
         <div
           ref={stageRef}
           className="watch-mode-frame watch-mode-stage"

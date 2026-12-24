@@ -101,10 +101,21 @@
   margin-top: calc(32 * var(--vdp));
 }
 
-.cf-search-field {
-  width: 360px;
+/* One line at every width (Karson, 2026-12): the field gives way, never the
+   button. */
+.cf-search {
+  width: 100%;
+  justify-content: center;
 }
 
+.cf-search-field {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+
+.cf-search > .lgn-btn {
+  flex: none;
+}
 
 .cf-hero-note {
   margin-top: 16px;
@@ -318,6 +329,12 @@
   color: var(--text-grey);
 }
 
+/* Capitals switched off in the admin: as typed, but for the film's and the
+   director's names (FilmCredit). */
+.cf-card-credit.is-as-typed {
+  text-transform: none;
+}
+
 /* The frame's credit is all one weight. */
 .cf-card-credit .film-credit-name {
   font-weight: inherit;
@@ -431,54 +448,29 @@ button.cf-card--coming {
     --centre: 50%;
   }
 
-  .cf-search {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    max-width: 480px;
-  }
-
-  .cf-search-field {
-    width: 100%;
-  }
-
-  /* The button keeps its own width under the field, at its left edge. */
-  .cf-search > .lgn-btn {
-    align-self: flex-start;
-  }
 }
 
-/* The (i) demo button: a grey disc fixed at the bottom right of the home
-   page, on the grid margin. */
+/* The boxed "i", floating at the bottom right of the home page on the grid
+   margin (UX's mock: 24px square), in the panels' grey so it doesn't turn
+   white over them. */
 .cf-demo-btn {
   position: fixed;
   right: var(--grid-margin);
   bottom: 32px;
   z-index: 20;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--text-grey);
-  color: #fff;
-  font: inherit;
-  font-size: 18px;
-  font-weight: var(--weight-display);
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 150ms ease;
+  width: 24px;
+  height: 24px;
 }
 
-.cf-demo-btn:hover {
-  background: #5c5c5c;
+.cf-demo-btn:not(:hover) {
+  background: var(--panel);
 }
 
-.cf-demo-btn:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+/* An easier target than the box itself. */
+.cf-demo-btn::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
 }
 
 .cf-demo-dialog {
@@ -554,22 +546,11 @@ button.cf-card--coming {
 }
 
 :root[data-client='mobile'] .cf-search {
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: none;
   margin-top: 30px;
-  gap: 14px;
 }
 
 :root[data-client='mobile'] .cf-search-field {
-  width: 100%;
-}
-
-:root[data-client='mobile'] .cf-search-btn,
-:root[data-client='mobile'] .cf-search > .lgn-btn {
-  align-self: center;
-  min-width: 141px;
+  flex: 1 1 0;
 }
 
 :root[data-client='mobile'] .cf-hero-note {
@@ -651,15 +632,42 @@ button.cf-card--coming {
   left: calc(var(--grid-margin) / -2);
 }
 
-/* The (i): a little in from the corner, without a hover colour. */
+/* The "i", and "LGN Presents" over its arrow, level at the foot of the
+   first screen. The arrow scrolls away with the page; the button stays. */
 :root[data-client='mobile'] .cf-demo-btn {
   bottom: 24px;
+  font-size: var(--text-20);
 }
 
-:root[data-client='mobile'] .cf-demo-btn:hover {
-  background: var(--text-grey);
+:root[data-client='mobile'] .cf-hero {
+  position: relative;
 }
 
-:root[data-client='mobile'] .cf-demo-btn:focus-visible {
-  outline: none;
+/* A quiet callout rather than a button (UX, 2026-12): small and grey, no box.
+   The padding is only for the finger. */
+:root[data-client='mobile'] .cf-hero-cue {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px;
+  border: none;
+  background: none;
+  color: var(--text-grey);
+  font: inherit;
+  font-size: var(--text-12);
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+@media (hover: none) {
+  :root[data-client='mobile'] .cf-demo-btn:not(:active) {
+    background: var(--panel);
+    color: var(--primary);
+  }
 }

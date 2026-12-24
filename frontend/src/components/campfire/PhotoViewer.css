@@ -1,0 +1,43 @@
+/* Behind the film's photos, large (PhotoViewer.tsx). The popup keeps one size
+   whatever the photo's shape, so the links under it stay put. */
+.photo-viewer {
+  width: min(1400px, calc(100vw - 2 * var(--grid-margin)));
+}
+
+.photo-viewer-body {
+  margin-top: 20px;
+}
+
+.photo-viewer-photo {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 2 * var(--grid-margin) - 124px);
+  height: calc(100dvh - 2 * var(--grid-margin) - 124px);
+  max-height: 800px;
+  object-fit: contain;
+}
+
+.photo-viewer-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.photo-viewer-nav .lgn-link:hover {
+  color: var(--text-grey);
+  text-decoration-line: none;
+}
+
+.photo-viewer-nav .lgn-link:disabled {
+  visibility: hidden;
+}
+
+:root[data-client='mobile'] .photo-viewer-photo {
+  height: calc(100dvh - 260px);
+  max-height: none;
+}
+
+/* Links with a caret don't change when touched (UX). */
+:root[data-client='mobile'] .photo-viewer-nav .lgn-link:is(:hover, :active) {
+  color: var(--primary);
+}

@@ -51,8 +51,16 @@ class Settings(BaseSettings):
     SITE_PASSWORD: str = ""
 
     # --- Givebutter (app/givebutter.py) -------------------------------------
-    # For the Storyboard form's monthly-email box. Empty: that box does nothing.
+    # For the footer's newsletter form and the Storyboard form's monthly-email
+    # box. Empty: the newsletter form says it couldn't sign them up, and the
+    # box does nothing.
     GIVEBUTTER_API_KEY: str = ""
+
+    # --- Vercel's cache (app/edge_cache.py) ---------------------------------
+    # An access token for this project only: an admin's save clears the edge's
+    # copy of the content. Empty: the site catches up in about a minute.
+    VERCEL_PURGE_TOKEN: str = ""
+    VERCEL_TEAM_SLUG: str = "lgn4"
 
     # --- Geme ---------------------------------------------------------------
     # Geme, the Practice "Take It Inward" chat companion. Without an API key the

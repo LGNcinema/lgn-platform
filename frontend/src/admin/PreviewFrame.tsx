@@ -84,7 +84,17 @@ export function PreviewFrame() {
   if (new URLSearchParams(window.location.search).get('section') === 'cards') return <CardsPreview capsule={capsule} />;
 
   // Watch is immersive on the site too: no header or footer.
-  if (watching) return <WatchMode capsule={capsule} onExit={() => setWatching(false)} />;
+  if (watching)
+    return (
+      <WatchMode
+        capsule={capsule}
+        onExit={() => setWatching(false)}
+        onReflect={() => {
+          setWatching(false);
+          setSection('reflect');
+        }}
+      />
+    );
 
   const page =
     section === 'making' ? (
@@ -100,15 +110,13 @@ export function PreviewFrame() {
         leftFoot={
           <StoryFoot
             capsule={capsule}
-            section={section}
             onOpenMaking={hasBehindTheScenes(capsule) ? () => setSection('making') : undefined}
-            onAddToStoryboard={noop}
           />
         }
       >
         {section === 'watch' && <StoryWatch capsule={capsule} onEnterWatch={() => setWatching(true)} />}
-        {section === 'reflect' && <StoryReflect capsule={capsule} />}
-        {section === 'practice' && <StoryPractice capsule={capsule} />}
+        {section === 'reflect' && <StoryReflect capsule={capsule} onShare={noop} />}
+        {section === 'practice' && <StoryPractice capsule={capsule} onShare={noop} />}
       </StoryShell>
     );
 

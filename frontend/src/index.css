@@ -453,11 +453,71 @@ textarea.lgn-field {
   resize: vertical;
 }
 
-/* A guide version's dots in admin-written text (RichText): the glyph draws
-   large in most fonts, so it's set small, as in the guides popup. */
-.rich-dots {
+/* A guide version's dots, the same size and spacing wherever they appear
+   (GuideDots.tsx): the glyph draws large in most fonts, so it's set small. */
+.guide-dots {
+  flex: none;
+  margin-right: -2px; /* the last dot's letter-spacing */
   font-size: 9px;
   letter-spacing: 2px;
+}
+
+/* A list of versions, each line its dots then its text, the same gap after
+   every one's dots (UX: not lined up in a column); a wrapped line stays
+   under the text. */
+.guide-tiers {
+  margin: 1.4em 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-tiers li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.guide-tiers li + li {
+  margin-top: 0.5em;
+}
+
+/* A square boxed arrow, the button's box: the Storyboard row's "<" ">", and
+   Behind the film's cue that there is more below. */
+.lgn-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--primary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.lgn-arrow:hover:not(:disabled) {
+  background: var(--primary);
+  color: var(--bg-darker);
+}
+
+.lgn-arrow:disabled {
+  border-color: var(--text-grey);
+  color: var(--text-grey);
+  cursor: default;
+}
+
+.lgn-arrow:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ScrollCue's ">", turned to point down. */
+.scroll-cue-arrow {
+  transform: rotate(90deg);
 }
 
 /* Small caps labels: "STORY NO. 1", "FILM NO.1", "LIGHTPOLES". */
@@ -1773,7 +1833,7 @@ textarea.lgn-field {
 .grid-toggle-btn {
   position: fixed;
   bottom: 24px;
-  right: 24px;
+  left: 24px; /* clear of the "i" at the bottom right */
   z-index: 10000;
   background-color: #242424;
   border: 1px solid #454545;

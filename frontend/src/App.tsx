@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { GemeTuningPanel } from './components/GemeTuningPanel';
 import { SiteHeader, type AboutSubView, type SiteView } from './components/chrome/SiteHeader';
@@ -19,6 +19,7 @@ import { WatchMode } from './components/campfire/WatchMode';
 import { StoryReflect } from './components/campfire/StoryReflect';
 import { StoryPractice } from './components/campfire/StoryPractice';
 import { Storyboard } from './components/campfire/Storyboard';
+import { StoryboardStrip, type StoryTags } from './components/campfire/StoryboardStrip';
 import { VALID_STORY_SECTIONS, type StorySection } from './components/campfire/campfire';
 import type { CapsuleDetail, CapsuleSummary, GemeTuning } from './types';
 import { API_URL } from './api';
@@ -181,11 +182,13 @@ function App() {
   // Scoped to `currentView` on purpose: the About sub-views and the capsule
   // sections are tabs within a page, and yanking the page to the top when
   // someone switches tab is its own annoyance.
-  // A film page's "<" goes back to the LGN Presents section of the landing
+  // A film page's "< LGN Presents" goes back to the LGN Presents section of the landing
   // page, not its top (UX). Set just before the view changes.
   const scrollToPresents = useRef(false);
 
-  useEffect(() => {
+  // A layout effect, so a page that opens further down (Behind the film) has
+  // the last word.
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
     if (currentView === 'campfire' && scrollToPresents.current) {
       scrollToPresents.current = false;
@@ -298,20 +301,11 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // "Add to the storyboard" (Reflect and Practice) opens the
-  // Storyboard with its form already up; any other way onto the Storyboard
-  // opens it plain. Each request remounts the board, so it also works when
-  // the visitor is already on it.
-  const [storyboardWithForm, setStoryboardWithForm] = useState(false);
-  const [storyboardFormRequest, setStoryboardFormRequest] = useState(0);
-  useEffect(() => {
-    if (currentView !== 'storyboard') setStoryboardWithForm(false);
-  }, [currentView]);
-  const openStoryboardForm = () => {
-    setStoryboardWithForm(true);
-    setStoryboardFormRequest((n) => n + 1);
-    setCurrentView('storyboard');
-  };
+  // The Storyboard form on a film's page (StoryboardStrip), and what it opens
+  // tagged with; null while closed. Reflect's and Practice's "Share" open it
+  // too, with their circle.
+  const [addingStory, setAddingStory] = useState<StoryTags | null>(null);
+  useEffect(() => setAddingStory(null), [currentView, storySection]);
 
   const handleCapsuleSelect = (id: number) => {
     fetchData(id);
@@ -411,32 +405,52 @@ function App() {
             leftFoot={
               <StoryFoot
                 capsule={activeCapsule}
-                section={storySection}
                 onOpenMaking={hasBehindTheScenes(activeCapsule) ? () => setStorySection('making') : undefined}
-                onAddToStoryboard={openStoryboardForm}
+              />
+            }
+            storyboard={
+              <StoryboardStrip
+                key={activeCapsule.id}
+                capsule={activeCapsule}
+                films={allCapsules}
+                section={storySection}
+                adding={addingStory}
+                onAdding={setAddingStory}
+                onWatch={() => setStorySection('watch')}
               />
             }
           >
             {storySection === 'watch' && (
               <StoryWatch capsule={activeCapsule} onEnterWatch={() => setCurrentView('watch')} />
             )}
-            {storySection === 'reflect' && <StoryReflect capsule={activeCapsule} />}
-            {storySection === 'practice' && <StoryPractice capsule={activeCapsule} />}
+            {storySection === 'reflect' && (
+              <StoryReflect capsule={activeCapsule} onShare={(dimension, text) => setAddingStory({ engagement: 'reflect', dimension, text })} />
+            )}
+            {storySection === 'practice' && (
+              <StoryPractice capsule={activeCapsule} onShare={(dimension) => setAddingStory({ engagement: 'practice', dimension })} />
+            )}
           </StoryShell>
         );
       }
 
       case 'watch':
-        return <WatchMode capsule={activeCapsule} onExit={() => setCurrentView('capsule')} />;
+        return (
+          <WatchMode
+            capsule={activeCapsule}
+            onExit={() => setCurrentView('capsule')}
+            onReflect={() => {
+              setStorySection('reflect');
+              setCurrentView('capsule');
+            }}
+          />
+        );
 
       case 'storyboard':
         return (
           <Storyboard
-            key={storyboardFormRequest}
             capsule={activeCapsule}
             films={allCapsules}
             onOpenFilm={(id) => openStory(id)}
-            startWithForm={storyboardWithForm}
           />
         );
 

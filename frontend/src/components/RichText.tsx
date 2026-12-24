@@ -1,13 +1,16 @@
 import { Fragment, type ReactNode } from 'react';
+import { GuideDots } from './GuideDots';
 
 /**
  * Admin-written text: paragraphs separated by a blank line, single line breaks
  * kept, `**bold**` for a lead-in ("**The Library.** A growing...") and
  * `[text](https://...)` for a link -- or `[text](/?view=for-filmmakers)` for a
  * page on this site. A paragraph whose every line starts "- " is a list
- * (square bullets, as on Invest). A run of "●" (a guide version's dots) is set
- * small, as the popups draw them. Nothing else is interpreted, and no HTML is
- * ever injected: everything renders as React text.
+ * (square bullets, as on Invest). A run of "●" (a guide version's dots) is
+ * drawn as everywhere on the site (GuideDots), and a paragraph whose every line
+ * starts with them is laid out as the versions are in How these guides are made.
+ * Pasted arrows ("→") become ">", the site's only arrow (UX). Nothing else is
+ * interpreted, and no HTML is ever injected: everything renders as React text.
  */
 export function RichText({ text, className }: { text: string | null | undefined; className?: string }) {
   if (!(text ?? '').trim()) return null;
@@ -26,6 +29,19 @@ export function RichBlocks({ text }: { text: string | null | undefined }) {
     <>
       {paragraphs.map((p, i) => {
         const lines = p.split('\n').map((l) => l.trim());
+        const tiers = lines.map((l) => /^(?:- )?(●+)\s*(.*)$/.exec(l));
+        if (tiers.every((m) => m !== null)) {
+          return (
+            <ul key={i} className="guide-tiers">
+              {tiers.map((m, j) => (
+                <li key={j}>
+                  <GuideDots count={m[1].length} />
+                  <span>{inline(m[2])}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
         return lines.every((l) => l.startsWith('- ')) ? (
           <ul key={i} className="rich-list">
             {lines.map((l, j) => (
@@ -55,7 +71,8 @@ export const richLines = (text: string | null | undefined) =>
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/[^\s)]*)\)|(●+)|\n/g;
 
-function inline(text: string): ReactNode[] {
+function inline(raw: string): ReactNode[] {
+  const text = raw.replace(/[→➔➜⟶]/g, '>').replace(/[←⟵]/g, '<');
   const out: ReactNode[] = [];
   let last = 0;
   let key = 0;
@@ -76,9 +93,7 @@ function inline(text: string): ReactNode[] {
       );
     else if (m[4] !== undefined)
       out.push(
-        <span key={key++} className="rich-dots" aria-hidden="true">
-          {m[4]}
-        </span>,
+        <GuideDots key={key++} count={m[4].length} />,
       );
     else out.push(<br key={key++} />);
     last = m.index + m[0].length;

@@ -11,6 +11,9 @@ import type { GuideVersion } from '../../types';
 
 interface Props {
   capsule: CapsuleDetail;
+  /** "Share": the Storyboard form, tagged with this film, Reflect and the
+   *  circle, with what they wrote for it (see PRIVACY below). */
+  onShare: (dimension: Dimension, text: string) => void;
 }
 
 /** The question(s) for a circle: a reflection's `content`, or its title when
@@ -58,10 +61,12 @@ function buildCopy(title: string, month: string, dimension: Dimension, questions
  * PRIVACY -- the page promises "nothing you write is saved", so this component
  * makes NO network request with the visitor's text and stores nothing: answers
  * live in memory while the page is open (so opening another row keeps them),
- * and "Copy" puts one on the visitor's own clipboard. Anyone changing this:
- * keep it that way, or change the copy first.
+ * and "Copy" puts one on the visitor's own clipboard. "Share" hands one to the
+ * Storyboard form on this page, still in memory: they see it there, can edit or
+ * delete it, and it is only sent if they add the story themselves. Anyone
+ * changing this: keep it that way, or change the copy first.
  */
-export function StoryReflect({ capsule }: Props) {
+export function StoryReflect({ capsule, onShare }: Props) {
   const groups = useMemo(() => byDimension(capsule.reflections ?? []), [capsule.reflections]);
   const [answers, setAnswers] = useState<Partial<Record<Dimension, string>>>({});
   useEffect(() => setAnswers({}), [capsule.id]);
@@ -91,6 +96,7 @@ export function StoryReflect({ capsule }: Props) {
           questions={questionsFor(dimension)}
           capsuleId={capsule.id}
           version={version}
+          onShare={() => onShare(dimension, answers[dimension]?.trim() ?? '')}
         />
       )}
     />
@@ -106,11 +112,13 @@ interface AnswerProps {
   questions: string[];
   capsuleId: number;
   version: GuideVersion;
+  onShare: () => void;
 }
 
-/** One circle's question, the visitor's box, and "Copy" -- which turns into
- *  "Copied! Paste it somewhere safe—" until they type again (Figma popup 9). */
-function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version }: AnswerProps) {
+/** One circle's question, the visitor's box, then "Copy" and "Share". Copying
+ *  says so under them until they type again. "Share" opens the
+ *  Storyboard form with it filled in. */
+function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version, onShare }: AnswerProps) {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const fieldId = useId();
 
@@ -141,15 +149,11 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions, cap
         }}
       />
 
-      <div className="reflect-actions">
-        {copied === 'copied' ? (
-          <span className="lgn-btn reflect-copied" role="status">
-            Copied! Paste it somewhere safe—
-          </span>
-        ) : (
+      <div className="question-actions reflect-actions">
+        <div className="question-buttons">
           <button
             type="button"
-            className="lgn-btn reflect-save"
+            className="lgn-btn"
             onClick={async () => {
               const ok = await copyToClipboard(buildCopy(title, month, dimension, questions, text));
               setCopied(ok ? 'copied' : 'failed');
@@ -157,12 +161,14 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions, cap
           >
             Copy
           </button>
-        )}
-        {copied === 'failed' && (
-          <span className="reflect-status" role="status">
-            It couldn’t be copied automatically. Select your text to copy it.
-          </span>
-        )}
+          <button type="button" className="lgn-btn" onClick={onShare}>
+            Share
+          </button>
+        </div>
+        <p className="reflect-status" role="status">
+          {copied === 'copied' && 'Copied. Paste it wherever you keep things.'}
+          {copied === 'failed' && 'It couldn’t be copied automatically. Select your text to copy it.'}
+        </p>
         {questions.length > 0 && (
           <ImproveQuestion
             capsuleId={capsuleId}

@@ -106,30 +106,52 @@
   margin-top: 24.3px;
 }
 
-/* -- Exit while watching (not in the frame) -------------------------- */
-/* Sits in the top page margin, in the card label's style. The full margin
-   height is the hit target, so a 12px label is still easy to tap. */
+/* -- While the film plays (not in the frame) -------------------------- */
+/* Near-black all around it (Karson, 2026-12: no bright border), with "< (the
+   film's title)" and "Reflect >" in a bar over it. */
 
-.watch-mode-back {
-  position: absolute;
-  top: 0;
-  left: var(--grid-margin);
-  height: var(--grid-margin);
-  display: inline-flex;
+.watch-mode.is-watching {
+  --watch-bar: 48px;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: 0;
+  background: #111;
+}
+
+.watch-mode-links {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: 24px;
+  height: var(--watch-bar);
+}
+
+/* The bar's full height is the hit target. */
+.watch-mode-link {
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--primary);
+  color: #fff;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color 0.15s;
 }
 
-.watch-mode-back:hover {
+.watch-mode-link:last-child {
+  flex: none;
+}
+
+.watch-mode-link:hover {
   color: var(--text-grey);
 }
 
-.watch-mode-back:focus-visible {
-  outline: 2px solid var(--primary);
+.watch-mode-link:focus-visible {
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
@@ -142,8 +164,9 @@
   padding: 0;
   container-type: size;
   /* container-type: size needs a definite height, not just a min-height. */
-  height: calc(100vh - 2 * var(--grid-margin));
-  height: calc(100dvh - 2 * var(--grid-margin));
+  height: calc(100vh - var(--watch-bar) - var(--grid-margin));
+  height: calc(100dvh - var(--watch-bar) - var(--grid-margin));
+  min-height: 0;
 }
 
 .watch-mode-stage:focus {
@@ -155,10 +178,45 @@
   border-radius: 0;
 }
 
+/* -- Phones ---------------------------------------------------------- */
+/* The film's box is the film's own shape across the screen, never the
+   screen's height: iPhones measure that wrongly for a moment after full
+   screen, which left the film in a tall black box. */
+:root[data-client='mobile'] .watch-mode.is-watching {
+  --watch-bar: calc(64px + env(safe-area-inset-top));
+  padding-right: 0;
+  padding-left: 0;
+}
+
+:root[data-client='mobile'] .watch-mode-links {
+  align-items: flex-end;
+  padding: 0 var(--grid-margin);
+}
+
+:root[data-client='mobile'] .watch-mode-link {
+  height: 64px;
+}
+
+/* Links with a caret don't change when touched (UX). */
+:root[data-client='mobile'] .watch-mode-link:hover {
+  color: #fff;
+}
+
+:root[data-client='mobile'] .watch-mode:not(:fullscreen) .watch-mode-stage {
+  container-type: normal;
+  height: auto;
+  min-height: 0;
+}
+
+:root[data-client='mobile'] .watch-mode:not(:fullscreen) .watch-mode-player {
+  width: 100%;
+}
+
 /* -- Full screen (phones: "Ready to watch", see WatchMode.tsx) ------- */
-/* The page fills the screen in black, the player letterboxed across it,
-   "<" over its top left. */
-.watch-mode:fullscreen {
+/* The page fills the screen in black, the player letterboxed across it, the
+   links over its top. Turned on its side a phone is as wide as a desktop
+   window, so these can't key on the phone layout. */
+.watch-mode.is-watching:fullscreen {
   padding: 0;
   background: #000;
 }
@@ -169,14 +227,10 @@
   min-height: 0;
 }
 
-.watch-mode:fullscreen .watch-mode-back {
+.watch-mode:fullscreen .watch-mode-links {
+  position: absolute;
+  inset: 0 16px auto;
   z-index: 2;
-  left: 16px;
   height: 44px;
-  color: #fff;
-}
-
-/* Phones: "< Back" (as on the story pages). */
-:root[data-client='mobile'] .watch-mode-back::after {
-  content: '\00a0 Back';
+  padding: 0;
 }

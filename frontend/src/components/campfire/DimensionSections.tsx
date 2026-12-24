@@ -2,7 +2,8 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import './DimensionSections.css';
 import type { GuideVersion } from '../../types';
 import { DIMENSIONS, type Dimension } from './campfire';
-import { GUIDE_TIERS, tierDots } from './GuidesDialog';
+import { GuideDots } from '../GuideDots';
+import { GUIDE_TIERS, tierRank } from './GuidesDialog';
 
 interface Props {
   /** Closes the open section when the film changes. */
@@ -23,8 +24,8 @@ interface Props {
 /**
  * Self / Neighbor / World, the layout Reflect and Practice share in V3.
  * Figma: "Campfire—reflect", "Campfire—practice" -- three ruled rows with
- * the names in display type; one is open at a time ("v"), the others show
- * ">". All start closed (UX, 2026-11). Above them: a short intro and the
+ * the names in display type; one is open at a time ("Reflect v"), the others
+ * show "Reflect >", in grey: the word says what the arrow is for. All start closed (UX, 2026-11). Above them: a short intro and the
  * versions on offer, the one shown in black (UX, 2026-11-28).
  */
 export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion }: Props) {
@@ -51,7 +52,10 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, versio
                   onClick={() => setOpen(isOpen ? null : key)}
                 >
                   <span>{label}</span>
-                  <span className="dim-chevron" aria-hidden="true">{isOpen ? 'v' : '>'}</span>
+                  <span className="dim-chevron" aria-hidden="true">
+                    <span>{variant === 'reflect' ? 'Reflect' : 'Practice'}</span>
+                    <span>{isOpen ? 'v' : '>'}</span>
+                  </span>
                 </button>
               </h2>
               <div id={`${ids}-${key}`} className="dim-body" hidden={!isOpen}>
@@ -73,9 +77,7 @@ const versionLabel = (v: GuideVersion) => GUIDE_TIERS.find((t) => t.key === v)?.
 function VersionPicker({ versions, version, onVersion }: Pick<Props, 'versions' | 'version' | 'onVersion'>) {
   const tag = (v: GuideVersion) => (
     <>
-      <span className="dim-version-dots" aria-hidden="true">
-        {tierDots(v)}
-      </span>
+      <GuideDots count={tierRank(v)} />
       <span className="dim-version-name">{versionLabel(v)}</span>
     </>
   );

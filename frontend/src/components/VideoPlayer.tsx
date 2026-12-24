@@ -46,7 +46,10 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
   const posters = useMemo(() => posterCandidates(film, source), [film, source]);
   // Phones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
   // on iPhones, its embed not asking to play inline.
-  const mobile = useClient() === 'mobile';
+  // Kept as it was when the player opened: a phone turned on its side is as
+  // wide as a desktop window, and a new embed address would restart the film.
+  const client = useClient();
+  const [mobile] = useState(client === 'mobile');
 
   const [phase, setPhase] = useState<Phase>(autoStart ? 'active' : 'idle');
   const [embedLoaded, setEmbedLoaded] = useState(false);
@@ -154,7 +157,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Watch on {PROVIDER_LABEL[source.provider]} &#8599;
+                Watch on {PROVIDER_LABEL[source.provider]} &gt;
               </a>
             )}
           </div>

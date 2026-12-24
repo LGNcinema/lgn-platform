@@ -1,5 +1,5 @@
 /* StoryBehind -- "Behind the film". Figma "BEHIND THE FILM", at 1920:
-   - "<" as on the film page;
+   - "<" and the film's title, as on the film page;
    - the large picture x 40..1880, top y=274, ~1060 tall;
    - ~58px under it, two columns: the title (48 size) with the film's year /
      director / runtime, description and "+ Cast and Crew" at the left
@@ -14,11 +14,28 @@
   color: var(--primary);
 }
 
+.story-behind-top {
+  position: relative;
+  margin-top: calc(49.3 * var(--vdp));
+}
+
+/* At the foot of the picture, or of the window where it is shorter than the
+   picture: the page opens centred on it (StoryBehind.tsx). */
+.story-behind-cue {
+  position: absolute;
+  top: calc(min(100%, 50% + 50svh) - var(--control-height) - 32px);
+  left: calc(50% - var(--control-height) / 2);
+}
+
+/* Filled, to stand on the picture. */
+.story-behind-cue:not(:hover) {
+  background: var(--bg-darker);
+}
+
 .story-behind-hero {
   display: block;
   width: 100%;
   aspect-ratio: 1841 / 1060;
-  margin-top: calc(49.3 * var(--vdp));
   object-fit: cover;
   background: var(--panel);
 }
@@ -52,10 +69,11 @@
   margin-top: calc(58 * var(--vdp));
 }
 
+/* A narrow measure, so the text on the right has room beside it (UX). */
 .story-behind-description,
 .story-behind-film > .story-shell-cast {
   margin-top: 1.1em;
-  max-width: 520px;
+  max-width: max(260px, calc(380 * var(--dp)));
 }
 
 .story-behind-rights {
@@ -117,6 +135,21 @@
   list-style: none;
 }
 
+/* Each opens large. */
+.story-behind-photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.story-behind-photo-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .story-behind-photo {
   display: block;
   width: 100%;
@@ -155,8 +188,13 @@
   padding: 150px var(--grid-margin) 120px;
 }
 
-:root[data-client='mobile'] .story-behind-hero {
+:root[data-client='mobile'] .story-behind-top {
   margin-top: 20px;
+}
+
+:root[data-client='mobile'] .story-behind-description,
+:root[data-client='mobile'] .story-behind-film > .story-shell-cast {
+  max-width: none;
 }
 
 :root[data-client='mobile'] .story-behind-columns,

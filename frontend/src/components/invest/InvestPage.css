@@ -1,10 +1,8 @@
 /* Invest. Figma "INVEST", at 1920:
-   - left (x=40): "Invest" in the 48 size (now 36px), then the giving
-     details (~340 wide), the grey small print, and the Givebutter widget,
-     358 wide, under them (Justin);
+   - left (x=40): "Invest" in the 48 size (now 36px);
    - right (from the 660 line): the two-line intro, then Build / Share / Give
      as ruled rows with names in the 48 size and a 14px caret; an open row's
-     copy, bullet list and button below its name. */
+     copy, bullet list and button (Give: the giving form) below its name. */
 
 .invest {
   display: grid;
@@ -22,31 +20,10 @@
   line-height: var(--leading-display);
 }
 
-.invest-widget {
-  width: calc(358 * var(--dp));
-  min-width: 300px;
-  margin-top: calc(56 * var(--vdp));
-}
-
-.invest-side-text {
-  max-width: 330px;
-  margin-top: calc(44 * var(--vdp));
-}
-
-.invest-side-text p + p {
-  margin-top: 1.1em;
-}
-
-.invest-small {
-  max-width: 340px;
-  margin-top: 24px;
-  color: var(--text-grey);
-  font-size: var(--text-12);
-  line-height: 1.2;
-}
-
+/* Stops where the About pages, legal and For filmmakers do (x 660..1570). */
 .invest-main {
   min-width: 0;
+  max-width: calc(910 * var(--dp));
 }
 
 .invest-row {
@@ -54,9 +31,8 @@
 }
 
 /* The intro: its first line level with "Invest" beside it (capital tops
-   aligned), as wide as For Filmmakers', and more room before Build (UX). */
+   aligned), and more room before Build (UX). */
 .invest-intro {
-  max-width: calc(1010 * var(--dp));
   margin-top: 6px;
 }
 
@@ -131,12 +107,15 @@
     grid-template-columns: 1fr;
     row-gap: 40px;
   }
+
+  .invest-main {
+    max-width: none;
+  }
 }
 
 /* ---- Mobile (no frame yet: a POC in the mobile frames' type and
-   spacing). One column: the title, the intro and the Build / Share / Give
-   rows, then the Givebutter widget below them all (UX), then the gift and
-   tax lines at the foot. */
+   spacing). One column, in desktop's order: the title, the intro, the Build /
+   Share / Give rows. */
 :root[data-client='mobile'] .invest {
   display: flex;
   flex-direction: column;
@@ -144,25 +123,8 @@
   padding: 150px var(--grid-margin) 120px;
 }
 
-:root[data-client='mobile'] .invest-side {
-  display: contents;
-}
-
-:root[data-client='mobile'] .invest-title {
-  order: 0;
-}
-
-:root[data-client='mobile'] .invest-widget {
-  order: 3;
-  width: 100%;
-  min-width: 0;
-  /* The widget 38px under "Give", the same gap as "Invest" to its intro
-     (UX, 2026-12): 38px less the closed row's 44px under its name. */
-  margin-top: -6px;
-}
-
 :root[data-client='mobile'] .invest-main {
-  order: 2;
+  width: 100%;
   /* The intro close under "Invest" (UX, 2026-12). */
   margin-top: 32px;
 }
@@ -181,19 +143,6 @@
 
 :root[data-client='mobile'] .invest-row-text .rich-list li + li {
   margin-top: 12px;
-}
-
-:root[data-client='mobile'] .invest-side-text {
-  order: 4;
-  max-width: none;
-  margin-top: 104px;
-}
-
-:root[data-client='mobile'] .invest-small {
-  order: 5;
-  max-width: none;
-  /* Close under the gift lines (UX, 2026-12). */
-  margin-top: 20px;
 }
 
 :root[data-client='mobile'] .invest-row-toggle {

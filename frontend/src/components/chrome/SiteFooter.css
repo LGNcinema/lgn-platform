@@ -1,4 +1,4 @@
-/* Global footer. Figma "FOOTER V3" (at 1920):
+/* Global footer. Figma "FOOTER V3", then UX's mock of 2026-12 (at 1920):
    - a 1px rule from x=40 to x=1880; the footer is the page colour;
    - three columns on the 40 / 660 / 1280 lines (the last two measured from
      the page's centre, like the rest of the grid), their first lines ~28px
@@ -31,7 +31,8 @@
 .footer-logo {
   display: block;
   align-self: end;
-  width: calc(497 * var(--dp));
+  /* Scales with the page: the frame's 497px at 1920, never under 240. */
+  width: clamp(240px, calc(100vw * 497 / 1920), 497px);
   max-width: 100%;
   height: auto;
   padding: 0;
@@ -51,14 +52,59 @@
   outline-offset: 4px;
 }
 
+.footer-give {
+  margin-top: 24px;
+}
+
+.newsletter {
+  width: 100%;
+}
+
+.newsletter form,
+.newsletter-done {
+  margin-top: 10px;
+}
+
+.newsletter-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.newsletter .lgn-btn {
+  margin-top: 16px;
+}
+
+/* What went wrong, between the button and the small print. */
+.newsletter-hint:not(:empty) {
+  margin-top: 8px;
+}
+
+.newsletter-small {
+  margin-top: 8px;
+  color: var(--text-grey);
+  font-size: var(--text-12);
+  line-height: 1.2;
+}
+
+.newsletter-small button {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 .footer-list {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.footer-list--gap {
-  margin-top: 1.1em;
 }
 
 .footer-text {
@@ -90,7 +136,7 @@
   }
 
   .footer-logo {
-    width: 300px;
+    grid-column: 1 / -1;
   }
 }
 
@@ -101,10 +147,10 @@
   }
 }
 
-/* ---- Mobile (Figma mobile, the foot of every frame) ----
-   One column: the rule, the links, the contact lines and "Join us", each
-   group a blank line apart; the field across the column with "Submit" under
-   it; then the wordmark across the column, the EIN and the copyright. */
+/* ---- Mobile (UX's mock, 2026-12) ----
+   The rule; the links and the address side by side, "Give to LGN" under the
+   links; the newsletter form across the column; then the wordmark, the EIN
+   and the copyright. */
 :root[data-client='mobile'] .page-body > main {
   /* More room before the footer on every page (UX, 2026-12). */
   padding-bottom: 72px;
@@ -115,24 +161,29 @@
 }
 
 :root[data-client='mobile'] .footer-grid {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: fit-content(55%) minmax(0, 1fr);
+  column-gap: 16px;
   row-gap: 0;
 }
 
-:root[data-client='mobile'] .footer-list li + li {
-  margin-top: 8px;
+:root[data-client='mobile'] .col-newsletter,
+:root[data-client='mobile'] .footer-logo,
+:root[data-client='mobile'] .footer-bottom {
+  grid-column: 1 / -1;
 }
 
-:root[data-client='mobile'] .col-contact {
-  margin-top: 1.1em;
+/* Smaller than phones' body text, so the two columns fit (UX's mock). */
+:root[data-client='mobile'] .footer-list,
+:root[data-client='mobile'] .footer-text {
+  font-size: 14px;
 }
 
-:root[data-client='mobile'] .col-join {
-  margin-top: 2.2em;
+:root[data-client='mobile'] .col-newsletter {
+  margin-top: 40px;
 }
 
-:root[data-client='mobile'] .footer-join {
-  min-width: 118px;
+:root[data-client='mobile'] .newsletter-names {
+  margin-bottom: 16px;
 }
 
 :root[data-client='mobile'] .footer-logo {

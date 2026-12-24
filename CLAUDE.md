@@ -21,8 +21,10 @@ licensed font files (see Fonts).
   git-excluded `vite.cloud.config.ts` that merges `vite.config.ts` with that
   proxy and `define: { 'import.meta.env.VITE_API_URL': 'window.location.origin' }`;
   a bare `localhost:8000` API base breaks through the remote preview). The
-  container can't reach Neon's Postgres port; `tools/pull-neon`'s
-  `pull_neon.py` copies a Neon dev branch into SQLite over HTTPS instead. Run
+  container can't reach Neon's Postgres port, so two scripts in `backend/`
+  go over HTTPS instead: `pull_neon.py` copies a Neon dev branch into SQLite,
+  and `neon_migrate.py status|up --branch <name>` stands in for
+  `migrate.py --neon` (production also needs `--production`). Run
   `npm run fetch-fonts` first (`BLOB_READ_WRITE_TOKEN` is set in the cloud
   environment). Review with 1920px screenshots. The container is ephemeral:
   anything uncommitted is lost when the session ends, so say so before it does.
@@ -70,7 +72,8 @@ licensed font files (see Fonts).
   Give / Add to Storyboard mock): the logo, then About, Invest and Storyboard
   as text links at the top right, the current page underlined. The rest is
   in the footer ("FOOTER V3"). Dropdowns all start closed; text fields show
-  focus by the caret alone; back links are a bare "<".
+  focus by the caret alone; back links say where they go ("< LGN Presents",
+  "< (the film's title)").
 - Columns are measured from the page centre: header links, the home logo's
   "L", About/Invest body text and search fields start on the 660 line
   (`50% - 300 * var(--dp)`); `#root` is capped at 1920 and centred.
@@ -110,10 +113,15 @@ licensed font files (see Fonts).
   is derived at read time from `publish_at` (naive UTC). Use the server's
   `is_published`; public GETs serve published stories only.
 - Public read-only endpoints (stories, About / legal, shared texts, Witness,
-  storyboard) send `PUBLIC_CONTENT_CACHE` (main.py): fresh at Vercel's edge
+  storyboard) send `PUBLIC_CONTENT_CACHE` (`app/edge_cache.py`): fresh at Vercel's edge
   for 60s, then stale-while-revalidate for a week, so visitors rarely wait on
   a cold function or a sleeping Neon. The frontend fetches that text once per
   visit through `loadJson` (prefetch.ts), started at boot for the opening page.
+  Any admin write deletes the edge's copy by tag, so a save shows on the next
+  page load; needs `VERCEL_PURGE_TOKEN` (a project-scoped Vercel token) in
+  Vercel, else it shows after a minute and one visit. For a scheduled release the
+  stories' copies expire at `publish_at` (`_stories_cache`), so it shows on
+  time. Photos keep their own times.
 - Photos (story Behind the film photos, storyboard photos) are stored as bytea,
   shrunk in the browser before upload (WebP where the browser can make it,
   else JPEG; story pictures 3200px for the large one, 2000px otherwise),
@@ -132,12 +140,17 @@ licensed font files (see Fonts).
   Practice. (hover or focus; "Read more about how it works >" -> About >
   LGN Cinema), How these guides are made ("How guides work."; "For
   filmmakers >") and How "LGN Presents" works ("How it works."; "How we
-  choose our films >" -> About > FAQs), as UX confirmed. A grey (i) fixed
-  at the bottom right opens the demo video (`guide_texts` `demo_video_url`,
+  choose our films >" -> About > FAQs), as UX confirmed. A boxed "i", fixed
+  at the bottom right, opens the demo video (`guide_texts` `demo_video_url`,
   admin Site pages > Home page; "on its way" while empty). Film search is
   held until TMDB: the bar says so (`SearchSoon`), and For filmmakers and
   the Storyboard form offer LGN's films as chips (`LgnFilmChooser`).
-- **Home cards:** a story's card shows its uploaded poster (admin Details >
+- **"More below" arrow** (`ScrollCue`): small grey "LGN Presents" over a "v"
+  on phones' home page (down to that section; not on desktop, where it already
+  shows), a boxed "v" at the foot of desktop's Behind the film picture (that
+  page opens centred on the picture when it runs past the window).
+- **Home cards:** the logline is in capitals unless switched off (admin Site
+  pages > Home page, `guide_texts` `logline_caps`: "off"). A story's card shows its uploaded poster (admin Details >
   Poster, `capsule_photos` kind `poster`), else its video still, else the
   video's frame. The **video still** (admin Watch > Video still, kind
   `still`) is the picture on the Watch tab's player and behind the Watch
@@ -154,7 +167,8 @@ licensed font files (see Fonts).
   and World practice's buttons) is always offered beside it. Each tab shows
   the most specific first, with a caret to the other; the panel's top-left
   label is the story's most specific. Popups: How these
-  guides are made, Share, Need support? and + Cast and Crew. Reflect answers
+  guides are made, Share, Need support? and + Cast and Crew (on phones'
+  Reflect and Practice, "+ Film info": the date and logline with it). Reflect answers
   are never stored or sent (the copy promises "nothing you write is saved"):
   memory only, and "Copy" puts one on the clipboard. Practice: the
   instruction, then one grey bulleted list headed "For example:" (Universal,
@@ -183,20 +197,26 @@ licensed font files (see Fonts).
   the intro, each headed one a dropdown; `- ` lines make a list). "Last
   updated" is `legal_updated_at` in the snapshot: set by a publish that
   changes that text.
-- **Invest:** the Givebutter donation widget (`<givebutter-widget>`, script
-  in `index.html`; edited in Givebutter, not here) in the left column under
-  the giving details (on phones after the rows). The text
-  is `guide_texts` `invest_*` (admin Site pages > Invest); the row titles and
-  buttons are in the code.
-- **Footer "Join us":** a button opening Givebutter's signup form
-  (`<givebutter-widget id="L4E1vw">`) in a popup, loaded at the first open;
-  signups feed LGN's donor records and the monthly email
-  (`JoinDialog.tsx`). The Storyboard form's "Email me when each month's
-  film arrives" box adds the author through Givebutter's API instead
-  (`app/givebutter.py`: a contact subscribed to email, tagged "Monthly
-  email (Storyboard)"; `GIVEBUTTER_API_KEY` in Vercel, without it the box
-  does nothing; a failure never undoes the story). Givebutter needs both
-  names, so the Storyboard form requires them.
+- **Invest:** Build / Share / Give rows; the text is `guide_texts` `invest_*`
+  (admin Site pages > Invest), the row titles and buttons are in the code.
+- **Giving form** (`GiveWidget.tsx`): inside Invest's Give row, and in a popup
+  from the footer's "Give to LGN". Ours, not Givebutter's widget: it picks
+  the gift ($3.50 a month, "Join the crew", or an own amount; one-time is an
+  own amount only), and "Continue" opens the Givebutter campaign's checkout
+  in a new tab with `?amount=&frequency=` (Givebutter's API can't take
+  payments). The campaign's link is `guide_texts` `give_url` (admin Site
+  pages > Invest); while empty the form says online giving is on its way.
+  It must be a Form campaign offering one-time and monthly (ours is "Invest
+  in LGN"); the plain link keeps the gift, `/donate` on it drops it.
+- **Newsletter:** fields in the footer (`NewsletterForm.tsx`) ->
+  `/api/submissions/newsletter` -> Givebutter's contacts API
+  (`app/givebutter.py`: subscribed to email, tagged "Newsletter (footer)"),
+  which feeds LGN's donor records and the monthly email; nothing is kept
+  here. The Storyboard form's "Email me when each month's film arrives" box
+  goes the same way, tagged "Monthly email (Storyboard)". Both need
+  `GIVEBUTTER_API_KEY` in Vercel: without it the newsletter form says it
+  couldn't sign them up and the box does nothing. A failure never undoes a
+  story. Both forms require both names.
 - **For Filmmakers:** its text is `guide_texts` `filmmakers_intro` /
   `filmmakers_side` (admin Site pages > For filmmakers); claim-a-guide
   requests (`filmmaker_requests`) are reviewed in Feedback and requests >
@@ -213,14 +233,24 @@ licensed font files (see Fonts).
   Watch. Reflect. Practice., How "LGN Presents" works, How these guides are
   made, Need support?, Share, Go further's note and the Storyboard terms, as
   `guide_texts` `popup_*` keys rendered with `RichBlocks` / `RichInline` /
-  `richLines` (RichText.tsx; "●" runs draw small as `.rich-dots`). Titles,
+  `richLines` (RichText.tsx; "●" runs draw as `GuideDots`, the one
+  look for a version's dots everywhere; pasted arrows become ">"). Titles,
   buttons, form labels and the guide versions' names and dots stay in code.
+- **Storyboard on the film page** (`StoryboardStrip`): under all three tabs,
+  the film's stories three at a time (one on phones) and "Add your story",
+  the Storyboard's own form opened in place, tagged with the film and tab.
+  Reflect's and Practice's "Share" open it too, their circle tagged; Reflect's
+  fills in what they wrote, in memory only, sent only if they add the story. `stories.ts` loads stories for
+  both this and the Storyboard page.
+- **Watching:** near-black around the player, "< (title)" and "Reflect >"
+  over it.
 - **Behind the film** (`?section=making`): large picture; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)
   on the right, with a site-wide button under Intention and Process
-  (`guide_texts` `bts_*_button`); the gallery in rows of three. Each
+  (`guide_texts` `bts_*_button`); the gallery in rows of three, each photo
+  opening large (`PhotoViewer`). Each
   section has "Improve this section" (something to add or correct, where
   they learned it, a required email -> `section_feedback`, in Feedback with
   question feedback), ending "Made this film? Claim its guide >" (For
@@ -272,8 +302,7 @@ licensed font files (see Fonts).
   written approval before turning on publicly. Raised: TMDB search can return
   adult titles despite `include_adult=false`.
 - Vercel Hobby is non-commercial-use only; LGN probably needs Pro. Undecided.
-- Placeholders on screen until real copy: two Invest Give lines (in code),
-  People bios and one FAQ answer (admin-editable).
+- Placeholders on screen until real copy: People bios and one FAQ answer (admin-editable).
 - Practice: the instruction (first line, black) and "For example:" options
   (the rest, grey, bulleted). AI-started versions may later be generated
   automatically; for now the admin picks the version by hand.

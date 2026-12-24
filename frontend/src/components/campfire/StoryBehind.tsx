@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './StoryShell.css';
 import './StoryBehind.css';
-import type { CapsuleDetail } from '../../types';
+import type { CapsuleDetail, CapsulePhoto } from '../../types';
+import { ScrollCue } from '../ScrollCue';
+import { PhotoViewer } from './PhotoViewer';
 import { StoryPhoto } from './StoryPhoto';
 import { RichText } from '../RichText';
 import { CastCrewDialog } from './StoryDialogs';
@@ -44,13 +46,14 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
 /**
  * "Behind the film". Figma "BEHIND THE FILM", at 1920:
  *
- * "<" back to the film; the large picture x 40..1880; then two columns --
+ * "< (the film's title)" back to the film; the large picture x 40..1880; then two columns --
  * on the left the title (48 size), the film's year / director / runtime, its
  * description and "+ Cast and Crew" (the credits, in a popup), with the
  * copyright line and logo under them; on the right (the 660 line) "Behind
  * the film" and Filmmaker, Intention and Process as ruled rows, each label at
  * 660 and its text at 970 -- Intention and Process with a button that's the
- * same on every film for now. Then the gallery, three to a row.
+ * same on every film for now. Then the gallery, three to a row, each photo
+ * opening large (PhotoViewer).
  *
  * Every part comes from the admin's Behind the film tab and is left out when
  * empty.
@@ -70,10 +73,30 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
   const credits = capsule.bts_credits?.trim();
   const facts = filmFacts(capsule.film);
   const [castOpen, setCastOpen] = useState(false);
+  // The gallery photo open large.
+  const [viewing, setViewing] = useState<number | null>(null);
+  const photoButton = (photo: CapsulePhoto, i: number) => (
+    <button
+      type="button"
+      className="story-behind-photo-btn"
+      aria-label={`${photo.caption?.trim() || `Photo ${i + 1}`}: see it larger`}
+      aria-haspopup="dialog"
+      onClick={() => setViewing(i)}
+    >
+      <StoryPhoto photo={photo} className="story-behind-photo" framed />
+    </button>
+  );
 
-  // A section change keeps the scroll position; this page starts at the top.
+  // A section change keeps the scroll position. This page starts at the top,
+  // or, where the large picture runs past the window, centred on it (Justin,
+  // 2026-12).
+  const heroRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
+    const hero = heroRef.current?.getBoundingClientRect();
+    if (hero && hero.bottom > window.innerHeight) {
+      window.scrollTo(0, hero.top + (hero.height - window.innerHeight) / 2);
+    }
   }, [capsule.id]);
 
   return (
@@ -82,13 +105,19 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
         type="button"
         className="story-shell-back"
         aria-label={`Back to ${capsule.title}`}
-        data-label={capsule.title}
         onClick={onBack}
       >
-        &lt;
+        &lt; {capsule.title}
       </button>
 
-      {capsule.bts_hero && <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />}
+      {capsule.bts_hero && (
+        <div className="story-behind-top" ref={heroRef}>
+          <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />
+          {/* On desktop the picture fills the first screen and can look like
+              the whole page; on phones the text already shows under it. */}
+          {!mobile && <ScrollCue label="More about the film" target=".story-behind-columns" className="lgn-arrow story-behind-cue" />}
+        </div>
+      )}
 
       <div className="story-behind-columns">
         <div className="story-behind-film">
@@ -147,21 +176,20 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
             <SlideRow page={Math.min(photoPage, photos.length - 1)} count={photos.length} onPage={setPhotoPage} label="Photos">
               {photos.map((photo, i) => (
                 <li key={photo.id} inert={i !== Math.min(photoPage, photos.length - 1)}>
-                  <StoryPhoto photo={photo} className="story-behind-photo" framed />
+                  {photoButton(photo, i)}
                 </li>
               ))}
             </SlideRow>
           </div>
         ) : (
           <ul className="story-behind-gallery" aria-label="Photos from the making of the film">
-            {photos.map((photo) => (
-              <li key={photo.id}>
-                <StoryPhoto photo={photo} className="story-behind-photo" framed />
-              </li>
+            {photos.map((photo, i) => (
+              <li key={photo.id}>{photoButton(photo, i)}</li>
             ))}
           </ul>
         ))}
 
+      <PhotoViewer photos={photos} index={viewing} onIndex={setViewing} />
       {credits && (
         <CastCrewDialog open={castOpen} onClose={() => setCastOpen(false)} title={capsule.title} credits={credits} />
       )}

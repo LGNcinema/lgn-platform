@@ -1,0 +1,8 @@
+/* As wide as the form is on Invest, plus the popup's own padding. */
+.give-dialog {
+  width: calc(910 * var(--dp) + 41px);
+}
+
+.give-dialog-body {
+  margin-top: 28px;
+}

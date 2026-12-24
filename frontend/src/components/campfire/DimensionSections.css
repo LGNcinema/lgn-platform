@@ -4,7 +4,8 @@
      the intro's top level with the film title's; rules x 660..1837;
    - each name 48px, its line 2.65px under its rule; a closed row is 115px
      rule to rule;
-   - the chevron, 14px like every ">" (UX), at the row's top right;
+   - "Reflect >" / "Practice >", 14px like every ">" (UX), in grey at the
+     row's top right;
    - an open row's body starts 42.7px (Reflect) / 48.7px (Practice) under
      the name's line, and leaves 47.5 / 80.8 before the next rule. */
 
@@ -73,11 +74,6 @@ button.dim-version-option:focus-visible {
   outline-offset: 2px;
 }
 
-.dim-version-dots {
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-
 .dim-list {
   margin-top: calc(40 * var(--vdp));
 }
@@ -118,11 +114,22 @@ button.dim-version-option:focus-visible {
   outline-offset: 2px;
 }
 
+/* "Reflect >": its capitals level with the name's, so both sit the same
+   distance under the rule (UX). */
 .dim-chevron {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text-grey);
   font-size: 14px;
   font-weight: 400;
   line-height: 14px;
-  margin-top: 6px;
+  transition: color 0.15s;
+}
+
+.dim-toggle:hover .dim-chevron {
+  color: var(--primary);
 }
 
 .dim-body {
@@ -179,7 +186,7 @@ button.dim-version-option:focus-visible {
 }
 
 :root[data-client='mobile'] .dim-chevron {
-  margin-top: 4px;
+  margin-top: 6px;
   padding-left: 16px;
 }
 

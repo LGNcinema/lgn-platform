@@ -363,6 +363,14 @@ class StoryboardSubmissionCreate(BaseModel):
     photo: Optional[str] = Field(None, max_length=MAX_PHOTO_BASE64_CHARS)
 
 
+class NewsletterSignup(BaseModel):
+    """The footer's newsletter form. All three are required (checked in the
+    endpoint, for a friendly message)."""
+    first_name: str = Field("", max_length=60)
+    last_name: str = Field("", max_length=60)
+    email: str = Field("", max_length=254)
+
+
 class StoryboardSubmitted(BaseModel):
     """The author's receipt. `token` lets their browser check on this
     submission later (see StoryboardOwnStatus); it is shown only here."""
@@ -552,8 +560,8 @@ GUIDE_TEXT_KEYS = (
     "practice_intro", "practice_self", "practice_neighbor", "practice_world",
     "world_links", "bts_intention_button", "bts_process_button",
     "filmmakers_intro", "filmmakers_side", "witness_intro",
-    "invest_intro", "invest_build", "invest_share", "invest_give", "invest_side", "invest_small",
-    "demo_video_url",
+    "invest_intro", "invest_build", "invest_share", "invest_give", "invest_side", "invest_small", "give_url",
+    "demo_video_url", "logline_caps",
     "popup_wrp_lead", "popup_wrp_steps", "popup_presents_lead", "popup_presents_body",
     "popup_guides_intro", "popup_guides_universal", "popup_guides_ai", "popup_guides_lgn",
     "popup_guides_filmmaker", "popup_guides_outro", "popup_support", "popup_share",
@@ -586,9 +594,15 @@ class GuideTexts(BaseModel):
     invest_give: str = Field("", max_length=5000)
     invest_side: str = Field("", max_length=5000)
     invest_small: str = Field("", max_length=5000)
-    # The home page's (i) button: a Vimeo or YouTube link to the demo video
+    # The Givebutter campaign that "Continue" on the giving form opens (the
+    # form says online giving is on its way while this is empty).
+    give_url: str = Field("", max_length=1000)
+    # The home page's "i" button: a Vimeo or YouTube link to the demo video
     # (the button's popup says it is on its way while this is empty).
     demo_video_url: str = Field("", max_length=1000)
+    # The home page's film cards: "off" shows loglines as typed, anything else
+    # in capitals.
+    logline_caps: str = Field("", max_length=10)
     # The popups' text (Site pages > Popups;
     # migrations/20261210120000_popup_texts.sql).
     popup_wrp_lead: str = Field("", max_length=5000)

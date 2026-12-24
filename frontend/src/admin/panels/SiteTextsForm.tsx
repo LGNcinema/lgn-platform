@@ -7,15 +7,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { GuideTexts } from '../../types';
 import { adminFetch } from '../adminClient';
-import { Alert, Note, SaveBar, Section, TextArea } from './Fields';
+import { Alert, Note, SaveBar, Section, TextArea, Toggle } from './Fields';
 import { useSaveState } from './formState';
 
-export interface SiteTextField {
+interface SiteTextBase {
   key: keyof GuideTexts;
   label: string;
-  rows: number;
   help?: string;
 }
+
+/** Text, or an on / off switch stored as text: `off` when switched off, empty
+ *  (as before anyone sets it) when on. */
+export type SiteTextField = SiteTextBase & ({ kind?: 'text'; rows: number } | { kind: 'toggle'; off: string });
 
 export const FORMAT_HELP =
   'Leave a blank line between paragraphs; a single line break stays a line break. **Bold** and [text](https://...) work as on the About pages.';
@@ -60,16 +63,20 @@ export function SiteTextsForm({ title, fields }: { title: string; fields: SiteTe
       {loadError && <Alert>{loadError}</Alert>}
       {!draft && !loadError && <Note>Loading...</Note>}
       {draft &&
-        fields.map((f) => (
-          <TextArea
-            key={f.key}
-            label={f.label}
-            rows={f.rows}
-            help={f.help}
-            value={draft[f.key]}
-            onChange={(value) => setDraft((d) => (d ? { ...d, [f.key]: value } : d))}
-          />
-        ))}
+        fields.map((f) => {
+          const set = (value: string) => setDraft((d) => (d ? { ...d, [f.key]: value } : d));
+          return f.kind === 'toggle' ? (
+            <Toggle
+              key={f.key}
+              label={f.label}
+              help={f.help}
+              checked={draft[f.key] !== f.off}
+              onChange={(on) => set(on ? '' : f.off)}
+            />
+          ) : (
+            <TextArea key={f.key} label={f.label} rows={f.rows} help={f.help} value={draft[f.key]} onChange={set} />
+          );
+        })}
       {draft && <SaveBar dirty={dirty} save={save} onSave={onSave} onReset={() => setDraft(saved)} />}
     </Section>
   );
