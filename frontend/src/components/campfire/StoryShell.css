@@ -115,7 +115,9 @@
 }
 
 .story-shell-intro {
+  position: relative;
   padding-right: calc(40 * var(--dp));
+  padding-bottom: 36px;
 }
 
 .story-shell-title {
@@ -457,4 +459,18 @@
      never narrower than its own label, so the ">" can't be clipped. */
   width: max-content;
   min-width: 212px;
+}
+
+/* ------------------------------------------------- any film, not a story */
+
+/* Under a search bar of its own (a film opened from search): the bar takes the back arrow's place,
+   so there is no arrow and the panel follows the bar as it follows the arrow: the arrow's line and
+   the panel's own 49.3px margin, less what the bar is taller by. A film and a story open at
+   exactly the same height at every window size. */
+.story-shell--embedded {
+  padding-top: calc(49.3 * var(--vdp) + var(--text-36) * var(--leading-display) - var(--control-height));
+}
+
+.story-shell--embedded .story-shell-panel {
+  margin-top: 0;
 }

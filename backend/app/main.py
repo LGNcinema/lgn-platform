@@ -19,7 +19,8 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import geme, givebutter, models, schemas, site_gate
+from app import features, geme, givebutter, models, notify, schemas, site_gate
+from app.films_api import router as films_router
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
 
@@ -177,6 +178,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(films_router)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -1193,14 +1196,22 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
     if not feedback.reasons and not suggestion:
         noun = "practice" if feedback.section == "practice" else "question"
         raise HTTPException(status_code=422, detail=f"Choose what feels off, or suggest a better {noun}.")
-    capsule = db.query(models.Capsule).filter(
-        models.Capsule.id == feedback.capsule_id, _published_filter()
-    ).first()
-    if capsule is None:
-        raise HTTPException(status_code=404, detail="That story isn't available.")
+    if feedback.tmdb_id is not None:
+        # Any other film (Beyond the Screen): gone with the feature, like its pages.
+        if not features.beyond_enabled(db):
+            raise HTTPException(status_code=404, detail="Not found.")
+        capsule_id, film_title = None, _clean(feedback.film_title)
+    else:
+        capsule = db.query(models.Capsule).filter(
+            models.Capsule.id == feedback.capsule_id, _published_filter()
+        ).first()
+        if capsule is None:
+            raise HTTPException(status_code=404, detail="That story isn't available.")
+        capsule_id, film_title = capsule.id, capsule.title
     db.add(models.QuestionFeedback(
-        capsule_id=capsule.id,
-        film_title=capsule.title,
+        capsule_id=capsule_id,
+        tmdb_id=feedback.tmdb_id,
+        film_title=film_title,
         section=feedback.section,
         dimension=feedback.dimension,
         version=feedback.version,
@@ -1210,6 +1221,14 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
         credit_name=_clean(feedback.credit_name),
     ))
     db.commit()
+    notify.note(
+        f"LGN Library: an idea to improve a {feedback.section} ({film_title or 'a film'})",
+        f"Film: {film_title or 'unknown'}\nSection: {feedback.section}, {feedback.dimension}\n"
+        f"The {feedback.section} as shown: {feedback.question.strip()}\n"
+        f"What feels off: {', '.join(dict.fromkeys(feedback.reasons)) or '(nothing chosen)'}\n"
+        f"A better one: {suggestion or '(none given)'}\n\n"
+        "Nothing is public. Open the admin: Site pages > Feedback.",
+    )
     return {"ok": True}
 
 
@@ -1430,16 +1449,29 @@ def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session
         raise HTTPException(status_code=422, detail="Add your email, so we can follow up.")
     if not _EMAIL_RE.fullmatch(email):
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
-    capsule = db.query(models.Capsule).filter(
-        models.Capsule.id == feedback.capsule_id, _published_filter()
-    ).first()
-    if capsule is None:
-        raise HTTPException(status_code=404, detail="That story isn't available.")
+    if feedback.tmdb_id is not None:
+        # Any other film (Beyond the Screen): gone with the feature, like its pages.
+        if not features.beyond_enabled(db):
+            raise HTTPException(status_code=404, detail="Not found.")
+        capsule_id, tmdb_id, film_title = None, feedback.tmdb_id, _clean(feedback.film_title)
+    else:
+        capsule = db.query(models.Capsule).filter(
+            models.Capsule.id == feedback.capsule_id, _published_filter()
+        ).first()
+        if capsule is None:
+            raise HTTPException(status_code=404, detail="That story isn't available.")
+        capsule_id, tmdb_id, film_title = capsule.id, None, capsule.title
     db.add(models.SectionFeedback(
-        capsule_id=capsule.id, film_title=capsule.title, section=feedback.section, message=message,
+        capsule_id=capsule_id, tmdb_id=tmdb_id, film_title=film_title, section=feedback.section, message=message,
         source=_clean(feedback.source), email=email,
     ))
     db.commit()
+    notify.note(
+        f"LGN Library: something to add to Behind the film ({film_title or 'a film'})",
+        f"Film: {film_title or 'unknown'}\nSection: {feedback.section}\nWhat they know: {message}\n"
+        f"Where they learned it: {_clean(feedback.source) or '(not said)'}\nTheir email: {email}\n\n"
+        "Nothing is public. Open the admin: Site pages > Feedback.",
+    )
     return {"ok": True}
 
 

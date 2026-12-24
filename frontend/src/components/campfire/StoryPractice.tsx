@@ -5,8 +5,9 @@ import { splitLines } from '../../filmInfo';
 import { DimensionSections } from './DimensionSections';
 import { byDimension, DIMENSIONS, type Dimension } from './campfire';
 import { CalendarDialog, GoFurtherDialog } from './StoryDialogs';
-import { guideLinks, universalText, useGuideTexts, useSectionVersion } from './guide';
+import { capsuleSubject, guideLinks, universalText, useGuideTexts, useSectionVersion, type GuideSubject } from './guide';
 import { RichText } from '../RichText';
+import { guideFoot, guidePreface } from './GuideNotes';
 import { ImproveQuestion } from './ImproveQuestion';
 
 interface Props {
@@ -19,15 +20,21 @@ interface Props {
  * list of steps.
  */
 export function StoryPractice({ capsule }: Props) {
-  const groups = useMemo(() => byDimension(capsule.practices ?? []), [capsule.practices]);
+  const subject = useMemo(() => capsuleSubject(capsule), [capsule]);
+  return <PracticeSections subject={subject} />;
+}
+
+/** Practice for a story or for any other film. */
+export function PracticeSections({ subject }: { subject: GuideSubject }) {
+  const groups = useMemo(() => byDimension(subject.practices), [subject.practices]);
   const texts = useGuideTexts();
-  const { versions, version, setVersion } = useSectionVersion(capsule, 'practice');
+  const { versions, version, setVersion } = useSectionVersion(subject, 'practice');
   // splitLines, not split('\n'): seeded rows have historically stored the
   // separator as a literal backslash-n.
   const stepsFor = (dimension: Dimension) =>
     version === 'universal'
       ? splitLines(universalText(texts, 'practice', dimension))
-      : groups[dimension].flatMap((p) => splitLines(p.steps));
+      : groups[dimension].flatMap((p) => splitLines(p.steps ?? ''));
   const tipsFor = (dimension: Dimension) =>
     version === 'universal' ? [] : groups[dimension].map((p) => p.tips?.trim()).filter(Boolean);
   // Every World practice offers these, through "Go further", in place of
@@ -42,11 +49,13 @@ export function StoryPractice({ capsule }: Props) {
     <>
       <DimensionSections
         variant="practice"
-        resetKey={capsule.id}
+        resetKey={subject.id}
         intro={<RichText text={texts?.practice_intro} />}
         versions={versions}
         version={version}
         onVersion={setVersion}
+        preface={guidePreface(subject, version)}
+        foot={guideFoot(subject, version, 'practice')}
         renderBody={(dimension) => {
           const steps = stepsFor(dimension);
           const extras = [...steps.slice(1), ...tipsFor(dimension).flatMap((tip) => splitLines(tip))];
@@ -64,7 +73,8 @@ export function StoryPractice({ capsule }: Props) {
                   <p>{version === 'universal' || version === 'ai' ? 'For example:' : 'Tips:'}</p>
                   <ul>
                     {extras.map((item, i) => (
-                      <li key={i}>{item.replace(/^(for example|tips?)[,:]?\s*/i, '')}</li>
+                      // The page supplies the heading and the bullets: drop a typed "For example:", "Tips:", "1." or "-".
+                      <li key={i}>{item.replace(/^(for example|tips?)[,:]?\s*/i, '').replace(/^(\d+[.)]|[-•*])\s+/, '')}</li>
                     ))}
                   </ul>
                 </div>
@@ -80,7 +90,9 @@ export function StoryPractice({ capsule }: Props) {
                   </button>
                 )}
                 <ImproveQuestion
-                  capsuleId={capsule.id}
+                  capsuleId={subject.capsuleId}
+                  tmdbId={subject.tmdbId}
+                  filmTitle={subject.title}
                   section="practice"
                   dimension={dimension}
                   version={version}
@@ -97,8 +109,9 @@ export function StoryPractice({ capsule }: Props) {
       <CalendarDialog
         open={calendarFor !== null}
         onClose={() => setCalendarFor(null)}
-        title={capsule.title}
-        storyId={capsule.id}
+        title={subject.title}
+        storyId={subject.capsuleId}
+        filmLink={subject.tmdbId ? `${window.location.origin}/?view=film&tmdb=${subject.tmdbId}` : undefined}
         circle={DIMENSIONS.find((d) => d.key === calendarFor)?.label ?? ''}
         steps={calendarSteps}
       />

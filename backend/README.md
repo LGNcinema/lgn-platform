@@ -106,6 +106,17 @@ Responses: `401` for a wrong password or a missing/expired/tampered token,
 | `POST` | `/api/admin/capsules/{id}/{collection}` | → 201 |
 | `PATCH` | `/api/admin/{collection}/{item_id}` | Partial update. |
 | `DELETE` | `/api/admin/{collection}/{item_id}` | → 204 |
+| `GET` / `PUT` | `/api/admin/features/beyond-the-screen` | The visitor on/off switch for *Beyond the Screen* (below). `PUT {"enabled": true}` or `false` saves the choice; `null` goes back to the `BEYOND_THE_SCREEN_ENABLED` default. |
+| `GET` / `POST` | `/api/admin/films` | The outside films LGN has touched; `POST {"tmdb_id"}` adds one. `GET /api/admin/films/search?q=` searches TMDB to find it. |
+| `GET` / `PATCH` / `DELETE` | `/api/admin/films/{tmdb_id}` | One film's settings (handling, care note, logline), LGN's questions and its AI-started guide (`guide`, plus the guide as rows in `ai` to start from). `DELETE …/ai` starts the guide over (refused once LGN has edited it by hand). |
+| `PUT` | `/api/admin/films/{tmdb_id}/prompts/{kind}` | **Replaces** LGN's whole `reflect` or `practice` set for a film in one transaction: `{"items": [{"dimension": "self", "content": …}]}`; a practice item's `steps` is its sentence on the first line, then its examples. One item per circle at most; an empty list removes LGN's set. This is what the admin screen saves with. |
+| `POST` / `PATCH` / `DELETE` | `/api/admin/film-prompts[/{id}]` | LGN's questions one row at a time, for API clients. A film is required: Universal is the site-wide guide (`/api/guide`, Site pages > Universal guide). |
+| `GET` / `PATCH` / `DELETE` | `/api/admin/film-feedback[/{id}]` | The visitor inbox. `?types=not_found,suggestion` leaves out reports, which live in the review queue. |
+| `GET` | `/api/admin/film-review` | The review queue: held films, guides waiting for review and films with an open report, reports first. `?status_filter=reported\|all\|<status>` and `?tag=` browse the rest. |
+| `GET` / `POST` | `/api/admin/film-review/{tmdb_id}[/{action}]` | One film's pipeline state in full (brief, guide, review, tags, reports). Actions: `approve`, `confirm`, `clear`, `restore`, `run`; clear, restore and run run the pipeline in the request. |
+| `PATCH` | `/api/admin/film-review/{tmdb_id}/guide` | LGN edits by hand: the guide's text (generation then never overwrites it), the Watch and stand-taking notes, the Storyboard switch. |
+| `GET` / `PUT` / `POST` | `/api/admin/film-ai/prompts[/{name}[/activate/{version}]]` | The three prompts, versioned: save new wording or make an old version active again. |
+| `GET` | `/api/admin/film-ai/runs`, `/api/admin/film-ai/cost` | The generation log (`?tmdb_id=`, `?full=true`) and the cost summary (today, 7 days, all time, the daily cap). |
 
 `{collection}` is one of `reflections`, `practices`.
 
@@ -131,8 +142,13 @@ pre-existing content writes, which used to be open to the internet —
 
 Intentionally public: **all** `GET` endpoints, and the visitor submission
 routes `/api/submissions/contact`, `/api/submissions/film`,
-`/api/submissions/reflection`, `/api/submissions/storyboard` — the public
-website posts to these anonymously and must keep working.
+`/api/submissions/reflection`, `/api/submissions/storyboard`,
+`/api/submissions/film-feedback` — the public website posts to these
+anonymously and must keep working.
+
+The *Beyond the Screen* routes (`/api/films/*` and `film-feedback`) are public
+but answer `404` while the feature switch is off. `GET /api/features` (what the
+site should show) is always public and never cached.
 
 Public and open are not the same thing, though: the public capsule `GET`s serve
 **only published capsules**. See *Capsule publication* below.
@@ -252,6 +268,12 @@ Settings live in `app/config.py` and are read from `backend/.env` (gitignored) o
 the environment. `DATABASE_URL` defaults to local SQLite; `ANTHROPIC_API_KEY`
 enables the Geme chat (`/api/geme/*`) and leaves it disabled when unset. See the
 [Geme section of the root README](../README.md#geme-practice--keep-exploring--take-it-inward).
+*Beyond the Screen* adds `TMDB_READ_ACCESS_TOKEN` (or `TMDB_API_KEY`),
+`BEYOND_THE_SCREEN_ENABLED`, `FILM_AI_ENABLED`,
+`FILM_AI_MONTHLY_CAP`, the model settings (`FILM_AI_{RESEARCH,WRITING,REVIEW}_MODEL`,
+`FILM_AI_MAX_SEARCHES`; the key is Geme's `ANTHROPIC_API_KEY`) and the alert settings
+(`FILM_ALERT_EMAILS`, `RESEND_API_KEY`); each is explained in `.env.example` and
+under *Beyond the Screen* below.
 
 Try a turn without the UI:
 ```bash
@@ -259,3 +281,156 @@ curl -s -X POST http://localhost:8000/api/geme/chat \
   -H "Content-Type: application/json" \
   -d '{"capsule_id": 1, "messages": []}'
 ```
+
+
+## Beyond the Screen (proof of concept)
+
+Search any film and Reflect / Practice on it, without the film embedded.
+
+- **On/off switch.** Admin portal -> Go Beyond films -> *Visitor access*. Off hides the film search,
+  every film page and the About page's Credits tab (where TMDB is credited), and the public film
+  endpoints answer 404; the admin keeps working. The saved choice lives in the `site_settings` table, so each database (staging, production)
+  has its own. If nothing is saved it follows `BEYOND_THE_SCREEN_ENABLED` (default **off**).
+- **Database.** Locally the dev bootstrap's `create_all` makes the tables. Anything migration-driven
+  (`DB_BOOTSTRAP=false`, i.e. Neon) needs `migrations/20261219120000_beyond_the_screen.sql`
+  (`migrate.py up --neon <branch>`): every film table in its final shape, plus a `tmdb_id` on
+  `question_feedback` and `section_feedback`. It is additive and idempotent, so it runs before the deploy.
+  Universal is **not** stored here: it is main's site-wide guide (`/api/guide`), the same as on every story.
+- **Watch tab (non-LGN films).** The picture is a still from TMDB (its "backdrops": the best-voted
+  one with no text on it, else the poster, else a title card). Play opens **Where to watch**
+  (`GET /api/films/{id}/watch?region=US`): TMDB's watch-provider data, which TMDB sources from
+  **JustWatch and requires be credited** (the panel's footer and the About -> Credits tab; TMDB
+  revokes the key otherwise). TMDB names the services but gives no link to the film on them, so each
+  button is that service's own **search for the title**, built on the server from the TMDB provider id
+  (`app/watch_links.py`; ~90% of real buttons). A service it doesn't know opens TMDB's page instead.
+  To add one: add its search address and a test there. Stills are TMDB publicity art: TMDB does not own them, so ask TMDB about
+  them in the approval email. "How this film was made" is hidden for these films until it has content.
+- **TMDB.** With no credentials and `ENV=development`, search answers from a built-in sample of films
+  (`app/tmdb.py`). Put `TMDB_READ_ACCESS_TOKEN` (or `TMDB_API_KEY`) in the git-ignored `.env` for real
+  data, and check it with `python -m app.tmdb "the godfather"` (prints results, never the key).
+- **AI-started guides** (the doc "LGN Library: AI-Started Guides (v2)", 14 Dec 2026, which replaces v1). The
+  goal is that nearly every film gets one (about 99% of films rated up to R), so nothing waits for a person.
+  The first time someone opens a film, the page asks the server to start its guide; the job is **research**
+  (with web search; the brief is stored and never shown) -> **writing** (per circle a reflection and a
+  practice, and three examples under the practice, one to each slot) -> **review**, rewritten up to five times
+  (`MAX_DRAFTS` = six drafts in all; the doc says one rewrite, but on real runs a draft passes about a third of
+  the time and costs half a cent, against five cents for research) while a draft breaks a stopping check. It
+  ends as `published`, `universal_only`, `held` or `excluded` (`confirmed_harmful` once LGN confirms a held
+  film). The code is `app/film_pipeline.py` (the flow and what LGN's actions do), `app/film_llm.py` (the model
+  calls), `app/film_prompt_store.py` (the three prompts, versioned and editable in the admin, seeded from
+  `app/film_ai_prompts.py`, which is the doc's text), `app/film_eligibility.py` (the rating rules) and
+  `app/notify.py` (email).
+  - **Four flags; everything else is a tag.** A viewer only ever meets these. `excluded`: rated NC-17 or X,
+    marked adult by TMDB, or research sets `beyond_r`; it is never in search, and its page is "This film isn't
+    in our Library" (LGN can restore it, which skips the beyond-R check from then on). `held`: research sets
+    `harmful_by_design`, which it does only when that is widely documented; the page is the hold note and a
+    text box, with no Universal questions, no AI guide and no Storyboard, and LGN is emailed. LGN then confirms
+    it (the stand-taking note) or clears it. `heavy`: research rates the weight "significant" or "heavy"; the
+    page shows the standard heavy-film note above the guide, never a list of reasons. `ai_off`: LGN's switch
+    (a film's handling): Universal only, no toggle, no message, and generation never runs. What else research
+    finds is a *tag* for LGN: stored in the brief, copied to `film_guides.tags` so the admin can search by it,
+    never shown, never a hold (format, family, faith-based, light tone, horror, contested, real events,
+    original language, dated portrayals, production harm, maker conduct).
+  - **Universal only.** A guide that fails review on every draft stays on Universal (`failed_review`; its last
+    draft is kept for LGN to edit and publish, and LGN is emailed). So does a film research couldn't confirm
+    or find enough about (`insufficient_research`), and one the model keeps failing on (`technical_failure`,
+    LGN emailed). Under the Universal questions the page says it couldn't find enough to start its own guide.
+  - **The code decides what stops a guide.** Prompt 3 is the doc's checklist, except that it files each issue
+    under the check it breaks instead of passing or failing itself (the one deliberate change from the doc's
+    wording). `film_pipeline.py` decides what each check means. `STOPPING_CHECKS` protect a viewer or the
+    film's facts: `naming` (a real person, event or work that isn't in the research's `verified_namable`),
+    `common_ground`, `safety` and `examples`; a draft that breaks one is rewritten. `POLISH_CHECKS` are craft:
+    `accuracy` (any other detail that doesn't match the research: on real runs, mostly a small invented
+    detail in one example, and the page says the guide was drafted by AI and offers a Report link), `heart`,
+    `pairs`, `shapes`, `circles`, `verdict` (the doc's language rule on verdicts on the viewer, filed apart so LGN
+    can see it), `language` and `freshness`; they go to the writer when it rewrites, are kept for LGN to read
+    (the review panel in the admin) and never hold a guide. A film's rating plays no part here: how heavy the
+    research finds a film predicts its review far better, and most films outside the US have no US rating. An issue filed under "other", or under a name the code doesn't
+    know, stops. The model's own sense of how serious an issue is isn't read. Which check sits on which list is
+    a policy choice: change the tuples and the review prompt's CHECKS section together (a test checks they name
+    the same checks), and keep that section if the prompt is edited in the admin. A few of the doc's rules need
+    no model, so `lint_guide` checks them on the draft itself: exactly three examples, one to each slot, and
+    the word "worth" stop it; comfort words, glossy words, exclamation points, a sentence that ends in "it" and
+    an example that doesn't start "If" are notes for the writer.
+  - **Two small additions to the doc's flow.** The message that carries the brief to the writer adds one line,
+    the doc's own ACCURACY check said to the writer ("use only the people, moments and details the brief
+    states"): without it each rewrite tended to add a scene of its own. And an answer that is nearly JSON is
+    read rather than thrown away (`_extract_json`): fences and talk around it, anything after the object
+    closes, a comma before a closing brace, and a string whose opening quote was left off. Research is the
+    one step that can't be held to a schema, and a failed one is the dearest to run again.
+  - **A job runs in steps and resumes.** Each step is saved before the next, a lease keeps it to one job per
+    film, and the page asks again while it waits. A request works on a job for `JOB_BUDGET` (150 s) at most,
+    then stops between steps and frees the lease, so the next ask carries on at once: a function is stopped at
+    300 s (`maxDuration` in `vercel.json`), and a job stopped mid-step would stay locked until its lease lapsed.
+    The command line asks for no limit.
+  - **A monthly cap that rolls over.** `FILM_AI_MONTHLY_CAP` (films, default 1500) bounds the jobs *visitors*
+    start. Each day adds an equal share of the month's cap, what a day doesn't use rolls over, and the count
+    starts again on the 1st. Nothing is stored for it: the run log is the count (`monthly_allowance`,
+    `runs_this_month`). Past it, a new film stays on Universal until tomorrow's share arrives. LGN's own runs
+    from the admin don't count, and a job that resumes isn't a new one.
+  - **The page** has a state for each of these (`/api/films/{id}/prompts` sends `guide.hold`, `heavy`,
+    `not_enough_info`, `experimental` and `building`; an excluded film's pages answer 404 "excluded"). While a
+    job runs it says "We're starting a guide for this film.": the step it is on (research, writing or review; a
+    rewrite is writing again), the seconds since it started, and how long a guide usually takes (the median of
+    the last 20 finished guides, 45 s to 7 min, 2 min until there are three). The page draws a line and a time
+    from that, and turns into "Your guide is ready" with a "Read it" button when the guide arrives: it never
+    switches the reader to it by itself. The AI-started guide opens with a preface whose "reporting a problem"
+    opens the Report window (one optional field, then an email to LGN with the film, the page and the reason).
+  - **Prompt revisions reach databases that already seeded.** The prompts live in `film_ai_prompts`
+    (version 1 is the seed text). When the seed wording changes, a database still running an *unedited*
+    seed gets the new wording as its next version, once; a prompt LGN has edited, or gone back from on
+    purpose, is never touched (`ensure_seeded` in `film_prompt_store.py`).
+  - **What reaches a model:** the film's title and year, plus director and a short overview when TMDB
+    has them (the scope TMDB approved in writing). Never cast, genres, images or a visitor's writing
+    (`tests/test_film_anthropic.py` checks the request itself). `FILM_AI_ENABLED` is the kill switch (unset:
+    on in development, off elsewhere); a real model also needs `ANTHROPIC_API_KEY` (Geme's). Without a key,
+    development answers with
+    clearly marked `[Sample]` guides (every scenario in the doc's acceptance list), so the whole flow
+    can be tried for free.
+  - **Models.** Claude, through Anthropic's SDK and the `ANTHROPIC_API_KEY` Geme already uses (no other
+    service), with Anthropic's own web search for the research step: $0.01 a search, and
+    `FILM_AI_MAX_SEARCHES` caps a research turn. Name a model per step (`claude-haiku-5-5`):
+    `FILM_AI_RESEARCH_MODEL`, `FILM_AI_WRITING_MODEL`, `FILM_AI_REVIEW_MODEL` (review can be cheaper).
+    Anthropic reports tokens and searches, not dollars, so the logged cost is worked out from list prices
+    (`ANTHROPIC_PRICES` in `film_llm.py`; a model that isn't in it has no cost, never a guess). Newer Claude
+    models reason before they answer, and that counts toward `max_tokens` (a first trial on Haiku 5.5 was
+    cut off mid-JSON), so each call is allowed `THINKING_HEADROOM` more than the step's own limit.
+    Writing and review answer under a JSON Schema (`GUIDE_SCHEMA`, `REVIEW_SCHEMA` in `film_pipeline.py`:
+    structured outputs), so they can't come back as malformed JSON: without it Haiku 5.5's review did about
+    half the time. Research searches the web, and a search's citations can't be combined with a schema, so it
+    is read as before, except that a comma left before a closing brace (a slip that threw away one
+    complete answer in fifteen) is ignored. Any other malformed answer is retried, as before.
+  - **Try models from the command line** (a dry run by default: nothing is saved, nothing emailed):
+    `python -m app.film_ai_cli doctor` (what a real run still needs), `... models` (cheapest first, with
+    prices), `... run "Aftersun" --year 2022 --research-model ... --writing-model ... --review-model ...`,
+    `... acceptance` (the doc's thirteen acceptance films, each with its expected result), `... prompts`.
+    Add `--stub` for the sample model, `--json FILE` to keep everything a run produced, `--save` to use
+    the real database. The tool signs in with `ANTHROPIC_API_KEY` or, with none, with the `ant auth login`
+    profile on your machine (the Anthropic SDK finds it by itself). The server needs the key. The one
+    exception is development on your own machine: `FILM_AI_USE_LOGIN=true` lets a server running there use
+    your login too, so a film page can be tried end to end with no key. Docker can't see the login, and it
+    does nothing on Vercel.
+  - **A first real run on a cheap model:** (1) `ant auth login` (or `ANTHROPIC_API_KEY` in `backend/.env`);
+    (2) `doctor` should say Ready; (3) `models` lists what is on offer, cheapest first; (4) `run "Paddington 2"
+    --year 2017 --model claude-haiku-5-5 --json /tmp/run.json`. Set `FILM_AI_MODEL=<model>` in `backend/.env`
+    *before* the site can start a job (a step with no model chosen runs on `GEME_MODEL`, the chat model,
+    which is probably the priciest) and restart the API. The research step costs most (searches are billed
+    on top of tokens); a small model may break the JSON or the rules, which the run says plainly, and that
+    is the information a trial is for.
+  - **Every run is logged** (`film_ai_runs`): the model, input, output, tokens, searches and cost of each
+    step, any draft that failed review with the reasons, and errors (Admin > Prompts and cost).
+  - **Email** (`app/notify.py`, Resend's HTTP API: the wiring that was already here, no new dependency). An
+    *alert* goes out when a film is held, a guide fails review, the model keeps failing on a film, or a viewer
+    reports a page (the email carries the film, the page and the reason if one was given; the page stays as
+    it is). A *note* is the same email without the alert: a suggestion from "Improve this" on a question,
+    a practice or a Behind the film section. Both are sent only when `FILM_ALERT_EMAILS` and
+    `RESEND_API_KEY` are set, and what viewers send is stored for the admin either way.
+  - **In the admin** (Go Beyond films): *Films* (find or add one; its handling, Normal or AI-started guide
+    off; a care note, which replaces the standard heavy-film note; a logline; the Beyond the Screen interview
+    link), *Review* (lists of held films, films on Universal after a failed review, excluded films and
+    reported pages, any other status one filter away, searchable by tag; per film Publish, Confirm, Clear,
+    Restore, Exclude, Start over and Run now, the guide's text to edit by hand, the stand-taking note, the
+    Watch note and the Storyboard switch), *Prompts and cost*, and the *Inbox*. A guide LGN has edited is never
+    overwritten by generation, and there is no batch regeneration.
+- **TMDB has approved** in writing every use here, AI included (its terms require that approval).
+- Tests: `uv run pytest` (from `backend/`).

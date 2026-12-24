@@ -1,0 +1,399 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './FilmPage.css';
+import { StoryShell, WatchFoot, type ShellFilm } from '../campfire/StoryShell';
+import { ReflectSections } from '../campfire/StoryReflect';
+import { PracticeSections } from '../campfire/StoryPractice';
+import { storyVersion, type GuideSubject } from '../campfire/guide';
+import type { StorySection } from '../campfire/campfire';
+import type { GuideVersion } from '../../types';
+import { BeyondSearch } from './BeyondSearch';
+import { FeedbackDialog } from './FeedbackDialog';
+import { FilmBehind } from './FilmBehind';
+import { FilmWatch } from './FilmWatch';
+import { GuideProgress } from './GuideProgress';
+import { HoldPanel } from './HoldPanel';
+import {
+  FilmApiError,
+  fetchFilm,
+  fetchFilmPrompts,
+  filmCredits,
+  filmFactLines,
+  guideComing,
+  isExcluded,
+  startFilmAi,
+  type FilmDetail,
+  type FilmPrompt,
+  type FilmPromptsResponse,
+  type PromptKind,
+} from './beyond';
+
+interface Props {
+  tmdbId: number;
+  onBackToCampfire: () => void;
+  /** The search above the film opens another one. */
+  onOpenFilm: (tmdbId: number) => void;
+  /** One of LGN's own stories turns out to be this film: go to its full page. */
+  onOpenStory: (capsuleId: number) => void;
+  /** "For filmmakers >" in "How these guides are made". */
+  onOpenFilmmakers?: () => void;
+}
+
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'ready'; film: FilmDetail }
+  | { kind: 'excluded' }
+  | { kind: 'notfound' }
+  | { kind: 'error'; message: string };
+
+const KINDS: PromptKind[] = ['reflect', 'practice'];
+
+/** The standard note above the guide of a film research rated significant or heavy. Never a list of reasons. */
+const HEAVY_NOTE = 'This film carries weight. Go at your own pace, and tap “Need support?” anytime.';
+
+// Research, writing and review take a few minutes, and the page keeps the job moving while it waits.
+const POLL_MS = 3000;
+const POLL_MAX = 200;
+// How long a guide usually takes, until the server says (it works it out from the last ones built).
+const USUAL_SECONDS = 120;
+
+/** What a section offers, and what it shows: the one place that decides how a
+ *  film's guide levels relate, the same as for a monthly story. Universal is
+ *  always offered. Beside it sits the most specific guide there is: LGN's own
+ *  once LGN has written the kind (the AI-started one goes away then), else the
+ *  AI-started one once it is ready. Universal's text itself is the site-wide
+ *  guide (/api/guide), the same as on every monthly story. */
+function filmSection(prompts: FilmPromptsResponse, kind: PromptKind): { rows: FilmPrompt[]; tier: GuideVersion | null; versions: GuideVersion[] } {
+  if (prompts.default_sources[kind] === 'lgn') return { rows: prompts.default[kind], tier: 'lgn', versions: ['lgn', 'universal'] };
+  const ai = prompts.ai?.[kind] ?? [];
+  if (ai.length > 0) return { rows: ai, tier: 'ai', versions: ['ai', 'universal'] };
+  return { rows: [], tier: null, versions: ['universal'] };
+}
+
+/**
+ * A page of guidance for any film (Beyond the Screen): the same frame as a
+ * monthly story (StoryShell), with the film's details on the left and Watch,
+ * Reflect and Practice on the right. The search stays above it, as in the
+ * frames. Watch has no video of ours: it shows a still (or the poster), and
+ * play opens "Where to watch".
+ *
+ * Questions show at once, on Universal; the film's own guide, once it has
+ * loaded, is one toggle away (the reader is never switched by itself). After
+ * the film loads the page asks the server to write an AI-started guide if this
+ * film has none yet. While it is being built, "We're starting a guide for this
+ * film." (the step, and how long it usually takes) sits at the top of the
+ * column; when it arrives that becomes "Your guide is ready", and the visitor
+ * opens it. What else the page can be (the doc's states): Universal alone
+ * (ai_off, or no guide of its own with a line saying so), a heavy film's note,
+ * a held film's note with a text box and a Report link, or the excluded message.
+ *
+ * PRIVACY: as Reflect everywhere -- the visitor's writing stays on this device.
+ */
+export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, onOpenFilmmakers }: Props) {
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [prompts, setPrompts] = useState<FilmPromptsResponse | null>(null);
+  const [section, setSection] = useState<StorySection>('watch');
+  const [aiRunning, setAiRunning] = useState(false);
+  // When the guide's job started (epoch ms, by the server's clock once it says), and the polling
+  // that gave up waiting for it.
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
+  // The guide arrived while this page was open and has not been opened yet; and the visitor's
+  // choice to read it (the one way the page opens on the AI-started version).
+  const [justBuilt, setJustBuilt] = useState(false);
+  const [readAi, setReadAi] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // The Report window ("reporting a problem" in the AI preface; a Report link on a held page).
+  const [reporting, setReporting] = useState(false);
+  // The parent hands in a new function every render; loading must not restart for that.
+  const openStoryRef = useRef(onOpenStory);
+  openStoryRef.current = onOpenStory;
+
+  // Film details + prompts.
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoad({ kind: 'loading' });
+    setPrompts(null);
+    setSection('watch');
+    setAiRunning(false);
+    setStartedAt(null);
+    setGaveUp(false);
+    setJustBuilt(false);
+    setReadAi(false);
+
+    (async () => {
+      try {
+        const film = await fetchFilm(tmdbId, signal);
+        if (film.lgn_capsule_id) {
+          openStoryRef.current(film.lgn_capsule_id);
+          return;
+        }
+        setLoad({ kind: 'ready', film });
+        const first = await fetchFilmPrompts(tmdbId, signal);
+        setPrompts(first);
+
+        // Ask for an AI-started guide once the page is up, unless LGN has
+        // already written both Reflect and Practice (its own are then the only
+        // ones shown). The server decides the rest (switch, cap, film
+        // settings); a plain answer means no.
+        const lgnCoversBoth = KINDS.every((k) => first.default_sources[k] === 'lgn');
+        if (first.handling === 'normal' && first.guide.status !== 'published' && !lgnCoversBoth) {
+          setAiRunning(true);
+          startFilmAi(tmdbId)
+            .catch(() => undefined)
+            .then(() => fetchFilmPrompts(tmdbId, signal))
+            .then(setPrompts)
+            // The research can find a film is beyond R while this page is open: its page becomes the excluded message.
+            .catch((err) => {
+              if (!signal.aborted && isExcluded(err)) setLoad({ kind: 'excluded' });
+            })
+            .finally(() => {
+              if (!signal.aborted) setAiRunning(false);
+            });
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        if (isExcluded(err)) setLoad({ kind: 'excluded' });
+        else if (err instanceof FilmApiError && err.status === 404) setLoad({ kind: 'notfound' });
+        else setLoad({ kind: 'error', message: err instanceof Error ? err.message : 'Something went wrong.' });
+      }
+    })();
+
+    return () => controller.abort();
+  }, [tmdbId, attempt]);
+
+  // While the server is writing the guide (here or for someone else), look again.
+  const lgnOwns = (k: PromptKind) => prompts?.default_sources[k] === 'lgn';
+  const anyOpenKind = KINDS.some((k) => !lgnOwns(k));
+  const preparing =
+    load.kind === 'ready' && (guideComing(prompts?.guide.status) || aiRunning) && anyOpenKind && !prompts?.guide.hold && !gaveUp;
+  // Each look is also a nudge: asking the server to start the guide is safe to repeat, and carries on a
+  // job that stopped part-way (a timeout, a lapsed lease) instead of waiting for the next visitor.
+  const refresh = useCallback(
+    () =>
+      startFilmAi(tmdbId)
+        .catch(() => undefined)
+        .then(() => fetchFilmPrompts(tmdbId))
+        .then(setPrompts)
+        .catch((err) => {
+          if (isExcluded(err)) setLoad({ kind: 'excluded' });
+        }),
+    [tmdbId],
+  );
+  useEffect(() => {
+    if (!preparing) return;
+    let ticks = 0;
+    const id = window.setInterval(() => {
+      ticks += 1;
+      if (ticks > POLL_MAX) {
+        window.clearInterval(id);
+        setGaveUp(true); // no longer waiting, so no longer promising a guide
+      } else void refresh();
+    }, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [preparing, refresh]);
+
+  // How long the guide has been going: the server's clock whenever it gives one, and from now until then.
+  const building = prompts?.guide.building ?? null;
+  useEffect(() => {
+    if (building) setStartedAt(Date.now() - building.elapsed_seconds * 1000);
+    else setStartedAt((t) => (preparing ? (t ?? Date.now()) : null));
+  }, [building, preparing]);
+
+  // The guide arrived while the page was open: say so. It is never switched on by itself.
+  const wasPreparing = useRef(false);
+  useEffect(() => {
+    if (preparing) {
+      wasPreparing.current = true;
+    } else if (wasPreparing.current) {
+      wasPreparing.current = false;
+      if (prompts?.guide.status === 'published') setJustBuilt(true);
+    }
+  }, [preparing, prompts?.guide.status]);
+
+  // "Read it >" opens the guide (on Reflect, if they were on Watch); picking AI-started by the toggle is reading it too.
+  const readGuide = useCallback(() => {
+    setJustBuilt(false);
+    setReadAi(true);
+    setSection((s) => (s === 'watch' ? 'reflect' : s));
+  }, []);
+  const onShowVersion = useCallback((version: GuideVersion) => {
+    if (version === 'ai') setJustBuilt(false);
+  }, []);
+
+  const film = load.kind === 'ready' ? load.film : null;
+  const openReport = useCallback(() => setReporting(true), []);
+
+  // What Reflect and Practice read: this film's own guide (when it has one),
+  // and which versions each section offers.
+  const subject: GuideSubject | null = useMemo(() => {
+    if (!film || !prompts) return null;
+    const reflect = filmSection(prompts, 'reflect');
+    const practice = filmSection(prompts, 'practice');
+    return {
+      id: film.tmdb_id,
+      title: film.title,
+      label: `LGN · Go Beyond${film.year ? ` · ${film.year}` : ''}`,
+      reflections: reflect.rows,
+      practices: practice.rows,
+      reflect_tier: reflect.tier,
+      practice_tier: practice.tier,
+      versions: { reflect: reflect.versions, practice: practice.versions },
+      // The doc: "the universal guide shows first, and the higher level is one toggle away."
+      // Only the visitor's own "Read it" opens the AI-started one.
+      opensOn: readAi ? 'ai' : 'universal',
+      tmdbId: film.tmdb_id,
+      onShowVersion,
+      experimental: prompts.guide.experimental,
+      notEnoughInfo: prompts.guide.not_enough_info,
+      onReport: openReport,
+    };
+  }, [film, prompts, readAi, onShowVersion, openReport]);
+
+  // The shell's description of the film: its facts, our own line about it (if
+  // LGN wrote one), and the cast for "+ Cast and Crew".
+  const shellFilm: ShellFilm | undefined = useMemo(() => {
+    if (!film) return undefined;
+    const credits = filmCredits(film);
+    return {
+      title: film.title,
+      version: subject ? storyVersion(subject) : 'universal',
+      hideTier: Boolean(prompts?.guide.hold),
+      facts: filmFactLines(film),
+      description: film.logline,
+      credits,
+    };
+  }, [film, subject, prompts]);
+
+  if (load.kind === 'notfound' || load.kind === 'error' || load.kind === 'excluded') {
+    return (
+      <div className="film-message">
+        {/* The same back control as a story's page: "<", and "< Back" on phones. */}
+        <button type="button" className="story-shell-back" aria-label="Back to Go Beyond" onClick={onBackToCampfire}>
+          &lt;
+        </button>
+        {load.kind === 'excluded' ? (
+          // A film never shows in search if it is outside the Library; this is for someone who reaches the page anyway.
+          <p>This film isn’t in our Library. LGN guides cover films rated up to R.</p>
+        ) : load.kind === 'notfound' ? (
+          <p>We couldn’t find that film.</p>
+        ) : (
+          <>
+            <p>{load.message}</p>
+            <button type="button" className="lgn-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // "Behind the film" is a page of its own, as for a story: back goes to the film.
+  if (section === 'making' && film) {
+    return <FilmBehind film={film} onBack={() => setSection('watch')} />;
+  }
+
+  // "We're starting a guide for this film.", then "Your guide is ready"; nothing once it is read, or when no guide is coming.
+  const progress =
+    film && !prompts?.guide.hold ? (
+      justBuilt ? (
+        <GuideProgress state="ready" onRead={readGuide} />
+      ) : preparing && startedAt !== null ? (
+        <GuideProgress
+          state="building"
+          stage={building?.stage ?? null}
+          startedAt={startedAt}
+          estimateSeconds={building?.estimate_seconds ?? USUAL_SECONDS}
+        />
+      ) : null
+    ) : null;
+
+  // The note above the guide: LGN's own words for this film if it wrote some, else the standard note for a
+  // heavy film (research rated it significant or heavy). Never a list of reasons.
+  const careNote = film?.care_note || (prompts?.guide.heavy ? HEAVY_NOTE : null);
+
+  // "Not the right film?": the search is right above, so take them to it.
+  const focusSearch = () => {
+    const field = document.getElementById('film-search-field') as HTMLInputElement | null;
+    field?.focus();
+    field?.select();
+  };
+
+  return (
+    <div className="film-page">
+      {/* As in the frames, the search stays above the film so another one is a
+          step away. It shows this film's title until the visitor types. */}
+      <div className="campfire-home film-page-head">
+        <BeyondSearch
+          key={film?.title ?? 'loading'}
+          filmTitle={film?.title}
+          onOpenFilm={onOpenFilm}
+          onOpenStory={onOpenStory}
+        />
+      </div>
+
+      <StoryShell
+        embedded
+        film={shellFilm ?? { title: 'One moment…', version: 'universal' }}
+        section={section}
+        onSelectSection={setSection}
+        onBackToCampfire={onBackToCampfire}
+        onOpenFilmmakers={onOpenFilmmakers}
+        gemeTuning={null}
+        gemeTuningVersion={0}
+        factsExtra={
+          film && (
+            <button type="button" className="story-shell-cast" onClick={focusSearch}>
+              Not the right film?
+            </button>
+          )
+        }
+        leftFoot={
+          // Watch's Behind the film and Beyond the Screen, as on a story (Reflect and Practice have no foot yet:
+          // "Add to the storyboard" isn't offered for these films).
+          film && section === 'watch' ? <WatchFoot onOpenMaking={() => setSection('making')} interviewUrl={film.interview_url} /> : undefined
+        }
+        notice={
+          // Where the guide stands (being started, or just ready), then the note of care for a heavy film.
+          progress || careNote ? (
+            <>
+              {progress}
+              {careNote && (
+                <aside className="film-care" role="note">
+                  <p className="lgn-label">A note of care</p>
+                  <p>{careNote}</p>
+                </aside>
+              )}
+            </>
+          ) : undefined
+        }
+      >
+        {section === 'watch' ? (
+          film ? (
+            <FilmWatch film={film} watchNote={prompts?.guide.watch_note} />
+          ) : (
+            <p className="film-loading" role="status">One moment…</p>
+          )
+        ) : film && prompts?.guide.hold && prompts.guide.hold_note ? (
+          <HoldPanel note={prompts.guide.hold_note} title={film.title} onReport={openReport} />
+        ) : subject ? (
+          section === 'reflect' ? (
+            <ReflectSections subject={subject} />
+          ) : (
+            <PracticeSections subject={subject} />
+          )
+        ) : (
+          <p className="film-loading" role="status">Loading questions…</p>
+        )}
+
+        {film && (
+          <FeedbackDialog
+            open={reporting}
+            onClose={() => setReporting(false)}
+            mode="something_off"
+            film={{ tmdb_id: film.tmdb_id, title: film.title }}
+          />
+        )}
+      </StoryShell>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import type { CapsuleDetail, CapsuleSummary, Film, UpcomingTeaser } from '../../
 import { loadJson } from '../../prefetch';
 import { FilmCredit } from './FilmCredit';
 import { GuidesDialog } from './GuidesDialog';
+import { FilmSearch } from '../beyond/FilmSearch';
 import { LgnDialog } from '../LgnDialog';
 import { VideoPlayer } from '../VideoPlayer';
 import { useGuideTexts } from './guide';
@@ -18,6 +19,10 @@ interface Props {
   /** Published stories only (the public API never returns drafts). */
   stories: CapsuleSummary[];
   onOpenStory: (capsuleId: number) => void;
+  /** Any other film, by its TMDB id (Beyond the Screen). */
+  onOpenFilm: (tmdbId: number) => void;
+  /** The admin's on/off switch for the film search. Off: the hero keeps its placeholder search. */
+  beyondEnabled: boolean;
   theme: 'light' | 'dark';
   /** "For filmmakers >" in How these guides are made. */
   onOpenFilmmakers: () => void;
@@ -72,7 +77,7 @@ type Slide =
  *   centred card opens that film. After the newest film, a "Coming Soon"
  *   card for the next month.
  */
-export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, onOpenAbout }: Props) {
+export function CampfireHome({ stories, onOpenStory, onOpenFilm, beyondEnabled, theme, onOpenFilmmakers, onOpenAbout }: Props) {
   const ordered = useMemo(() => storiesInOrder(stories), [stories]);
   const [details, setDetails] = useState<Record<number, DetailState>>({});
   const [selected, setSelected] = useState<number | null>(null);
@@ -147,13 +152,17 @@ export function CampfireHome({ stories, onOpenStory, theme, onOpenFilmmakers, on
           </button>
         </h1>
         <WatchReflectPractice onReadMore={() => onOpenAbout('lgn-cinema')} />
-        {/* Film search waits on TMDB (Karson, 2026-12): the bar says so. */}
-        <div className="cf-search">
-          <SearchSoon className="cf-search-field">Film search is on its way.</SearchSoon>
-          <button type="button" className="lgn-btn cf-search-btn" disabled>
-            Search
-          </button>
-        </div>
+        {beyondEnabled ? (
+          <FilmSearch onOpenFilm={onOpenFilm} onOpenStory={onOpenStory} />
+        ) : (
+          /* Film search waits on TMDB (Karson, 2026-12): the bar says so. */
+          <div className="cf-search">
+            <SearchSoon className="cf-search-field">Film search is on its way.</SearchSoon>
+            <button type="button" className="lgn-btn cf-search-btn" disabled>
+              Search
+            </button>
+          </div>
+        )}
         <p className="cf-hero-note cf-grey">
           Take any film beyond the screen.{' '}
           <button type="button" className="cf-text-btn cf-inline-link" onClick={() => setGuidesOpen(true)}>

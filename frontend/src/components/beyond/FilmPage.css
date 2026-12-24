@@ -1,0 +1,82 @@
+/* A film's page for Beyond the Screen. Rides on StoryShell's frame (the same panel a monthly story
+   has); only the pieces it doesn't have are styled here. */
+
+.film-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  padding: calc(185 * var(--vdp)) var(--grid-margin) calc(120 * var(--vdp));
+  color: var(--primary);
+  line-height: 22px;
+}
+
+.film-message p {
+  max-width: 520px;
+}
+
+/* The search bar above a film (the Go Beyond page's own, reused). It takes the place of the
+   story page's back arrow: it starts where that does, and the panel follows it as it follows the
+   arrow (StoryShell's `--embedded` spacing), so a film and a story open at the same height. The
+   bar's landing-page top margin goes, since nothing sits above it here. */
+.campfire-home.film-page-head {
+  padding-top: calc(185 * var(--vdp));
+  padding-bottom: 0;
+}
+
+.film-page-head .cf-search {
+  margin-top: 0;
+}
+
+/* Tablet widths use the desktop layout, but the landing page stacks its search field over the
+   button below 1024. A film's bar stays one row, so the panel under it starts where a story's does.
+   (Phones keep the stacked bar, below.) */
+@media (max-width: 1024px) {
+  :root:not([data-client='mobile']) .film-page-head .cf-search {
+    flex-direction: row;
+    align-items: stretch;
+    width: auto;
+    max-width: none;
+  }
+
+  :root:not([data-client='mobile']) .film-page-head .cf-search-field {
+    width: 360px;
+  }
+
+  :root:not([data-client='mobile']) .film-page-head .cf-search > .lgn-btn {
+    align-self: auto;
+  }
+}
+
+/* Phones: a story's "< Back" sits 120px down and its panel 20px under it (the panel's own top
+   margin); the search block does the same (it is taller, a field over a button). */
+:root[data-client='mobile'] .campfire-home.film-page-head {
+  padding: 120px var(--grid-margin) 0;
+}
+
+:root[data-client='mobile'] .film-page-head .cf-search {
+  margin-top: 0;
+}
+
+:root[data-client='mobile'] .film-page .story-shell--embedded {
+  padding-top: 0;
+}
+
+.film-care {
+  max-width: 560px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--primary);
+  line-height: 22px;
+}
+
+.film-loading {
+  color: var(--text-grey);
+}
+
+/* A held film: its note, then the text box. */
+.film-hold-note {
+  max-width: 560px;
+  margin-bottom: 28px;
+  line-height: 22px;
+}

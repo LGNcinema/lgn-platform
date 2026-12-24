@@ -6,7 +6,7 @@ import { GUIDE_TIERS, tierDots } from './GuidesDialog';
 
 interface Props {
   /** Closes the open section when the film changes. */
-  resetKey: number;
+  resetKey: number | string;
   /** The open section's body. */
   renderBody: (dimension: Dimension) => ReactNode;
   /** Practice's list leaves more room under it than Reflect's form. */
@@ -18,6 +18,11 @@ interface Props {
   versions: GuideVersion[];
   version: GuideVersion;
   onVersion: (version: GuideVersion) => void;
+  /** Between the versions and the rows: what to know about the version shown (an AI-started guide's preface). */
+  preface?: ReactNode;
+  /** Under the rows: the lines that sit under the universal questions (a film's own guide isn't coming, or its
+   *  questions may not fit). */
+  foot?: ReactNode;
 }
 
 /**
@@ -27,7 +32,7 @@ interface Props {
  * ">". All start closed (UX, 2026-11). Above them: a short intro and the
  * versions on offer, the one shown in black (UX, 2026-11-28).
  */
-export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion }: Props) {
+export function DimensionSections({ resetKey, renderBody, variant, intro, versions, version, onVersion, preface, foot }: Props) {
   const [open, setOpen] = useState<Dimension | null>(null);
   const ids = useId();
 
@@ -37,6 +42,7 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, versio
     <div className={`dim dim--${variant}`}>
       <div className="dim-intro">{intro}</div>
       <VersionPicker versions={versions} version={version} onVersion={onVersion} />
+      {preface && <p className="dim-preface">{preface}</p>}
       <div className="dim-list">
         {DIMENSIONS.map(({ key, label }) => {
           const isOpen = open === key;
@@ -61,6 +67,7 @@ export function DimensionSections({ resetKey, renderBody, variant, intro, versio
           );
         })}
       </div>
+      {foot && <div className="dim-foot">{foot}</div>}
     </div>
   );
 }
