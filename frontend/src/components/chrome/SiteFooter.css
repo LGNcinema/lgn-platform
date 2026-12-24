@@ -60,8 +60,7 @@
   width: 100%;
 }
 
-.newsletter form,
-.newsletter-done {
+.newsletter form {
   margin-top: 10px;
 }
 
@@ -72,8 +71,16 @@
   margin-bottom: 12px;
 }
 
-.newsletter .lgn-btn {
+/* The button, and the thank-you to its right once sent. */
+.newsletter-submit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 16px;
+}
+
+.newsletter-submit .lgn-btn {
+  flex: none;
 }
 
 /* What went wrong, between the button and the small print. */
