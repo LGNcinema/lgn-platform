@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './StoryShell.css';
 import './StoryBehind.css';
 import type { CapsuleDetail, CapsulePhoto } from '../../types';
@@ -87,9 +87,16 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
     </button>
   );
 
-  // A section change keeps the scroll position; this page starts at the top.
+  // A section change keeps the scroll position. This page starts at the top,
+  // or, where the large picture runs past the window, centred on it (Justin,
+  // 2026-12).
+  const heroRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
+    const hero = heroRef.current?.getBoundingClientRect();
+    if (hero && hero.bottom > window.innerHeight) {
+      window.scrollTo(0, hero.top + (hero.height - window.innerHeight) / 2);
+    }
   }, [capsule.id]);
 
   return (
@@ -104,7 +111,7 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
       </button>
 
       {capsule.bts_hero && (
-        <div className="story-behind-top">
+        <div className="story-behind-top" ref={heroRef}>
           <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />
           {/* On desktop the picture fills the first screen and can look like
               the whole page; on phones the text already shows under it. */}

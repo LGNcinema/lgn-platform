@@ -19,14 +19,11 @@
   margin-top: calc(49.3 * var(--vdp));
 }
 
-/* At the foot of the window (the picture starts under the 185 + 49.3 above it
-   and the back link's line), or of the picture where the window is taller. */
+/* At the foot of the picture, or of the window where it is shorter than the
+   picture: the page opens centred on it (StoryBehind.tsx). */
 .story-behind-cue {
   position: absolute;
-  top: min(
-    calc(100svh - 234.3 * var(--vdp) - var(--leading-display) * var(--text-36) - var(--control-height) - 32px),
-    calc(100% - var(--control-height) - 32px)
-  );
+  top: calc(min(100%, 50% + 50svh) - var(--control-height) - 32px);
   left: calc(50% - var(--control-height) / 2);
 }
 

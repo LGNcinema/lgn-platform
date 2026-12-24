@@ -147,7 +147,8 @@ licensed font files (see Fonts).
   the Storyboard form offer LGN's films as chips (`LgnFilmChooser`).
 - **"More below" arrow** (`ScrollCue`): small grey "LGN Presents" over a "v"
   on phones' home page (down to that section; not on desktop, where it already
-  shows), a boxed "v" on desktop's Behind the film picture.
+  shows), a boxed "v" at the foot of desktop's Behind the film picture (that
+  page opens centred on the picture when it runs past the window).
 - **Home cards:** the logline is in capitals unless switched off (admin Site
   pages > Home page, `guide_texts` `logline_caps`: "off"). A story's card shows its uploaded poster (admin Details >
   Poster, `capsule_photos` kind `poster`), else its video still, else the

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { GemeTuningPanel } from './components/GemeTuningPanel';
 import { SiteHeader, type AboutSubView, type SiteView } from './components/chrome/SiteHeader';
@@ -186,7 +186,9 @@ function App() {
   // page, not its top (UX). Set just before the view changes.
   const scrollToPresents = useRef(false);
 
-  useEffect(() => {
+  // A layout effect, so a page that opens further down (Behind the film) has
+  // the last word.
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
     if (currentView === 'campfire' && scrollToPresents.current) {
       scrollToPresents.current = false;
