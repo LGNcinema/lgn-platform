@@ -1,11 +1,12 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import './StoryReflect.css';
 import type { CapsuleDetail } from '../../types';
 import { DimensionSections } from './DimensionSections';
 import { copyToClipboard } from './clipboard';
-import { byDimension, DIMENSIONS, formatStoryMonth, type Dimension } from './campfire';
-import { universalText, useGuideTexts, useSectionVersion } from './guide';
+import { byDimension, DIMENSIONS, type Dimension } from './campfire';
+import { capsuleSubject, universalText, useGuideTexts, useSectionVersion, type GuideSubject } from './guide';
 import { RichText } from '../RichText';
+import { guideFoot, guidePreface } from './GuideNotes';
 import { ImproveQuestion } from './ImproveQuestion';
 import type { GuideVersion } from '../../types';
 
@@ -18,7 +19,7 @@ interface Props {
 
 /** The question(s) for a circle: a reflection's `content`, or its title when
  *  that's all the admin filled in. "Reflection 2:"-style names are dropped. */
-function questionOf(r: { title?: string; content?: string }): string {
+function questionOf(r: { title?: string | null; content?: string | null }): string {
   return r.content?.trim() || (r.title?.trim() ?? '').replace(/^reflection\s*\d+\s*[:.\-–—]?\s*$/i, '');
 }
 
@@ -28,7 +29,7 @@ function questionOf(r: { title?: string; content?: string }): string {
  * pastes cleanly into notes, email or a journal.
  *
  *   Lightpoles
- *   LGN · JULY 2026 · Self
+ *   LGN · JULY 2026 · Self        (a film's label: "LGN · Go Beyond · 2019")
  *
  *   Questions:
  *   1. ...
@@ -41,9 +42,9 @@ function questionOf(r: { title?: string; content?: string }): string {
  * The sign-off uses the site's own host rather than a fixed domain, so the
  * copy always points somewhere real -- localhost, a preview, or production.
  */
-function buildCopy(title: string, month: string, dimension: Dimension, questions: string[], text: string): string {
+function buildCopy(title: string, label: string, dimension: Dimension, questions: string[], text: string): string {
   const circle = DIMENSIONS.find((d) => d.key === dimension)?.label ?? '';
-  const lines = [title, `LGN · ${formatStoryMonth(month)} · ${circle}`, ''];
+  const lines = [title, `${label} · ${circle}`, ''];
   if (questions.length) {
     lines.push(questions.length === 1 ? 'Question:' : 'Questions:');
     questions.forEach((q, i) => lines.push(questions.length === 1 ? q : `${i + 1}. ${q}`));
@@ -67,11 +68,18 @@ function buildCopy(title: string, month: string, dimension: Dimension, questions
  * changing this: keep it that way, or change the copy first.
  */
 export function StoryReflect({ capsule, onShare }: Props) {
-  const groups = useMemo(() => byDimension(capsule.reflections ?? []), [capsule.reflections]);
+  const subject = useMemo(() => capsuleSubject(capsule), [capsule]);
+  return <ReflectSections subject={subject} onShare={onShare} />;
+}
+
+/** Reflect for a story or for any other film: the same rows, versions and "Improve this question". "Share" only
+ *  where the film has a Storyboard (a monthly story). */
+export function ReflectSections({ subject, onShare }: { subject: GuideSubject; onShare?: Props['onShare'] }) {
+  const groups = useMemo(() => byDimension(subject.reflections), [subject.reflections]);
   const [answers, setAnswers] = useState<Partial<Record<Dimension, string>>>({});
-  useEffect(() => setAnswers({}), [capsule.id]);
+  useEffect(() => setAnswers({}), [subject.id]);
   const texts = useGuideTexts();
-  const { versions, version, setVersion } = useSectionVersion(capsule, 'reflect');
+  const { versions, version, setVersion } = useSectionVersion(subject, 'reflect');
   const questionsFor = (dimension: Dimension) =>
     version === 'universal'
       ? [universalText(texts, 'reflect', dimension).trim()].filter(Boolean)
@@ -80,23 +88,26 @@ export function StoryReflect({ capsule, onShare }: Props) {
   return (
     <DimensionSections
       variant="reflect"
-      resetKey={capsule.id}
+      resetKey={subject.id}
       intro={<RichText text={texts?.reflect_intro} />}
       versions={versions}
       version={version}
       onVersion={setVersion}
+      preface={guidePreface(subject, version)}
+      foot={guideFoot(subject, version, 'reflect')}
       renderBody={(dimension) => (
         <ReflectAnswer
-          key={`${capsule.id}-${dimension}`}
+          key={`${subject.id}-${dimension}`}
           text={answers[dimension] ?? ''}
           onChange={(text) => setAnswers((prev) => ({ ...prev, [dimension]: text }))}
-          title={capsule.title}
-          month={capsule.month}
+          title={subject.title}
+          label={subject.label}
           dimension={dimension}
           questions={questionsFor(dimension)}
-          capsuleId={capsule.id}
+          capsuleId={subject.capsuleId}
+          tmdbId={subject.tmdbId}
           version={version}
-          onShare={() => onShare(dimension, answers[dimension]?.trim() ?? '')}
+          onShare={onShare ? () => onShare(dimension, answers[dimension]?.trim() ?? '') : undefined}
         />
       )}
     />
@@ -107,19 +118,17 @@ interface AnswerProps {
   text: string;
   onChange: (text: string) => void;
   title: string;
-  month: string;
+  label: string;
   dimension: Dimension;
   questions: string[];
-  capsuleId: number;
+  capsuleId?: number;
+  tmdbId?: number;
   version: GuideVersion;
-  onShare: () => void;
+  onShare?: () => void;
 }
 
-/** One circle's question, the visitor's box, then "Copy" and "Share". Copying
- *  says so under them until they type again. "Share" opens the
- *  Storyboard form with it filled in. */
-function ReflectAnswer({ text, onChange, title, month, dimension, questions, capsuleId, version, onShare }: AnswerProps) {
-  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
+/** One circle's question, the visitor's box, then "Copy" and (on a story) "Share". */
+function ReflectAnswer({ text, onChange, title, label, dimension, questions, capsuleId, tmdbId, version, onShare }: AnswerProps) {
   const fieldId = useId();
 
   return (
@@ -138,8 +147,43 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions, cap
         </p>
       )}
 
+      <AnswerField id={fieldId} text={text} onChange={onChange} copyText={() => buildCopy(title, label, dimension, questions, text)} onShare={onShare}>
+        {questions.length > 0 && (
+          <ImproveQuestion
+            capsuleId={capsuleId}
+            tmdbId={tmdbId}
+            filmTitle={title}
+            section="reflect"
+            dimension={dimension}
+            version={version}
+            question={questions.join('\n')}
+          />
+        )}
+      </AnswerField>
+    </div>
+  );
+}
+
+interface AnswerFieldProps {
+  id: string;
+  text: string;
+  onChange: (text: string) => void;
+  /** What "Copy" puts on the clipboard. */
+  copyText: () => string;
+  /** "Share", beside Copy: the Storyboard form, filled in. Omit where there is no Storyboard. */
+  onShare?: () => void;
+  /** Under the buttons and their status ("Improve this question.", "Report a problem."). */
+  children?: ReactNode;
+}
+
+/** The visitor's box, then "Copy" (and "Share"), with a line under them saying it was copied until they type
+ *  again. Reflect's, and a held film's page's. PRIVACY: nothing typed here is sent or kept. */
+export function AnswerField({ id, text, onChange, copyText, onShare, children }: AnswerFieldProps) {
+  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
+  return (
+    <>
       <textarea
-        id={fieldId}
+        id={id}
         className="lgn-field lgn-field--quiet reflect-field"
         placeholder="Write it out if it helps..."
         value={text}
@@ -155,30 +199,24 @@ function ReflectAnswer({ text, onChange, title, month, dimension, questions, cap
             type="button"
             className="lgn-btn"
             onClick={async () => {
-              const ok = await copyToClipboard(buildCopy(title, month, dimension, questions, text));
+              const ok = await copyToClipboard(copyText());
               setCopied(ok ? 'copied' : 'failed');
             }}
           >
             Copy
           </button>
-          <button type="button" className="lgn-btn" onClick={onShare}>
-            Share
-          </button>
+          {onShare && (
+            <button type="button" className="lgn-btn" onClick={onShare}>
+              Share
+            </button>
+          )}
         </div>
         <p className="reflect-status" role="status">
           {copied === 'copied' && 'Copied. Paste it wherever you keep things.'}
           {copied === 'failed' && 'It couldn’t be copied automatically. Select your text to copy it.'}
         </p>
-        {questions.length > 0 && (
-          <ImproveQuestion
-            capsuleId={capsuleId}
-            section="reflect"
-            dimension={dimension}
-            version={version}
-            question={questions.join('\n')}
-          />
-        )}
+        {children}
       </div>
-    </div>
+    </>
   );
 }

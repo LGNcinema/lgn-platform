@@ -94,7 +94,7 @@ export function PreviewFrame() {
         gemeTuningVersion={0}
         leftFoot={
           <StoryFoot
-            capsule={capsule}
+            interviewUrl={capsule.spark_url}
             onOpenMaking={hasBehindTheScenes(capsule) ? () => setSection('making') : undefined}
           />
         }
