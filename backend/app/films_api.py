@@ -9,18 +9,20 @@ live in the database. See app/tmdb.py.
 
 Viewers only ever see four flags: excluded, held, heavy and ai_off.
 
+A film's own guide is a story's: Reflect and Practice rows (film_prompts) with a version per
+kind (AI-started, LGN or Filmmaker), edited with the stories' admin panels. A published
+AI-started guide is copied into the rows, and LGN edits it there and moves the version up.
+
 Which questions a film shows (resolved separately for Reflect and Practice):
   excluded        -> not in search, and its page is the excluded message: rated NC-17/X,
                      TMDB-adult, flagged beyond_r by the research, or excluded by LGN;
                      LGN can restore it
-  ai_off          -> LGN turned the AI-started guide off: Universal, plus LGN's own guide
-                     where it has written one, and nothing is generated
-  universal_only  -> Universal, with the not-enough-information line
+  ai_off          -> LGN turned the AI-started guide off: Universal, plus the film's own
+                     guide where LGN has moved it past AI-started, and nothing is generated
+  universal_only  -> Universal, with the not-enough-information line (unless LGN wrote some)
   otherwise       -> per kind, Universal (the site-wide guide, /api/guide, the same as every
-                     story) is always offered, with the most specific guide beside it: the
-                     film's own LGN guide once LGN has written that kind (the AI-started
-                     guide goes away for it), else the AI-started guide once the pipeline
-                     has published one.
+                     story) is always offered, with the film's own guide beside it once it
+                     has rows, as its version.
 
 A film in the pipeline's hold states (held, confirmed_harmful) shows only its
 note and a text box: no questions at all. A heavy film (research rated its weight
@@ -70,6 +72,7 @@ NO_CACHE = "no-store"
 
 KIND_ORDER = ("reflect", "practice")
 DIM_ORDER = {"self": 0, "neighbor": 1, "world": 2}
+TIER_RANK = {"ai": 1, "lgn": 2, "filmmaker": 3}
 
 
 # ------------------------------------------------------------------ helpers
@@ -148,21 +151,13 @@ def _sorted(rows: List[models.FilmPrompt]) -> List[models.FilmPrompt]:
     return sorted(rows, key=lambda r: (DIM_ORDER.get(r.dimension, 9), r.position, r.id))
 
 
-def _set(rows: List[models.FilmPrompt]) -> schemas.PromptSet:
-    rows = _sorted(rows)
-    return schemas.PromptSet(
-        reflect=[schemas.FilmPromptOut.model_validate(r) for r in rows if r.kind == "reflect"],
-        practice=[schemas.FilmPromptOut.model_validate(r) for r in rows if r.kind == "practice"],
-    )
+def _out(rows: List[models.FilmPrompt], kind: str) -> List[schemas.FilmPromptOut]:
+    return [schemas.FilmPromptOut.model_validate(r) for r in _sorted(rows) if r.kind == kind]
 
 
 def _rows(db: Session, ext_id: int) -> List[models.FilmPrompt]:
-    """LGN's own questions for one film."""
+    """The film's own guide: its Reflect and Practice rows."""
     return db.query(models.FilmPrompt).filter(models.FilmPrompt.external_film_id == ext_id).all()
-
-
-def _by_kind(rows, kind):
-    return [r for r in rows if r.kind == kind]
 
 
 def _guide_of(db: Session, ext: Optional[models.ExternalFilm]) -> Optional[models.FilmGuide]:
@@ -370,28 +365,19 @@ def film_prompts(tmdb_id: int, response: Response, db: Session = Depends(get_db)
         raise HTTPException(status.HTTP_404_NOT_FOUND, EXCLUDED)
 
     info = _guide_info(db, g, ai_off=handling == "ai_off")
-    if info.hold:  # held: its note and a text box, no questions at all
-        return schemas.FilmPromptsResponse(
-            handling=handling, default_sources={k: "universal" for k in KIND_ORDER}, default=schemas.PromptSet(),
-            ai=None, guide=info,
-        )
+    if ext is None or info.hold:  # held: its note and a text box, no questions at all
+        return schemas.FilmPromptsResponse(handling=handling, guide=info)
 
-    # Universal's text is the site-wide guide (/api/guide), which the page reads itself and always
-    # offers; this sends only what is this film's own. Once LGN has written a kind's guide it is the
-    # most specific one and the AI-started guide goes away for that kind (Universal stays beside it).
-    # A kind LGN hasn't written keeps the choice of Universal and the AI-started guide.
-    lgn = _rows(db, ext.id) if ext else []
-    sources = {k: "lgn" if _by_kind(lgn, k) else "universal" for k in KIND_ORDER}
-    own = _set([r for k in KIND_ORDER for r in _by_kind(lgn, k)])
-    open_kinds = [k for k in KIND_ORDER if sources[k] != "lgn"]
-    ai = None
-    if handling == "normal" and g is not None and g.status == "published" and open_kinds:  # ai_off: no AI-started level
-        rows = [schemas.FilmPromptOut(**r) for r in film_pipeline.guide_rows(g.guide) if r["kind"] in open_kinds]
-        ai = schemas.PromptSet(
-            reflect=[r for r in rows if r.kind == "reflect"], practice=[r for r in rows if r.kind == "practice"],
-        )
+    # The film's own guide, read as a story's: each kind's rows and its version, with Universal (the
+    # site-wide guide, /api/guide, which the page reads itself) always beside it. ai_off: no AI-started level.
+    tiers = {k: getattr(ext, f"{k}_tier") for k in KIND_ORDER}
+    shown = [k for k in KIND_ORDER if not (handling == "ai_off" and tiers[k] == "ai")]
+    rows = [r for r in _rows(db, ext.id) if r.kind in shown]
+    if rows:
+        info.not_enough_info = False
     return schemas.FilmPromptsResponse(
-        handling=handling, default_sources=sources, default=own, ai=ai, guide=info,
+        handling=handling, reflections=_out(rows, "reflect"), practices=_out(rows, "practice"),
+        reflect_tier=tiers["reflect"], practice_tier=tiers["practice"], guide=info,
     )
 
 
@@ -408,7 +394,7 @@ async def film_ai_start(tmdb_id: int, request: Request, response: Response, db: 
     g = _guide_of(db, ext)
     now = datetime.utcnow()
     # Cheap exits before anything that costs a TMDB call or a model call.
-    if ext.handling != "normal" or not film_ai.can_generate() or film_ai.lgn_covers_every_kind(db, ext.id):
+    if ext.handling != "normal" or not film_ai.can_generate() or film_pipeline.covers_every_kind(db, ext.id):
         return _ai_reply(g)
     if g is not None:
         if g.status in film_pipeline.TERMINAL:
@@ -474,14 +460,18 @@ def _live_title(tmdb_id: int) -> tuple:
         return None, None
 
 
+def _version(ext: models.ExternalFilm, kinds: set) -> Optional[str]:
+    """The most specific version among the kinds the film has rows of."""
+    tiers = [getattr(ext, f"{k}_tier") for k in KIND_ORDER if k in kinds]
+    return max(tiers, key=TIER_RANK.__getitem__) if tiers else None
+
+
 @router.get("/api/admin/films", response_model=List[schemas.AdminFilmRow])
 def admin_list_films(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
     films = db.query(models.ExternalFilm).order_by(models.ExternalFilm.updated_at.desc()).all()
-    counts = dict(
-        db.query(models.FilmPrompt.external_film_id, func.count(models.FilmPrompt.id))
-        .group_by(models.FilmPrompt.external_film_id)
-        .all()
-    )
+    kinds: dict = {}
+    for film_id, kind in db.query(models.FilmPrompt.external_film_id, models.FilmPrompt.kind).distinct():
+        kinds.setdefault(film_id, set()).add(kind)
     guides = {g.external_film_id: g for g in db.query(models.FilmGuide).all()}
     with ThreadPoolExecutor(max_workers=8) as pool:
         titles = list(pool.map(_live_title, [f.tmdb_id for f in films])) if tmdb.is_available() else [(None, None)] * len(films)
@@ -490,7 +480,7 @@ def admin_list_films(db: Session = Depends(get_db), _: bool = Depends(require_ad
             id=f.id, tmdb_id=f.tmdb_id, title=t[0], year=t[1], handling=f.handling,
             has_care_note=bool(f.care_note),
             guide_status=guides[f.id].status if f.id in guides else "none", tags=(guides[f.id].tags or []) if f.id in guides else [],
-            lgn_prompt_count=counts.get(f.id, 0),
+            version=_version(f, kinds.get(f.id, set())),
         )
         for f, t in zip(films, titles)
     ]
@@ -555,10 +545,7 @@ def _admin_detail(db: Session, ext: models.ExternalFilm, film: Optional[dict]) -
             film = tmdb.details(ext.tmdb_id)
         except tmdb.TmdbError:
             film = None
-    g = _guide_of(db, ext)
-    # The AI-started guide as rows, so the editor can offer "Start from it" (the admin sees the draft of a
-    # guide that failed review, too).
-    ai_rows = film_pipeline.guide_rows(g.guide) if g is not None and g.status in ("published", "universal_only") else []
+    rows = _rows(db, ext.id)
     return schemas.AdminFilmDetail(
         id=ext.id,
         tmdb_id=ext.tmdb_id,
@@ -567,8 +554,10 @@ def _admin_detail(db: Session, ext: models.ExternalFilm, film: Optional[dict]) -
         care_note=ext.care_note,
         logline=ext.logline,
         interview_url=ext.interview_url,
-        lgn=[schemas.FilmPromptOut.model_validate(r) for r in _sorted(_rows(db, ext.id))],
-        ai=[schemas.FilmPromptOut(**r) for r in ai_rows],
+        reflections=_out(rows, "reflect"),
+        practices=_out(rows, "practice"),
+        reflect_tier=ext.reflect_tier,
+        practice_tier=ext.practice_tier,
         guide=_admin_guide(db, ext),
     )
 
@@ -594,6 +583,9 @@ def admin_update_film(tmdb_id: int, body: schemas.AdminFilmUpdate, db: Session =
         if link and not link.lower().startswith(("https://", "http://")):
             raise HTTPException(status_code=422, detail="Use the full link, starting with https://")
         ext.interview_url = link
+    for kind in KIND_ORDER:
+        if data.get(f"{kind}_tier"):
+            setattr(ext, f"{kind}_tier", data[f"{kind}_tier"])
     db.commit()
     return _admin_detail(db, ext, None)
 
@@ -617,69 +609,97 @@ def admin_delete_film(tmdb_id: int, db: Session = Depends(get_db), _: bool = Dep
 def admin_delete_ai(tmdb_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
     """Start the film's guide over: the next visit (or "Run now") researches and writes it afresh.
     The doc has no rerolls for visitors; this is LGN's own, for a guide that should be redone.
-    LGN's notes, restore and edits to *other* things stay. A guide LGN has edited by hand is
-    never thrown away."""
+    The film's AI-started rows go with it; LGN's notes, its restore and any kind LGN has moved
+    past AI-started stay. A guide LGN has edited by hand is never thrown away."""
     ext = _admin_ext(db, tmdb_id)
     g = _guide_of(db, ext)
     if g is not None:
         if g.guide_edited_at:
             raise HTTPException(status.HTTP_409_CONFLICT, "LGN has edited this guide by hand. Generation never overwrites an edit.")
+        film_pipeline.drop_ai_rows(db, g)
         g.status, g.stage, g.failures, g.lease_until, g.run_id = "none", "research", 0, None, None
         g.brief = g.guide = g.review = g.tags = g.prompt_versions = g.held_reason = None
         db.commit()
     return _admin_detail(db, ext, None)
 
 
-# --- LGN's own questions ---
+# --- the film's own guide, edited as a story's ---
 
 
 def _check_prompt(kind: str, content: Optional[str], steps: Optional[str]) -> None:
     if kind == "reflect" and not (content or "").strip():
         raise HTTPException(422, "A Reflect question needs its question text.")
     if kind == "practice" and not (steps or "").strip():
-        raise HTTPException(422, "A Practice action needs at least one step.")
+        raise HTTPException(422, "A practice needs its text.")
 
 
-def _default_title(kind: str, dimension: str) -> str:
-    return f"{dimension.capitalize()} {'question' if kind == 'reflect' else 'practice'}"
+def _edited(db: Session, ext: models.ExternalFilm, kind: str) -> None:
+    """A change to an AI-started kind is LGN's own words: from now on the guide is never thrown away."""
+    if getattr(ext, f"{kind}_tier") == "ai":
+        g = _guide_of(db, ext)
+        if g is not None:
+            g.guide_edited_at = datetime.utcnow()
 
 
-def _replace_set(db: Session, ext_id: int, kind: str, items: List[schemas.AdminPromptItem]) -> List[schemas.FilmPromptOut]:
-    """Make `items` the WHOLE set for one kind: what the editor sends is what is
-    kept, and anything not sent is removed (a cleared slot is a deleted question).
-    All or nothing: it is checked first, then swapped in one transaction."""
-    seen = set()
-    for item in items:
-        _check_prompt(kind, item.content, item.steps)
-        if item.dimension in seen:
-            raise HTTPException(422, f"Only one {kind} item per circle: {item.dimension} appears twice.")
-        seen.add(item.dimension)
-    for old in [r for r in _rows(db, ext_id) if r.kind == kind]:
-        db.delete(old)
+def _prompt_or_404(db: Session, item_id: int) -> models.FilmPrompt:
+    row = db.query(models.FilmPrompt).filter(models.FilmPrompt.id == item_id).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That question or practice isn't there any more.")
+    return row
+
+
+@router.post("/api/admin/films/{tmdb_id}/prompts/{kind}", response_model=schemas.FilmPromptOut,
+             status_code=status.HTTP_201_CREATED)
+def admin_add_prompt(tmdb_id: int, kind: schemas.PromptKind, body: schemas.AdminFilmPromptCreate,
+                     db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """A question or practice added to the film's own guide, after the others in its circle. The first a
+    kind gets, with no AI-started guide before it, is LGN's own writing: that kind becomes version LGN."""
+    ext = _admin_ext(db, tmdb_id)
     reflect = kind == "reflect"
-    rows = [
-        models.FilmPrompt(
-            external_film_id=ext_id, kind=kind, dimension=item.dimension, position=1,
-            title=_clean(item.title) or _default_title(kind, item.dimension),
-            content=_clean(item.content) if reflect else None,
-            steps=None if reflect else _clean(item.steps),
-            tips=None if reflect else _clean(item.tips),
-        )
-        for item in items
-    ]
-    db.add_all(rows)
+    _check_prompt(kind, body.content, body.steps)
+    same = [r for r in _rows(db, ext.id) if r.kind == kind]
+    if not same:
+        setattr(ext, f"{kind}_tier", "lgn")
+    _edited(db, ext, kind)
+    row = models.FilmPrompt(
+        external_film_id=ext.id, kind=kind, dimension=body.dimension,
+        position=max((r.position for r in same if r.dimension == body.dimension), default=0) + 1,
+        title=_clean(body.title) or f"{body.dimension.capitalize()} {'question' if reflect else 'practice'}",
+        content=_clean(body.content) if reflect else None,
+        steps=None if reflect else _clean(body.steps),
+        tips=None if reflect else _clean(body.tips),
+    )
+    db.add(row)
     db.commit()
-    for row in rows:
-        db.refresh(row)
-    return [schemas.FilmPromptOut.model_validate(r) for r in _sorted(rows)]
+    db.refresh(row)
+    return row
 
 
-@router.put("/api/admin/films/{tmdb_id}/prompts/{kind}", response_model=List[schemas.FilmPromptOut])
-def admin_replace_lgn_set(tmdb_id: int, kind: schemas.PromptKind, body: schemas.AdminPromptSet,
-                          db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    """Save LGN's whole Reflect or Practice set for a film in one go (the editor's
-    Save). An empty list removes it, so the film goes back to Universal for that kind."""
-    return _replace_set(db, _admin_ext(db, tmdb_id).id, kind, body.items)
+@router.patch("/api/admin/film-prompts/{item_id}", response_model=schemas.FilmPromptOut)
+def admin_update_prompt(item_id: int, body: schemas.AdminFilmPromptUpdate, db: Session = Depends(get_db),
+                        _: bool = Depends(require_admin)):
+    row = _prompt_or_404(db, item_id)
+    data = body.model_dump(exclude_unset=True)
+    for key in ("title", "content", "steps", "tips"):
+        if key in data:
+            setattr(row, key, _clean(data[key]))
+    if data.get("position") is not None:
+        row.position = data["position"]
+    _check_prompt(row.kind, row.content, row.steps)
+    if data.keys() - {"position"}:
+        _edited(db, row.film, row.kind)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/api/admin/film-prompts/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_prompt(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """With a kind's last row gone, the film is on Universal for it."""
+    row = _prompt_or_404(db, item_id)
+    _edited(db, row.film, row.kind)
+    db.delete(row)
+    db.commit()
 
 
 # --- inbox ---
@@ -835,23 +855,10 @@ async def admin_review_action(tmdb_id: int, action: str, body: Optional[schemas.
 
 
 @router.patch("/api/admin/film-review/{tmdb_id}/guide", response_model=schemas.AdminGuide)
-def admin_edit_guide(tmdb_id: int, body: schemas.AdminGuideEdit, db: Session = Depends(get_db),
+def admin_guide_notes(tmdb_id: int, body: schemas.AdminGuideEdit, db: Session = Depends(get_db),
                      _: bool = Depends(require_admin)):
-    """LGN edits by hand: the guide's text (which generation will then never overwrite), or its
-    own fields: the Watch page note, the stand-taking note and the Storyboard switch."""
+    """LGN's own fields on the guide: the Watch page note, the stand-taking note and the Storyboard switch."""
     ext, g = _guide_or_404(db, tmdb_id)
-    text: dict = {}
-    if body.circles:
-        try:
-            text["circles"] = {k: schemas.AdminGuideCircleEdit.model_validate(v).model_dump(exclude_unset=True)
-                               for k, v in body.circles.items()}
-        except Exception as exc:  # noqa: BLE001 -- a malformed circle is the editor's mistake
-            raise HTTPException(422, f"That edit isn't in the right shape: {exc}")
-    if text:
-        try:
-            film_pipeline.edit_guide(db, g, text)
-        except ValueError as exc:
-            raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
     fields = body.model_dump(exclude_unset=True)
     if "watch_note" in fields:
         g.watch_note = _clean(fields["watch_note"])

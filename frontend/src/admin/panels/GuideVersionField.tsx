@@ -1,12 +1,13 @@
 /**
- * Which version a story's own Reflect or Practice is: AI-started, LGN or
- * Filmmaker. The site shows it first, with Universal (Site pages > Universal
+ * Which version a story's or film's own Reflect or Practice is: AI-started,
+ * LGN or Filmmaker. The site offers it with Universal (Site pages > Universal
  * guide) as the alternative. Saved as soon as it changes.
  */
 import { useState } from 'react';
-import type { CapsuleDetail, StoryGuideTier } from '../../types';
+import type { StoryGuideTier } from '../../types';
 import { adminFetch } from '../adminClient';
 import { Alert, SelectField } from './Fields';
+import type { GuideOwner, GuideSection } from './guideOwner';
 
 const OPTIONS: { value: StoryGuideTier; label: string }[] = [
   { value: 'filmmaker', label: 'Filmmaker -- shaped with the film’s makers' },
@@ -15,16 +16,16 @@ const OPTIONS: { value: StoryGuideTier; label: string }[] = [
 ];
 
 export function GuideVersionField({
-  capsule,
+  owner,
   section,
   onSaved,
 }: {
-  capsule: CapsuleDetail;
-  section: 'reflect' | 'practice';
+  owner: GuideOwner;
+  section: GuideSection;
   onSaved: () => void | Promise<void>;
 }) {
   const field = section === 'reflect' ? 'reflect_tier' : 'practice_tier';
-  const saved = capsule[field] ?? 'filmmaker';
+  const saved = owner[field];
   // The pick while it saves; otherwise what the story has.
   const [pending, setPending] = useState<StoryGuideTier | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export function GuideVersionField({
     setPending(next);
     setError(null);
     try {
-      await adminFetch(`/api/admin/capsules/${capsule.id}`, { method: 'PATCH', body: { [field]: next } });
+      await adminFetch(owner.versionPath, { method: 'PATCH', body: { [field]: next } });
       await onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The version could not be saved.');
@@ -53,9 +54,9 @@ export function GuideVersionField({
         onChange={(next) => void change(next)}
         help={
           <>
-            Shown first on the site, with Universal as the other choice. Saved as soon as you pick.
-            {section === 'reflect' && capsule.reflections.length === 0 && ' Until there are questions here, the site shows Universal only.'}
-            {section === 'practice' && capsule.practices.length === 0 && ' Until there are practices here, the site shows Universal only.'}
+            {owner.versionHelp} Saved as soon as you pick.
+            {section === 'reflect' && owner.reflections.length === 0 && ' Until there are questions here, the site shows Universal only.'}
+            {section === 'practice' && owner.practices.length === 0 && ' Until there are practices here, the site shows Universal only.'}
           </>
         }
       />

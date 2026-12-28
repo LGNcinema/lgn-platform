@@ -1,4 +1,4 @@
-import type { Dimension } from '../../types';
+import type { Dimension, StoryGuideTier } from '../../types';
 import type { FilmDetail, FilmPrompt, GuideStatus } from '../../components/beyond/beyond';
 
 export type { GuideStatus };
@@ -16,7 +16,8 @@ export interface AdminFilmRow {
   has_care_note: boolean;
   guide_status: GuideStatus;
   tags: string[];
-  lgn_prompt_count: number;
+  /** The most specific version of the film's own guide; null while it has none. */
+  version: StoryGuideTier | null;
 }
 
 export interface AdminFilmDetail {
@@ -27,10 +28,11 @@ export interface AdminFilmDetail {
   care_note: string | null;
   logline: string | null;
   interview_url: string | null;
-  /** LGN's own questions for the film. */
-  lgn: FilmPrompt[];
-  /** The AI-started guide as rows, to start from. */
-  ai: FilmPrompt[];
+  /** The film's own guide, edited as a story's. */
+  reflections: FilmPrompt[];
+  practices: FilmPrompt[];
+  reflect_tier: StoryGuideTier;
+  practice_tier: StoryGuideTier;
   guide: AdminGuide | null;
 }
 

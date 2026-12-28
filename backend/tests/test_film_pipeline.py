@@ -764,31 +764,41 @@ def test_how_a_film_was_made_is_only_ever_a_tag(db, ext, alerts):
     assert {"production harm", "maker conduct"} <= set(guide_of(db, ext).tags)
 
 
-def test_an_lgn_edit_is_kept_and_generation_will_never_overwrite_it(db, ext, alerts):
-    assert go(db, ext, Scripted(*every_draft_fails())) == "universal_only"
+def _rows(db, ext):
+    return db.query(models.FilmPrompt).filter_by(external_film_id=ext.id).all()
+
+
+def test_a_published_guide_is_copied_once_into_the_films_rows_and_never_overwritten(db, ext, alerts):
+    assert go(db, ext, Scripted(brief(), guide(), PASS)) == "published"
+    rows = _rows(db, ext)
+    assert len(rows) == 6 and (ext.reflect_tier, ext.practice_tier) == ("ai", "ai")
+    rows[0].content = "My own words?"
+    # Someone makes the pipeline run its writing step again: the film's guide is whole, so nothing is written
+    # (or paid for), and LGN's words stay.
     g = guide_of(db, ext)
-    fp.edit_guide(db, g, {"circles": {"self": {"reflect": "My own words?", "examples": ["If x, y.", "If z, w.", "If q, r."]}}})
-    assert g.guide["circles"]["self"]["reflect"] == "My own words?" and g.guide_edited_at
-    assert g.guide["circles"]["self"]["examples"] == [{"slot": "alone", "text": "If x, y."}, {"slot": "routine", "text": "If z, w."},
-                                                      {"slot": "try", "text": "If q, r."}]
-    # Someone makes the pipeline run its writing step again:
-    g.status, g.stage = "generating", "writing"
-    g.lease_until = None
+    g.status, g.stage, g.lease_until = "generating", "writing", None
     db.commit()
     llm = Scripted()
     assert go(db, ext, llm, now=T0 + timedelta(hours=1)) == "published"
-    assert llm.calls == [] and guide_of(db, ext).guide["circles"]["self"]["reflect"] == "My own words?"
+    assert llm.calls == [] and len(_rows(db, ext)) == 6
+    assert [r.content for r in _rows(db, ext) if r.content == "My own words?"] == ["My own words?"]
 
 
-def test_editing_needs_a_guide_a_real_circle_and_exactly_three_examples(db, ext):
-    g = fp.get_or_create_guide(db, ext)
-    with pytest.raises(ValueError):
-        fp.edit_guide(db, g, {"circles": {"self": {"reflect": "x"}}})
+def test_a_guide_sent_back_through_takes_its_ai_started_rows_unless_lgn_edited_or_moved_them(db, ext):
     assert go(db, ext, Scripted(brief(), guide(), PASS)) == "published"
-    with pytest.raises(ValueError):
-        fp.edit_guide(db, guide_of(db, ext), {"circles": {"moon": {"reflect": "x"}}})
-    with pytest.raises(ValueError):
-        fp.edit_guide(db, guide_of(db, ext), {"circles": {"self": {"examples": ["If a, b.", "If c, d."]}}})
+    ext.practice_tier = "lgn"  # LGN has reviewed Practice: it is theirs now
+    g = guide_of(db, ext)
+    g.status = "excluded"
+    db.commit()
+    fp.restore(db, g)
+    assert {r.kind for r in _rows(db, ext)} == {"practice"}
+
+    # An edited guide is never thrown away.
+    fp.copy_to_rows(db, g)  # Reflect comes back, AI-started
+    g.status, g.guide_edited_at = "excluded", T0
+    db.commit()
+    fp.restore(db, g)
+    assert len(_rows(db, ext)) == 6
 
 
 # --------------------------------------------------- what visitors see, and the prompts
@@ -802,7 +812,7 @@ def test_a_published_guide_becomes_rows_with_the_instruction_first_and_examples_
     practice_self = rows[3]
     assert practice_self["steps"].splitlines() == [
         "self practice.", "If alone stayed with you, do self.", "If routine stayed with you, do self.", "If try stayed with you, do self."]
-    assert len({r["id"] for r in rows}) == 6
+    assert (reflect_self["title"], practice_self["title"]) == ("Self question", "Self practice")
     assert fp.guide_rows(None) == [] and fp.guide_rows({"generate": False}) == []
 
 

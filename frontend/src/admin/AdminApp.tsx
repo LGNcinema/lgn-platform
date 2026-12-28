@@ -40,6 +40,7 @@ import {
   ReflectPanel,
   StoryboardPanel,
   StoryFieldsForm,
+  storyGuide,
 } from './panels';
 import { publicationState } from './publishing';
 import { StatusPill } from './StatusPill';
@@ -416,9 +417,9 @@ export function AdminApp() {
     const props = { capsule, onSaved: handleSaved };
     switch (activeTab) {
       case 'reflect':
-        return <ReflectPanel key={capsule.id} {...props} />;
+        return <ReflectPanel key={capsule.id} owner={storyGuide(capsule)} onSaved={handleSaved} />;
       case 'practice':
-        return <PracticePanel key={capsule.id} {...props} />;
+        return <PracticePanel key={capsule.id} owner={storyGuide(capsule)} onSaved={handleSaved} />;
       case 'bts':
         return <BtsPanel key={capsule.id} {...props} />;
       case 'details':

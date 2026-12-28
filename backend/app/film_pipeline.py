@@ -71,6 +71,7 @@ MAX_DRAFTS = 2
 # step after research is a writing call (120 s), so 150 + 120 stays under the limit.
 JOB_BUDGET = 150.0
 DIMS = ("self", "neighbor", "world")
+KINDS = ("reflect", "practice")
 # Each circle's three examples, one to a slot (Prompt 2).
 SLOTS = {"self": ("alone", "routine", "try"), "neighbor": ("ask", "together", "thank"), "world": ("learn", "notice", "join")}
 WEIGHTS = ("none", "mild", "significant", "heavy")
@@ -548,6 +549,8 @@ def _parse(rec: dict, parser, text: str):
 def _finish(ctx: _Ctx, status: str, reason: Optional[str] = None, alert: Optional[str] = None) -> None:
     g, run = ctx.g, ctx.run
     g.status, g.stage, g.held_reason, g.lease_until, g.failures = status, "done", reason, None, 0
+    if status == "published":
+        copy_to_rows(ctx.db, g)
     run.finished_at, run.outcome = datetime.utcnow(), status
     g.run_id = None
     ctx.run.steps = list(ctx.steps)
@@ -596,7 +599,7 @@ async def _stage_research(ctx: _Ctx) -> None:
 
 async def _stage_writing(ctx: _Ctx, *, rewrite: bool) -> None:
     g = ctx.g
-    if g.guide_edited_at:  # a person's words are never overwritten by generation
+    if covers_every_kind(ctx.db, g.external_film_id):  # the film's own guide is already whole: nothing to write
         return _finish(ctx, "published")
     brief = effective_brief(g.brief, g)
     message = writing_message(brief, (g.review or {}).get("issues"), g.guide) if rewrite else writing_message(brief)
@@ -835,8 +838,11 @@ def _cleared(g: models.FilmGuide, *flags: str) -> list:
     return sorted(set(g.lgn_cleared or []) | set(flags))
 
 
-def _resume_at_writing(g: models.FilmGuide) -> None:
-    """Back through the pipeline from the saved brief (no new research to pay for)."""
+def _resume_at_writing(db: Session, g: models.FilmGuide) -> None:
+    """Back through the pipeline from the saved brief (no new research to pay for). The film's AI-started
+    rows go with the guide they came from, unless LGN has edited them."""
+    if not g.guide_edited_at:
+        drop_ai_rows(db, g)
     g.status, g.stage, g.failures, g.lease_until, g.held_reason = "none", "writing" if g.brief else "research", 0, None, None
     g.review = None
 
@@ -847,6 +853,7 @@ def publish(db: Session, g: models.FilmGuide) -> None:
     if not g.guide or g.guide.get("generate") is not True:
         raise ValueError("There is no guide to publish.")
     g.status, g.stage, g.held_reason = "published", "done", None
+    copy_to_rows(db, g)
     db.commit()
 
 
@@ -873,7 +880,7 @@ def clear_flag(db: Session, g: models.FilmGuide) -> None:
     """LGN says the flag was wrong: the film returns to the normal pipeline."""
     _need(g, "held")
     g.lgn_cleared = _cleared(g, "harmful_by_design")
-    _resume_at_writing(g)
+    _resume_at_writing(db, g)
     db.commit()
 
 
@@ -883,28 +890,7 @@ def restore(db: Session, g: models.FilmGuide, rating: str = "LGN") -> None:
     _need(g, "excluded")
     g.rating_override = (rating or "LGN").strip()[:16] or "LGN"
     g.lgn_cleared = _cleared(g, "beyond_r")
-    _resume_at_writing(g)
-    db.commit()
-
-
-def edit_guide(db: Session, g: models.FilmGuide, edits: dict) -> None:
-    """LGN edits a guide's text by hand. From then on generation never touches it. A practice keeps
-    exactly three examples, one to a slot in the order given."""
-    guide = copy.deepcopy(g.guide) if g.guide and g.guide.get("generate") is True else None
-    if guide is None:
-        raise ValueError("There is no guide to edit yet.")
-    for dim, fields in (edits.get("circles") or {}).items():
-        if dim not in DIMS:
-            raise ValueError(f"Unknown circle {dim!r}.")
-        for key in ("reflect", "practice"):
-            if key in fields and fields[key] is not None:
-                guide["circles"][dim][key] = _text(fields[key])
-        if fields.get("examples") is not None:
-            texts = [_text(e) for e in fields["examples"] if _text(e)]
-            if len(texts) != 3:
-                raise ValueError("A practice has exactly three examples.")
-            guide["circles"][dim]["examples"] = [{"slot": slot, "text": text} for slot, text in zip(SLOTS[dim], texts)]
-    g.guide, g.guide_edited_at = guide, datetime.utcnow()
+    _resume_at_writing(db, g)
     db.commit()
 
 
@@ -927,18 +913,53 @@ def stand_taking_default(title: str) -> str:
 
 
 def guide_rows(guide: Optional[dict]) -> list:
-    """A published guide as Reflect and Practice rows. A practice is its instruction on the
-    first line and its examples after it, which is how the page lays practices out."""
+    """A published guide as the film's own Reflect and Practice rows, as a story's are written: a question per
+    circle, and a practice whose first line is the instruction and whose lines after it are the examples."""
     if not guide or guide.get("generate") is not True:
         return []
-    rows, n = [], 0
-    for kind in ("reflect", "practice"):
+    rows = []
+    for kind in KINDS:
         for dim in DIMS:
             c = guide["circles"][dim]
-            n += 1
+            reflect = kind == "reflect"
             rows.append({
-                "id": -n, "kind": kind, "dimension": dim, "position": 1, "title": None, "tips": None,
-                "content": c["reflect"] if kind == "reflect" else None,
-                "steps": None if kind == "reflect" else "\n".join([c["practice"], *[e["text"] for e in c["examples"]]]),
+                "kind": kind, "dimension": dim, "position": 1,
+                "title": f"{dim.capitalize()} {'question' if reflect else 'practice'}",
+                "content": c["reflect"] if reflect else None,
+                "steps": None if reflect else "\n".join([c["practice"], *[e["text"] for e in c["examples"]]]),
             })
     return rows
+
+
+def own_kinds(db: Session, film_id: int) -> set:
+    """The kinds (reflect, practice) the film has rows of: its own guide, AI-started or LGN's."""
+    return {k for (k,) in db.query(models.FilmPrompt.kind).filter(models.FilmPrompt.external_film_id == film_id).distinct()}
+
+
+def covers_every_kind(db: Session, film_id: int) -> bool:
+    """The film's own guide has both Reflect and Practice, so a new AI-started one could never be shown:
+    don't write one (or pay for one)."""
+    return set(KINDS) <= own_kinds(db, film_id)
+
+
+def copy_to_rows(db: Session, g: models.FilmGuide) -> None:
+    """A published guide becomes the film's own Reflect and Practice, version AI-started, for each kind the
+    film has no rows of yet; from there LGN edits it as a story's guide. Rows already there are never replaced."""
+    rows = guide_rows(g.guide)
+    if not rows:
+        return
+    ext = db.get(models.ExternalFilm, g.external_film_id)
+    have = own_kinds(db, ext.id)
+    for kind in set(KINDS) - have:
+        setattr(ext, f"{kind}_tier", "ai")
+        db.add_all(models.FilmPrompt(external_film_id=ext.id, **r) for r in rows if r["kind"] == kind)
+
+
+def drop_ai_rows(db: Session, g: models.FilmGuide) -> None:
+    """The film's AI-started rows, for a guide that is being redone. Kinds LGN has moved up stay."""
+    ext = db.get(models.ExternalFilm, g.external_film_id)
+    kinds = [k for k in KINDS if getattr(ext, f"{k}_tier") == "ai"]
+    if kinds:
+        db.query(models.FilmPrompt).filter(
+            models.FilmPrompt.external_film_id == ext.id, models.FilmPrompt.kind.in_(kinds)
+        ).delete(synchronize_session=False)

@@ -2,19 +2,19 @@
  * "Go Beyond films" in the admin: one header (the title and the on/off switch),
  * four tabs, and whichever page is open.
  *
- *   /admin/films             Films: find or add one, open one
- *   /admin/films/:tmdbId     one film (the Films tab stays lit)
- *   /admin/films/review      Review: held films, guides that failed review, excluded films, reported pages
- *   /admin/films/review/:id  one of them, to read, edit and decide
- *   /admin/films/prompts     the pipeline's three prompts, and what running them costs
- *   /admin/films/inbox       what visitors sent
+ *   /admin/films                one film list: find or add one, open one
+ *   /admin/films/:tmdbId/:tab   one film (the Films tab stays lit): reflect (the default), practice,
+ *                               settings, or ai (where the review queue opens it)
+ *   /admin/films/review         Review: held films, guides that failed review, excluded films, reported pages
+ *   /admin/films/prompts        the pipeline's three prompts, and what running them costs
+ *   /admin/films/inbox          what visitors sent
  */
 import { useMatch } from 'react-router-dom';
 import { AiPrompts } from './AiPrompts';
-import { FilmEditor } from './FilmEditor';
+import { FilmEditor, isFilmTab } from './FilmEditor';
 import { FilmInbox } from './FilmInbox';
 import { FilmList } from './FilmList';
-import { ReviewDetail, ReviewList } from './ReviewQueue';
+import { ReviewList } from './ReviewQueue';
 import { VisitorSwitch } from './VisitorSwitch';
 import type { BeyondFlag } from './useBeyondFlag';
 import './films.css';
@@ -32,11 +32,12 @@ interface Props {
 }
 
 export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Props) {
-  const which = useMatch('/admin/films/:which')?.params.which;
-  const reviewId = Number(useMatch('/admin/films/review/:id')?.params.id);
+  const tabMatch = useMatch('/admin/films/:which/:tab')?.params;
+  const which = useMatch('/admin/films/:which')?.params.which ?? tabMatch?.which;
   const id = Number(which);
   const filmId = which && Number.isInteger(id) && id > 0 ? id : null;
-  const page = reviewId || which === 'review' ? 'review' : which === 'prompts' ? 'prompts' : which === 'inbox' ? 'inbox' : 'films';
+  const filmTab = isFilmTab(tabMatch?.tab) ? tabMatch.tab : 'reflect';
+  const page = which === 'review' ? 'review' : which === 'prompts' ? 'prompts' : which === 'inbox' ? 'inbox' : 'films';
 
   const count = (label: string, n: number) => (n > 0 ? `${label} (${n})` : label);
   const tabs = [
@@ -75,13 +76,16 @@ export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Pro
       ) : page === 'prompts' ? (
         <AiPrompts />
       ) : page === 'review' ? (
-        reviewId ? (
-          <ReviewDetail key={reviewId} tmdbId={reviewId} onBack={() => go('/admin/films/review')} onChanged={onChanged} />
-        ) : (
-          <ReviewList onOpen={(tmdbId) => go(`/admin/films/review/${tmdbId}`)} />
-        )
+        <ReviewList onOpen={(tmdbId) => go(`/admin/films/${tmdbId}/ai`)} />
       ) : filmId ? (
-        <FilmEditor key={filmId} tmdbId={filmId} onGone={() => go('/admin/films')} onOpenReview={() => go(`/admin/films/review/${filmId}`)} />
+        <FilmEditor
+          key={filmId}
+          tmdbId={filmId}
+          tab={filmTab}
+          onTab={(tab) => go(`/admin/films/${filmId}/${tab}`)}
+          onGone={() => go('/admin/films')}
+          onChanged={onChanged}
+        />
       ) : (
         <FilmList onOpen={(tmdbId) => go(`/admin/films/${tmdbId}`)} />
       )}

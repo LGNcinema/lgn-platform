@@ -1,22 +1,23 @@
 /**
  * The review queue (the doc's Admin MVP): the films LGN may need to look at, listed by what put them
  * there. Held films, guides that failed review (they stay on Universal, their last draft kept), excluded
- * films, and films whose page a viewer reported, reports first. Open one to read it, edit it, and decide.
+ * films, and films whose page a viewer reported, reports first. Opening one goes to the film's AI tab
+ * (FilmAiPanel, below) to read it and decide; its text is edited on the film's Reflect and Practice tabs.
  *
  * What the buttons do (all explained on the film's own page):
  *   held             Confirm: LGN puts the stand-taking note on the page. Clear: a false alarm,
  *                    the film goes back through writing and review.
- *   failed review    Publish: the last draft (as it is, or as edited) goes live.
+ *   failed review    Publish: the last draft goes live, as the film's AI-started guide.
  *   excluded         Restore: it goes back through the generation flow and skips the beyond-R check.
  *   any film         Exclude: out of the Library. Start over: write this one film's guide again by
  *                    hand (there is no batch regeneration).
  * Clear, restore and run the pipeline on the spot, from the saved research, so the result is on
  * screen when it returns (it can take a minute or two).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { adminFetch } from '../adminClient';
-import { Alert, Disclosure, Note, SaveBar, TextArea, TextField, Toggle } from '../panels/Fields';
+import { Alert, Disclosure, Note, SaveBar, TextArea, Toggle } from '../panels/Fields';
 import { errorMessage, useEditState, useSaveState } from '../panels/formState';
 import {
   REASON_LABEL,
@@ -39,7 +40,7 @@ const fmtDate = (iso: string | null) => (iso ? new Date(iso + (iso.endsWith('Z')
 const money = (n: number | null | undefined) => (n == null ? 'cost unknown' : `$${n.toFixed(4)}`);
 
 /** A guide's state as a pill. Universal only is a warning when it is there because the guide failed review. */
-function StatusPill({ status, reason }: { status: GuideStatus; reason?: string | null }) {
+export function StatusPill({ status, reason }: { status: GuideStatus; reason?: string | null }) {
   const warn = WARN.includes(status) || (status === 'universal_only' && reason === 'failed_review');
   return <span className={`fa-pill${warn ? ' fa-pill--warn' : status === 'published' ? ' fa-pill--on' : ''}`}>{STATUS_LABEL[status]}</span>;
 }
@@ -152,28 +153,22 @@ function isGuide(g: AdminGuide['guide']): g is GuideJson {
   return Boolean(g && g.generate === true);
 }
 
-interface DetailProps {
+interface AiPanelProps {
   tmdbId: number;
-  onBack: () => void;
-  /** Something changed that the sidebar's and the tabs' counts should hear about. */
+  /** Something changed that the film's own guide (its rows), the sidebar's and the tabs' counts should hear about. */
   onChanged: () => void;
 }
 
-export function ReviewDetail({ tmdbId, onBack, onChanged }: DetailProps) {
+/** One film's AI-started guide: where the pipeline is, what LGN decides, and what the pipeline wrote and found. */
+export function FilmAiPanel({ tmdbId, onChanged }: AiPanelProps) {
   const [guide, setGuide] = useState<AdminGuide | null>(null);
-  const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       setError(null);
-      const [g, film] = await Promise.all([
-        adminFetch<AdminGuide>(`/api/admin/film-review/${tmdbId}`),
-        adminFetch<{ film: { title: string; year: number | null } | null }>(`/api/admin/films/${tmdbId}`),
-      ]);
-      setGuide(g);
-      setTitle(film.film ? `${film.film.title}${film.film.year ? ` (${film.film.year})` : ''}` : `Film ${tmdbId}`);
+      setGuide(await adminFetch<AdminGuide>(`/api/admin/film-review/${tmdbId}`));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -200,14 +195,7 @@ export function ReviewDetail({ tmdbId, onBack, onChanged }: DetailProps) {
     act(action, () => adminFetch(`/api/admin/film-review/${tmdbId}/${action}`, { method: 'POST', body, timeoutMs: LONG }));
   const startOver = () => act('start-over', () => adminFetch(`/api/admin/films/${tmdbId}/ai`, { method: 'DELETE' }));
 
-  if (!guide) {
-    return (
-      <>
-        {error ? <Alert>{error}</Alert> : <p className="admin-muted">Loading…</p>}
-        <button type="button" className="apnl-btn" onClick={onBack}>Back to the queue</button>
-      </>
-    );
-  }
+  if (!guide) return error ? <Alert>{error}</Alert> : <p className="admin-muted">Loading…</p>;
 
   const { status } = guide;
   const json = isGuide(guide.guide) ? guide.guide : null;
@@ -216,16 +204,8 @@ export function ReviewDetail({ tmdbId, onBack, onChanged }: DetailProps) {
 
   return (
     <>
-      <button type="button" className="apnl-btn apnl-btn--link" onClick={onBack}>← Back to the queue</button>
-      <header className="fa-film-head">
-        <h3 className="fa-film-title">{title}</h3>
-        <p className="admin-muted">
-          <StatusPill status={status} reason={guide.held_reason} />{' '}
-          {guide.held_reason && (REASON_LABEL[guide.held_reason] ?? guide.held_reason)}{' '}
-          <a href={`/?view=film&tmdb=${tmdbId}`} target="_blank" rel="noreferrer">Open the page ↗</a>
-        </p>
-        {guide.tags.length > 0 && <p className="fa-row-pills">{guide.tags.map((t) => <span key={t} className="fa-pill">{t}</span>)}</p>}
-      </header>
+      {guide.held_reason && <p className="admin-muted">{REASON_LABEL[guide.held_reason] ?? guide.held_reason}</p>}
+      {guide.tags.length > 0 && <p className="fa-row-pills">{guide.tags.map((t) => <span key={t} className="fa-pill">{t}</span>)}</p>}
 
       {error && <Alert>{error}</Alert>}
       {working && <Note>{busy === 'start-over' ? 'Starting over…' : 'Working on it. This can take a minute or two while the model writes.'}</Note>}
@@ -234,7 +214,7 @@ export function ReviewDetail({ tmdbId, onBack, onChanged }: DetailProps) {
         {failedReview && json && (
           <Decision
             primary label="Publish this draft" busy={working} onRun={() => void post('publish')}
-            question="This guide didn’t get through review. It goes live as it is now, with any edits you’ve made. Publish it?"
+            question="This guide didn’t get through review. It goes live as the AI wrote it, as the film’s AI-started guide, and you edit it on the Reflect and Practice tabs. Publish it?"
           />
         )}
         {status === 'held' && (
@@ -255,11 +235,11 @@ export function ReviewDetail({ tmdbId, onBack, onChanged }: DetailProps) {
         {(status === 'none' || status === 'failed' || status === 'generating') && (
           <Decision primary label="Run now" busy={working} onRun={() => void post('run')} />
         )}
-        {/* Regenerating one film by hand: never a guide LGN edited, which generation does not overwrite. */}
+        {/* Regenerating one film by hand: never a guide LGN edited, which is never thrown away. */}
         {['published', 'universal_only'].includes(status) && !guide.guide_edited_at && (
           <Decision
             label="Start over" busy={working} onRun={() => void startOver()}
-            question="Throw this guide away and research and write it again?"
+            question="Throw this guide away and research and write it again? Its AI-started questions and practices go with it."
           />
         )}
         {status !== 'excluded' && (
@@ -272,7 +252,7 @@ export function ReviewDetail({ tmdbId, onBack, onChanged }: DetailProps) {
 
       {guide.reports.length > 0 && <Reports reports={guide.reports} onDone={() => { void load(); onChanged(); }} />}
 
-      {json && <GuideEditor key={guide.guide_edited_at ?? 'generated'} tmdbId={tmdbId} guide={json} edited={guide.guide_edited_at} onSaved={async () => { await load(); onChanged(); }} />}
+      {json && <AiDraft guide={json} status={status} edited={guide.guide_edited_at} />}
       {!json && isGuide(guide.guide) === false && guide.guide && (
         <Note>The writing step declined this film ({String((guide.guide as { reason?: string }).reason ?? 'no reason given')}); there is no guide to read.</Note>
       )}
@@ -339,60 +319,28 @@ function Reports({ reports, onDone }: { reports: FeedbackItem[]; onDone: () => v
   );
 }
 
-// -------------------------------------------------------------- editing the guide's text
+// -------------------------------------------------------------- the guide as the AI wrote it
 
-function GuideEditor({ tmdbId, guide, edited, onSaved }: { tmdbId: number; guide: GuideJson; edited: string | null; onSaved: () => Promise<void> }) {
-  const incoming = useMemo(() => {
-    const d: Record<string, string> = {};
-    for (const { key } of DIMENSIONS) {
-      const c = guide.circles[key];
-      d[`${key}_reflect`] = c.reflect;
-      d[`${key}_practice`] = c.practice;
-      for (let n = 1; n <= 3; n += 1) d[`${key}_ex${n}`] = c.examples[n - 1]?.text ?? '';
-    }
-    return d;
-  }, [guide]);
-  const { draft, dirty, set, reset, commit } = useEditState(incoming);
-  const save = useSaveState();
-
-  // Every example is sent, so a blank one is refused ("exactly three"), not quietly dropped.
-  const onSave = () =>
-    void save.run(async () => {
-      const circles = Object.fromEntries(
-        DIMENSIONS.map(({ key }) => [key, {
-          reflect: draft[`${key}_reflect`],
-          practice: draft[`${key}_practice`],
-          examples: [1, 2, 3].map((n) => draft[`${key}_ex${n}`]),
-        }]),
-      );
-      await adminFetch(`/api/admin/film-review/${tmdbId}/guide`, { method: 'PATCH', body: { circles } });
-      commit(draft);
-      await onSaved();
-    });
-
+/** Read-only: what the writer produced. Published, it was copied into the film's Reflect and Practice, where
+ *  LGN edits it; a guide that failed review is what "Publish this draft" would put there. */
+function AiDraft({ guide, status, edited }: { guide: GuideJson; status: GuideStatus; edited: string | null }) {
+  const where = status === 'published'
+    ? edited ? `Copied into the film’s Reflect and Practice; LGN has edited it there (${fmtDate(edited)}).` : 'Copied into the film’s Reflect and Practice, where you edit it.'
+    : 'Not on the page.';
   return (
-    <section className="fa-set" aria-label="The guide">
-      <h4 className="fa-subhead">The guide</h4>
-      <p className="fa-status">
-        {edited ? `Edited by hand on ${fmtDate(edited)}: generation will never overwrite it.` : 'As the AI wrote it. Editing it by hand means generation will never overwrite it.'}
-      </p>
-      {DIMENSIONS.map(({ key, label }) => (
-        <fieldset key={key} className="fa-circle">
-          <legend className="apnl-label">{label}{guide.circles[key].anchor ? <span className="admin-muted"> · anchored in: {guide.circles[key].anchor}</span> : null}</legend>
-          <div className="fa-circle-fields">
-            <TextArea label="Reflect" rows={2} value={draft[`${key}_reflect`]} onChange={(v) => set(`${key}_reflect`, v)} />
-            <TextArea label="Practice" rows={2} value={draft[`${key}_practice`]} onChange={(v) => set(`${key}_practice`, v)} />
-            {[1, 2, 3].map((n) => (
-              <TextField
-                key={n} label={`Example ${n}${guide.circles[key].examples[n - 1] ? ` · ${guide.circles[key].examples[n - 1].slot}` : ''}`}
-                placeholder="If ___ stayed with you, ___." value={draft[`${key}_ex${n}`]} onChange={(v) => set(`${key}_ex${n}`, v)}
-              />
-            ))}
-          </div>
-        </fieldset>
-      ))}
-      <SaveBar dirty={dirty} save={save} saveLabel="Save the guide" onSave={onSave} onReset={() => { reset(); save.clearError(); }} />
-    </section>
+    <Disclosure summary={`The guide as the AI wrote it · ${where}`}>
+      {DIMENSIONS.map(({ key, label }) => {
+        const c = guide.circles[key];
+        return (
+          <section key={key} className="fa-circle">
+            <h5 className="apnl-label">{label}{c.anchor ? <span className="admin-muted"> · anchored in: {c.anchor}</span> : null}</h5>
+            <p><span className="admin-muted">Reflect · </span>{c.reflect}</p>
+            <p><span className="admin-muted">Practice · </span>{c.practice}</p>
+            <ul className="fa-issues">{c.examples.map((e) => <li key={e.slot}><span className="admin-muted">{e.slot} · </span>{e.text}</li>)}</ul>
+          </section>
+        );
+      })}
+    </Disclosure>
   );
 }
 

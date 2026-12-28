@@ -1,6 +1,7 @@
 /** The films LGN has touched, with one box to find any other film on TMDB and add it. */
 import { useEffect, useState, type FormEvent } from 'react';
 import type { FilmSearchResult } from '../../components/beyond/beyond';
+import { GUIDE_TIERS } from '../../components/campfire/GuidesDialog';
 import { adminFetch } from '../adminClient';
 import { Alert } from '../panels/Fields';
 import { errorMessage } from '../panels/formState';
@@ -96,7 +97,7 @@ export function FilmList({ onOpen }: { onOpen: (tmdbId: number) => void }) {
                   {r.title ?? `Film ${r.tmdb_id}`} {r.year ? <span className="admin-muted">({r.year})</span> : null}
                 </span>
                 <span className="fa-row-pills">
-                  {r.lgn_prompt_count > 0 && <span className="fa-pill fa-pill--on">LGN</span>}
+                  {r.version && <span className={`fa-pill${r.version === 'ai' ? '' : ' fa-pill--on'}`}>{GUIDE_TIERS.find((t) => t.key === r.version)?.label}</span>}
                   {r.handling !== 'normal' && <span className="fa-pill fa-pill--warn">{HANDLING_LABEL[r.handling]}</span>}
                   {r.has_care_note && <span className="fa-pill">Care note</span>}
                   {r.guide_status !== 'none' && (

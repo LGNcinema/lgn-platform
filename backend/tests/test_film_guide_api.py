@@ -90,7 +90,7 @@ def test_a_held_film_shows_only_its_neutral_note_and_no_questions(client, db):
     body = prompts(client)
     assert body["guide"]["hold"] == "hold" and body["guide"]["hold_note"].startswith("We're taking a closer look")
     assert "write down what the film stirred in you" in body["guide"]["hold_note"]
-    assert body["default"] == {"reflect": [], "practice": []} and body["ai"] is None
+    assert body["reflections"] == [] and body["practices"] == []
     assert "harmful" not in json.dumps(body)  # why it was held is internal
     assert body["guide"]["heavy"] is False and body["guide"]["storyboard"] is False  # no heavy-film note, no Storyboard
 
@@ -125,7 +125,7 @@ def test_a_film_on_universal_for_want_of_a_guide_says_so_and_a_failed_draft_is_n
     ext = open_film(client, db)
     make_guide(db, ext, "universal_only", guide=stub_guide(), held_reason="failed_review", brief=stub_brief("Spirited Away"))
     body = prompts(client)
-    assert body["ai"] is None
+    assert body["reflections"] == [] and body["practices"] == []
     assert body["guide"]["status"] == "universal_only" and body["guide"]["not_enough_info"] is True
 
 
@@ -136,14 +136,17 @@ def test_ai_off_hides_the_ai_level_without_a_message_and_keeps_lgns_own_guide(cl
     body = prompts(client)
     assert body["handling"] == "ai_off" and body["guide"]["not_enough_info"] is False  # no message
     assert client.get(f"/api/films/{SPIRITED}").json()["handling"] == "ai_off"
-    client.put(f"/api/admin/films/{SPIRITED}/prompts/reflect", headers=admin,
-               json={"items": [{"dimension": "self", "content": "LGN's own question?"}]})
+    client.post(f"/api/admin/films/{SPIRITED}/prompts/reflect", headers=admin,
+                json={"dimension": "self", "content": "LGN's own question?"})
     after = prompts(client)
-    assert after["default_sources"]["reflect"] == "lgn" and after["default"]["reflect"][0]["content"] == "LGN's own question?"
-    # With the AI off the published guide isn't offered either, and the old value is gone.
-    db.query(models.FilmGuide).update({"status": "published", "guide": stub_guide()})
+    assert after["reflect_tier"] == "lgn" and after["reflections"][0]["content"] == "LGN's own question?"
+    # With the AI off a published guide isn't offered either: its AI-started Practice stays off the page.
+    g = db.query(models.FilmGuide).one()
+    g.status, g.guide = "published", stub_guide()
+    fp.copy_to_rows(db, g)
     db.commit()
-    assert prompts(client)["ai"] is None
+    after = prompts(client)
+    assert after["practices"] == [] and [r["content"] for r in after["reflections"]] == ["LGN's own question?"]
     assert client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "universal_only"}).status_code == 422
     assert client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "held"}).status_code == 422
 
@@ -357,9 +360,10 @@ def test_publishing_and_confirming(client, admin, db, alerts):
     make_guide(db, failed, "universal_only", held_reason="failed_review", guide=stub_guide())
     make_guide(db, harmful, "held", held_reason="harmful_by_design")
 
-    assert prompts(client)["ai"] is None  # a guide that failed review isn't shown
+    assert prompts(client)["reflections"] == []  # a guide that failed review isn't shown
     assert client.post(f"/api/admin/film-review/{SPIRITED}/publish", headers=admin).json()["status"] == "published"
-    assert prompts(client)["ai"] is not None
+    body = prompts(client)  # published, it is the film's own guide, AI-started
+    assert len(body["reflections"]) == 3 and body["reflect_tier"] == "ai"
 
     confirmed = client.post("/api/admin/film-review/13/confirm", headers=admin).json()
     assert confirmed["status"] == "confirmed_harmful" and "Forrest Gump was made to make audiences" in confirmed["stand_taking_note"]
@@ -396,7 +400,7 @@ def test_clearing_and_restoring_send_the_film_back_through_and_show_the_result(c
     # Clearing a flag lets the writer past it, and the film goes live like any other: nothing waits for a person.
     cleared = client.post(f"/api/admin/film-review/{SPIRITED}/clear", headers=admin).json()
     assert cleared["status"] == "published" and cleared["lgn_cleared"] == ["harmful_by_design"] and cleared["guide"]
-    assert prompts(client)["ai"] is not None
+    assert len(prompts(client)["reflections"]) == 3
     restored = client.post("/api/admin/film-review/12/restore", headers=admin, json={"rating": "R"}).json()
     assert restored["status"] == "published" and restored["rating_override"] == "R"
     # What research found is kept as it was, even though the writer was let past it.
@@ -414,51 +418,32 @@ def test_running_the_pipeline_now_from_the_admin(client, admin, db):
     assert db.query(models.FilmAiRun).one().triggered_by == "admin"
 
 
-def test_editing_a_guide_by_hand_keeps_the_edit_and_stops_a_restart(client, admin, db):
-    ext = open_film(client, db)
-    make_guide(db, ext, "published", guide=stub_guide())
-    edit = {"circles": {"self": {"reflect": "In my own words?", "examples": ["If a, b.", "If c, d.", "If e, f."]}},
-            "watch_note": "A sourced sentence.", "storyboard_enabled": True}
-    r = client.patch(f"/api/admin/film-review/{SPIRITED}/guide", headers=admin, json=edit)
-    assert r.status_code == 200
-    g = r.json()
-    assert g["guide"]["circles"]["self"]["reflect"] == "In my own words?" and g["guide_edited_at"]
-    assert [e["text"] for e in g["guide"]["circles"]["self"]["examples"]] == ["If a, b.", "If c, d.", "If e, f."]
-    assert g["watch_note"] == "A sourced sentence." and g["storyboard_enabled"] is True
-    assert prompts(client)["ai"]["reflect"][0]["content"] == "In my own words?"
-    # Starting it over would throw the edit away: refused.
-    assert client.delete(f"/api/admin/films/{SPIRITED}/ai", headers=admin).status_code == 409
-    # A practice keeps exactly three examples.
-    two = {"circles": {"self": {"examples": ["If a, b.", "If c, d."]}}}
-    assert client.patch(f"/api/admin/film-review/{SPIRITED}/guide", headers=admin, json=two).status_code == 409
-
-
-def test_the_lgn_fields_can_be_set_without_counting_as_an_edit_of_the_text(client, admin, db):
+def test_the_lgn_fields_are_set_without_counting_as_an_edit_of_the_text(client, admin, db):
     ext = open_film(client, db)
     make_guide(db, ext, "held", held_reason="harmful_by_design")
     r = client.patch(f"/api/admin/film-review/{SPIRITED}/guide", headers=admin,
-                     json={"watch_note": "There are serious accounts of harm.", "stand_taking_note": "Ours.", "storyboard_enabled": False}).json()
-    assert r["watch_note"] and r["guide_edited_at"] is None
-    assert client.patch(f"/api/admin/film-review/{SPIRITED}/guide", headers=admin, json={"circles": {"self": {"reflect": "x"}}}).status_code == 409  # no guide yet
-    bad = client.patch(f"/api/admin/film-review/{SPIRITED}/guide", headers=admin, json={"circles": {"self": {"examples": ["x"] * 9}}})
-    assert bad.status_code == 422
+                     json={"watch_note": "There are serious accounts of harm.", "stand_taking_note": "Ours.", "storyboard_enabled": True}).json()
+    assert r["watch_note"] and r["stand_taking_note"] == "Ours." and r["storyboard_enabled"] is True
+    assert r["guide_edited_at"] is None
 
 
-def test_the_film_editor_shows_the_guide_and_its_ai_rows(client, admin, db):
+def test_the_film_editor_shows_the_guide_and_its_rows(client, admin, db):
     settings.FILM_AI_ENABLED = True
     open_film(client, db)
     client.post(f"/api/films/{SPIRITED}/ai")
     detail = client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()
     assert detail["guide"]["status"] == "published" and detail["guide"]["tags"] and detail["guide"]["brief"]["identity"]
-    assert len(detail["ai"]) == 6 and detail["ai"][3]["steps"].splitlines()[1].startswith("If ")
+    assert len(detail["reflections"]) == len(detail["practices"]) == 3
+    assert detail["practices"][0]["steps"].splitlines()[1].startswith("If ")
     rows = {r["tmdb_id"]: r for r in client.get("/api/admin/films", headers=admin).json()}
-    assert rows[SPIRITED]["guide_status"] == "published"
+    assert rows[SPIRITED]["guide_status"] == "published" and rows[SPIRITED]["version"] == "ai"
 
 
-def test_the_editor_also_shows_the_draft_of_a_guide_that_failed_review(client, admin, db):
+def test_a_guide_that_failed_review_is_read_in_the_queue_not_copied_to_the_film(client, admin, db):
     ext = open_film(client, db)
     make_guide(db, ext, "universal_only", held_reason="failed_review", guide=stub_guide())
-    assert len(client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["ai"]) == 6
+    assert client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["reflections"] == []
+    assert client.get(f"/api/admin/film-review/{SPIRITED}", headers=admin).json()["guide"]["circles"]["self"]["reflect"]
 
 
 # ----------------------------------------------------- the prompts, the log, the cost

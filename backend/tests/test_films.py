@@ -5,12 +5,15 @@ SPIRITED = 129
 
 
 def _write(client, admin, kind, dimension="self", tmdb_id=SPIRITED, text=None):
-    """LGN's whole set for one kind, as the editor saves it: one question (Reflect) or action (Practice).
-    `text` None writes the default; an empty list clears the kind."""
+    """A question (Reflect) or practice (Practice) added to the film's own guide, as the admin's panels add one."""
     item = {"dimension": dimension, **({"content": text or "Ours?"} if kind == "reflect" else {"steps": text or "Do it."})}
-    r = client.put(f"/api/admin/films/{tmdb_id}/prompts/{kind}", headers=admin, json={"items": [item]})
-    assert r.status_code == 200, r.text
+    r = client.post(f"/api/admin/films/{tmdb_id}/prompts/{kind}", headers=admin, json=item)
+    assert r.status_code == 201, r.text
     return r.json()
+
+
+def _page(client, tmdb_id=SPIRITED):
+    return client.get(f"/api/films/{tmdb_id}/prompts").json()
 
 
 # ---------------------------------------------------------------- search
@@ -54,23 +57,21 @@ def test_details_creates_row_and_never_returns_overview(client, db):
 
 
 def test_a_film_with_no_guide_of_its_own_shows_universal(client):
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["default_sources"] == {"reflect": "universal", "practice": "universal"}
+    body = _page(client)
     # Universal is the site-wide guide (/api/guide), which the page reads itself: this sends only
     # what is the film's own, and there is none yet.
-    assert body["default"] == {"reflect": [], "practice": []}
-    assert body["ai"] is None
+    assert body["reflections"] == [] and body["practices"] == []
     assert body["guide"]["status"] == "none" and body["guide"]["hold"] is None
 
 
-def test_lgn_set_replaces_universal_per_kind_never_mixed(client, admin):
+def test_lgn_writing_a_kind_from_nothing_makes_it_lgns_own(client, admin):
     client.get(f"/api/films/{SPIRITED}")
     _write(client, admin, "reflect", text="Custom self question?")
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["default_sources"] == {"reflect": "lgn", "practice": "universal"}
+    body = _page(client)
+    assert body["reflect_tier"] == "lgn"
     # Only the one custom reflect row: neighbor/world are NOT filled from universal.
-    assert [p["content"] for p in body["default"]["reflect"]] == ["Custom self question?"]
-    assert body["default"]["practice"] == []
+    assert [p["content"] for p in body["reflections"]] == ["Custom self question?"]
+    assert body["practices"] == []
 
 
 def test_care_note_and_logline_are_public(client, admin):
@@ -94,14 +95,15 @@ def test_a_visit_writes_a_guide_once_and_the_page_gets_it(client, db):
     client.get(f"/api/films/{SPIRITED}")
     assert client.post(f"/api/films/{SPIRITED}/ai").json() == {"status": "published"}
 
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert len(body["ai"]["reflect"]) == 3 and len(body["ai"]["practice"]) == 3
-    assert body["default_sources"] == {"reflect": "universal", "practice": "universal"}  # Universal is still the default
+    # The guide is the film's own now, version AI-started, as a story's would be.
+    body = _page(client)
+    assert len(body["reflections"]) == 3 and len(body["practices"]) == 3
+    assert body["reflect_tier"] == body["practice_tier"] == "ai"
     assert body["guide"]["status"] == "published" and body["guide"]["hold"] is None
     # A practice is its instruction, then its examples: how the page lays it out.
-    first_practice = body["ai"]["practice"][0]["steps"].splitlines()
+    first_practice = body["practices"][0]["steps"].splitlines()
     assert len(first_practice) == 4 and first_practice[1].startswith("If ")
-    assert body["ai"]["reflect"][0]["content"].startswith("[Sample]")
+    assert body["reflections"][0]["content"].startswith("[Sample]")
 
     # Asking again changes nothing and runs nothing more.
     assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
@@ -148,7 +150,8 @@ def test_the_monthly_allowance_keeps_new_films_on_universal_once_it_is_used(clie
 
 def test_admin_endpoints_need_the_password(client):
     for method, url in [("get", "/api/admin/films"), ("get", "/api/admin/film-feedback"),
-                        ("put", "/api/admin/films/129/prompts/reflect"), ("get", "/api/admin/film-review"),
+                        ("post", "/api/admin/films/129/prompts/reflect"), ("patch", "/api/admin/film-prompts/1"),
+                        ("delete", "/api/admin/film-prompts/1"), ("get", "/api/admin/film-review"),
                         ("get", "/api/admin/film-ai/prompts"), ("get", "/api/admin/film-ai/cost")]:
         assert getattr(client, method)(url).status_code in (401, 503)
 
@@ -158,22 +161,25 @@ def test_starting_a_guide_over_clears_it_so_the_next_visit_writes_a_new_one(clie
     client.get(f"/api/films/{SPIRITED}")
     client.post(f"/api/films/{SPIRITED}/ai")
     r = client.delete(f"/api/admin/films/{SPIRITED}/ai", headers=admin).json()
-    assert r["ai"] == [] and r["guide"]["status"] == "none"
-    assert client.get(f"/api/films/{SPIRITED}/prompts").json()["ai"] is None
+    assert r["reflections"] == r["practices"] == [] and r["guide"]["status"] == "none"
+    assert _page(client)["reflections"] == []
     assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
     assert db.query(models.FilmAiRun).count() == 2  # the log keeps both
 
 
 def test_prompt_validation(client, admin):
     client.get(f"/api/films/{SPIRITED}")
-    url = f"/api/admin/films/{SPIRITED}/prompts/reflect"
-    blank = client.put(url, headers=admin, json={"items": [{"dimension": "self", "content": " "}]})
-    assert blank.status_code == 422  # a Reflect question needs its text
-    twice = client.put(url, headers=admin, json={"items": [{"dimension": "self", "content": "A?"}, {"dimension": "self", "content": "B?"}]})
-    assert twice.status_code == 422  # one per circle
-    practice = client.put(f"/api/admin/films/{SPIRITED}/prompts/practice", headers=admin, json={"items": [{"dimension": "self"}]})
-    assert practice.status_code == 422  # a Practice action needs a step
-    assert client.put("/api/admin/films/424242/prompts/reflect", headers=admin, json={"items": []}).status_code == 404
+    url = f"/api/admin/films/{SPIRITED}/prompts"
+    assert client.post(f"{url}/reflect", headers=admin, json={"dimension": "self", "content": " "}).status_code == 422
+    assert client.post(f"{url}/practice", headers=admin, json={"dimension": "self"}).status_code == 422
+    assert client.post(f"{url}/reflect", headers=admin, json={"dimension": "galaxy", "content": "?"}).status_code == 422
+    assert client.post(f"{url}/mystery", headers=admin, json={"dimension": "self", "content": "?"}).status_code == 422
+    assert client.post("/api/admin/films/424242/prompts/reflect", headers=admin,
+                       json={"dimension": "self", "content": "?"}).status_code == 404  # not added yet
+    row = _write(client, admin, "reflect", text="Keep me?")
+    assert client.patch(f"/api/admin/film-prompts/{row['id']}", headers=admin, json={"content": "  "}).status_code == 422
+    assert client.patch("/api/admin/film-prompts/424242", headers=admin, json={"content": "?"}).status_code == 404
+    assert [p["content"] for p in _page(client)["reflections"]] == ["Keep me?"]  # the refused edit changed nothing
 
 
 def test_admin_can_add_film_but_not_adult(client, admin):
@@ -359,39 +365,45 @@ def test_no_key_in_production_means_no_ai(monkeypatch):
     assert film_llm.get_llm() is None and film_ai.can_generate() is False
 
 
-# ------------------------------ once LGN writes a kind, the AI-started guide goes away for it
+# ------------------------------ the AI-started guide is the film's own, and LGN moves it up
 
 
-def test_the_ai_started_guide_goes_away_for_a_kind_lgn_has_written(client, admin, db):
+def test_lgn_edits_the_ai_started_guide_in_place_and_moves_its_version_up(client, admin, db):
     settings.FILM_AI_ENABLED = True
     client.get(f"/api/films/{SPIRITED}")
     client.post(f"/api/films/{SPIRITED}/ai")
-    before = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert len(before["ai"]["reflect"]) == 3 and len(before["ai"]["practice"]) == 3
+    film = client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()
+    assert len(film["reflections"]) == 3 and film["reflect_tier"] == "ai"
 
-    # LGN writes Reflect: Reflect is theirs now (the AI-started one goes away for it; Universal stays
-    # beside it, client-side). Practice keeps Universal | AI-started.
-    _write(client, admin, "reflect")
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["default_sources"] == {"reflect": "lgn", "practice": "universal"}
-    assert body["ai"]["reflect"] == [] and len(body["ai"]["practice"]) == 3
+    # An edit keeps the version, and the guide can no longer be thrown away by starting over.
+    first = film["reflections"][0]
+    client.patch(f"/api/admin/film-prompts/{first['id']}", headers=admin, json={"content": "In my words?"})
+    assert _page(client)["reflections"][0]["content"] == "In my words?" and _page(client)["reflect_tier"] == "ai"
+    assert client.delete(f"/api/admin/films/{SPIRITED}/ai", headers=admin).status_code == 409
 
-    # LGN writes Practice too: no AI-started guide is offered for either kind.
-    _write(client, admin, "practice")
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["default_sources"] == {"reflect": "lgn", "practice": "lgn"}
-    assert body["ai"] is None
+    # LGN reviews Reflect and says so: the page shows it as LGN's, Practice stays AI-started.
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"reflect_tier": "lgn"})
+    body = _page(client)
+    assert (body["reflect_tier"], body["practice_tier"]) == ("lgn", "ai")
+    assert client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"practice_tier": "mystery"}).status_code == 422
 
-    # The guide itself is kept (admin can still read it)...
-    assert db.query(models.FilmGuide).one().status == "published"
-    assert len(client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["ai"]) == 6
+    # With every row of a kind deleted, that kind is Universal only, and no new guide is written for it.
+    for row in film["practices"]:
+        assert client.delete(f"/api/admin/film-prompts/{row['id']}", headers=admin).status_code == 204
+    assert _page(client)["practices"] == []
+    assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
+    assert db.query(models.FilmAiRun).count() == 1
 
-    # ...and an admin removing LGN's questions brings the AI-started choice back.
-    for kind in ("reflect", "practice"):
-        client.put(f"/api/admin/films/{SPIRITED}/prompts/{kind}", headers=admin, json={"items": []})
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["default_sources"] == {"reflect": "universal", "practice": "universal"}
-    assert len(body["ai"]["reflect"]) == 3 and len(body["ai"]["practice"]) == 3
+
+def test_ai_off_hides_an_ai_started_kind_but_not_one_lgn_has_moved_up(client, admin):
+    settings.FILM_AI_ENABLED = True
+    client.get(f"/api/films/{SPIRITED}")
+    client.post(f"/api/films/{SPIRITED}/ai")
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"reflect_tier": "filmmaker", "handling": "ai_off"})
+    body = _page(client)
+    assert len(body["reflections"]) == 3 and body["reflect_tier"] == "filmmaker"
+    assert body["practices"] == []  # AI-started, and the film has no AI-started level now
+    assert client.get("/api/admin/films", headers=admin).json()[0]["version"] == "filmmaker"
 
 
 def test_no_guide_is_written_once_lgn_covers_both_kinds(client, admin, db):
@@ -399,7 +411,7 @@ def test_no_guide_is_written_once_lgn_covers_both_kinds(client, admin, db):
     client.get(f"/api/films/{SPIRITED}")
     ext = db.query(models.ExternalFilm).filter_by(tmdb_id=SPIRITED).one()
     _write(client, admin, "reflect")
-    assert film_ai.lgn_covers_every_kind(db, ext.id) is False
+    assert film_pipeline.covers_every_kind(db, ext.id) is False
 
     # Practice is still open, so a guide is still worth writing.
     assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "published"
@@ -410,7 +422,7 @@ def test_no_guide_is_written_once_lgn_covers_both_kinds(client, admin, db):
     for kind in ("reflect", "practice"):
         _write(client, admin, kind, tmdb_id=12)
     db.expire_all()
-    assert film_ai.lgn_covers_every_kind(db, ext12.id) is True
+    assert film_pipeline.covers_every_kind(db, ext12.id) is True
     assert client.post("/api/films/12/ai").json() == {"status": "none"}
     assert db.query(models.FilmAiRun).filter_by(tmdb_id=12).count() == 0
     assert film_pipeline.runs_this_month(db) == 1  # only Spirited Away's
@@ -526,75 +538,41 @@ def test_film_details_carry_the_still_field(client):
     assert "still_url" in body and body["still_url"] is None  # sample films have none
 
 
-# ----------------------------------------------- saving a whole set (the editor's Save)
+# ----------------------------------------------- the rows, one at a time (the admin's panels)
 
 
-def _set(client, admin, kind, items, tmdb_id=SPIRITED):
-    return client.put(f"/api/admin/films/{tmdb_id}/prompts/{kind}", headers=admin, json={"items": items})
-
-
-def _q(dimension, text):
-    return {"dimension": dimension, "content": text}
-
-
-def test_saving_a_set_replaces_the_whole_set_and_empty_goes_back_to_universal(client, admin):
+def test_a_new_row_goes_after_the_others_in_its_circle_and_the_order_can_change(client, admin):
     client.get(f"/api/films/{SPIRITED}")
-    r = _set(client, admin, "reflect", [_q("world", "W?"), _q("self", "S?")])
-    assert r.status_code == 200 and [(p["dimension"], p["content"]) for p in r.json()] == [("self", "S?"), ("world", "W?")]
-    body = client.get(f"/api/films/{SPIRITED}/prompts").json()
-    assert body["default_sources"]["reflect"] == "lgn" and len(body["default"]["reflect"]) == 2
-
-    # Sending three replaces those two: nothing is left over from before.
-    _set(client, admin, "reflect", [_q("self", "S2?"), _q("neighbor", "N2?"), _q("world", "W2?")])
-    got = client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["lgn"]
-    assert sorted(p["content"] for p in got) == ["N2?", "S2?", "W2?"]
-
-    # An emptied editor is an empty list: the film is back on the universal questions.
-    assert _set(client, admin, "reflect", []).json() == []
-    assert client.get(f"/api/films/{SPIRITED}/prompts").json()["default_sources"]["reflect"] == "universal"
+    a = _write(client, admin, "reflect", text="First?")
+    b = _write(client, admin, "reflect", text="Second?")
+    _write(client, admin, "reflect", dimension="world", text="World?")
+    assert (a["position"], b["position"]) == (1, 2)
+    assert [p["content"] for p in _page(client)["reflections"]] == ["First?", "Second?", "World?"]
+    for row, position in ((a, 2), (b, 1)):
+        client.patch(f"/api/admin/film-prompts/{row['id']}", headers=admin, json={"position": position})
+    assert [p["content"] for p in _page(client)["reflections"]] == ["Second?", "First?", "World?"]
 
 
-def test_a_practice_set_keeps_title_steps_and_tip(client, admin):
+def test_a_practice_keeps_its_title_steps_and_tips(client, admin):
     client.get(f"/api/films/{SPIRITED}")
-    items = [{"dimension": "self", "title": " Sit with it ", "steps": "One.\nTwo.", "tips": "Be kind."},
-             {"dimension": "world", "steps": "Do the thing."}]
-    rows = _set(client, admin, "practice", items).json()
-    assert rows[0]["title"] == "Sit with it" and rows[0]["steps"] == "One.\nTwo." and rows[0]["tips"] == "Be kind."
-    assert rows[1]["title"] == "World practice"  # a missing title gets the usual default
+    url = f"/api/admin/films/{SPIRITED}/prompts/practice"
+    row = client.post(url, headers=admin, json={"dimension": "self", "title": " Sit with it ", "steps": "One.\nTwo.", "tips": "Be kind."}).json()
+    assert (row["title"], row["steps"], row["tips"]) == ("Sit with it", "One.\nTwo.", "Be kind.")
+    assert client.post(url, headers=admin, json={"dimension": "world", "steps": "Do the thing."}).json()["title"] == "World practice"
 
 
-def test_a_set_save_is_checked_before_anything_changes(client, admin):
-    client.get(f"/api/films/{SPIRITED}")
-    _set(client, admin, "reflect", [_q("self", "Keep me?")])
-    bad = [
-        ("reflect", [_q("self", "A?"), _q("self", "B?")]),              # two in one circle
-        ("reflect", [{"dimension": "self", "content": "  "}]),            # a question needs text
-        ("practice", [{"dimension": "self", "title": "No steps"}]),       # an action needs a step
-        ("reflect", [_q("self", "1?"), _q("neighbor", "2?"), _q("world", "3?"), _q("self", "4?")]),  # too many
-        ("reflect", [{"dimension": "galaxy", "content": "?"}]),           # not a circle
-    ]
-    for kind, items in bad:
-        assert _set(client, admin, kind, items).status_code == 422, (kind, items)
-    # None of the refused saves touched what was there.
-    assert [p["content"] for p in client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["lgn"]] == ["Keep me?"]
-    assert client.put(f"/api/admin/films/{SPIRITED}/prompts/mystery", headers=admin, json={"items": []}).status_code == 422
-    assert _set(client, admin, "reflect", [], tmdb_id=424242).status_code == 404  # not added yet
-    assert client.put(f"/api/admin/films/{SPIRITED}/prompts/reflect", json={"items": []}).status_code == 401
-
-
-def test_saving_one_kind_leaves_the_other_kind_and_the_guide_alone(client, admin, db):
+def test_editing_the_rows_leaves_the_pipelines_guide_alone(client, admin, db):
     settings.FILM_AI_ENABLED = True
     client.get(f"/api/films/{SPIRITED}")
     client.post(f"/api/films/{SPIRITED}/ai")
     guide_before = db.query(models.FilmGuide).one().guide
-    _set(client, admin, "practice", [{"dimension": "self", "steps": "Do it."}])
-    _set(client, admin, "reflect", [_q("self", "Mine?")])
-    _set(client, admin, "reflect", [])
+    film = client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()
+    client.patch(f"/api/admin/film-prompts/{film['practices'][0]['id']}", headers=admin, json={"steps": "Do it."})
+    client.delete(f"/api/admin/film-prompts/{film['reflections'][0]['id']}", headers=admin)
     db.expire_all()
     g = db.query(models.FilmGuide).one()
-    assert g.status == "published" and g.guide == guide_before
-    lgn = client.get(f"/api/admin/films/{SPIRITED}", headers=admin).json()["lgn"]
-    assert [(p["kind"], p["steps"]) for p in lgn] == [("practice", "Do it.")]
+    assert g.status == "published" and g.guide == guide_before and g.guide_edited_at
+    assert _page(client)["practices"][0]["steps"] == "Do it." and len(_page(client)["reflections"]) == 2
 
 
 # ------------------------------------------- "Improve this question" on any film

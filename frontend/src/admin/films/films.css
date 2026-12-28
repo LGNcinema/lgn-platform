@@ -174,46 +174,14 @@
   color: var(--text-main);
 }
 
-/* The questions: tabs, then one form per tab. */
-.admin-portal .fa-sets {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.admin-portal .fa-kind-tabs {
-  align-self: flex-start;
-}
-
-.admin-portal .fa-kind-tabs .fa-pill {
+/* A count on one of a film's tabs (open reports on AI). */
+.admin-portal .admin-tab .fa-pill {
   margin-left: 8px;
   padding: 0 7px;
   font-size: 11px;
 }
 
-.admin-portal .fa-set {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--admin-radius, 12px);
-}
-
-.admin-portal .fa-status,
-.admin-portal .fa-hint,
-.admin-portal .fa-ai {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.admin-portal .fa-hint {
-  font-size: 0.8rem;
-}
-
-/* One action = a title, its steps and a tip, kept together under the circle's name. */
+/* One circle of the AI's guide, as it wrote it (the AI tab). */
 .admin-portal .fa-circle {
   margin: 0;
   padding: 0 0 0 14px;
@@ -229,12 +197,6 @@
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-main);
-}
-
-.admin-portal .fa-circle-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .admin-portal .fa-foot {

@@ -23,9 +23,6 @@ from app import film_llm, film_models, film_pipeline, models, notify
 from app.config import settings
 from app.database import Base
 
-KINDS = ("reflect", "practice")
-
-
 def ai_enabled() -> bool:
     """The kill switch. Explicit FILM_AI_ENABLED wins; unset means on in
     development (so the whole flow can be tried) and off everywhere else."""
@@ -37,19 +34,6 @@ def ai_enabled() -> bool:
 def can_generate() -> bool:
     """Switched on, and something can answer: Claude, or sample answers in development."""
     return ai_enabled() and film_llm.get_llm() is not None
-
-
-def lgn_covers_every_kind(db: Session, film_id: int) -> bool:
-    """LGN has written both Reflect and Practice for this film. The AI-started guide
-    goes away for a kind LGN has written, so for this film it could never be shown:
-    don't write one (or pay for one)."""
-    kinds = {
-        kind
-        for (kind,) in db.query(models.FilmPrompt.kind)
-        .filter(models.FilmPrompt.external_film_id == film_id)
-        .distinct()
-    }
-    return set(KINDS) <= kinds
 
 
 # ------------------------------------------------------------------ a dry run

@@ -6,7 +6,7 @@
  */
 import { API_URL } from '../../api';
 import { formatMinutes } from '../../filmInfo';
-import type { Dimension } from '../../types';
+import type { Dimension, StoryGuideTier } from '../../types';
 
 export type PromptKind = 'reflect' | 'practice';
 /** Where a film's AI-started guide is (the server's film_guides.status). */
@@ -56,11 +56,6 @@ export interface FilmPrompt {
   tips: string | null;
 }
 
-interface PromptSet {
-  reflect: FilmPrompt[];
-  practice: FilmPrompt[];
-}
-
 /** A guide being written: the step it is on, how long it has been going, and how long a guide usually takes. */
 export interface GuideBuilding {
   stage: 'research' | 'writing' | 'review' | null;
@@ -88,13 +83,14 @@ interface FilmGuideInfo {
   storyboard: boolean;
 }
 
+/** The film's own guide, read as a story's: each kind's rows and its version. Universal (/api/guide) is
+ *  always offered beside it; a kind with no rows is Universal only. */
 export interface FilmPromptsResponse {
   handling: FilmDetail['handling'];
-  default_sources: Record<PromptKind, 'universal' | 'lgn'>;
-  /** Per kind: LGN's own set if it has one, else the universal set (always offered either way). */
-  default: PromptSet;
-  /** The AI-started guide, for kinds LGN has not written yet. Empty for kinds it has. */
-  ai: PromptSet | null;
+  reflections: FilmPrompt[];
+  practices: FilmPrompt[];
+  reflect_tier: StoryGuideTier;
+  practice_tier: StoryGuideTier;
   guide: FilmGuideInfo;
 }
 

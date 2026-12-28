@@ -452,6 +452,10 @@ class ExternalFilm(Base):
     # Beyond the Screen: the filmmaker's interview (a link to LGN's YouTube series), added by LGN.
     # None: the Watch tab doesn't offer the section.
     interview_url = Column(Text, nullable=True)
+    # Which version the film's own Reflect and Practice are (ai / lgn / filmmaker), as a story's
+    # (capsules.reflect_tier). The pipeline's guide starts as ai; LGN moves it up as it edits.
+    reflect_tier = Column(String(16), nullable=False, default="ai")
+    practice_tier = Column(String(16), nullable=False, default="ai")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -459,9 +463,9 @@ class ExternalFilm(Base):
 
 
 class FilmPrompt(Base):
-    """One of LGN's own questions (kind=reflect) or actions (kind=practice) for a film's circle.
-    (Universal is the site-wide guide, and the AI-started guide lives in film_guides.) Fields
-    mirror Reflection / Practice so the display components can be shared."""
+    """The film's own guide, as a story's: its questions (kind=reflect) and practices (kind=practice),
+    by circle. A published AI-started guide is copied in here, and LGN edits it from there. (Universal
+    is the site-wide guide.) Fields mirror Reflection / Practice so the display components are shared."""
     __tablename__ = "film_prompts"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -543,7 +547,7 @@ class FilmGuide(Base):
     held_reason = Column(String(40), nullable=True)
     # LGN's decisions. Each lets the pipeline carry on past a flag it would otherwise stop on.
     lgn_cleared = Column(JSON, nullable=True)               # ["harmful_by_design", "beyond_r"]
-    guide_edited_at = Column(DateTime, nullable=True)       # set when LGN edits the text: never overwritten
+    guide_edited_at = Column(DateTime, nullable=True)       # LGN edited the AI-started text: never thrown away
     rating_override = Column(String(16), nullable=True)     # set when LGN restores an excluded film
     stand_taking_note = Column(Text, nullable=True)
     watch_note = Column(Text, nullable=True)

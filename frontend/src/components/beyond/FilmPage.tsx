@@ -22,9 +22,7 @@ import {
   isExcluded,
   startFilmAi,
   type FilmDetail,
-  type FilmPrompt,
   type FilmPromptsResponse,
-  type PromptKind,
 } from './beyond';
 
 interface Props {
@@ -45,8 +43,6 @@ type Load =
   | { kind: 'notfound' }
   | { kind: 'error'; message: string };
 
-const KINDS: PromptKind[] = ['reflect', 'practice'];
-
 /** The standard note above the guide of a film research rated significant or heavy. Never a list of reasons. */
 const HEAVY_NOTE = 'This film carries weight. Go at your own pace, and tap “Need support?” anytime.';
 
@@ -56,18 +52,8 @@ const POLL_MAX = 200;
 // How long a guide usually takes, until the server says (it works it out from the last ones built).
 const USUAL_SECONDS = 120;
 
-/** What a section offers, and what it shows: the one place that decides how a
- *  film's guide levels relate, the same as for a monthly story. Universal is
- *  always offered. Beside it sits the most specific guide there is: LGN's own
- *  once LGN has written the kind (the AI-started one goes away then), else the
- *  AI-started one once it is ready. Universal's text itself is the site-wide
- *  guide (/api/guide), the same as on every monthly story. */
-function filmSection(prompts: FilmPromptsResponse, kind: PromptKind): { rows: FilmPrompt[]; tier: GuideVersion | null; versions: GuideVersion[] } {
-  if (prompts.default_sources[kind] === 'lgn') return { rows: prompts.default[kind], tier: 'lgn', versions: ['lgn', 'universal'] };
-  const ai = prompts.ai?.[kind] ?? [];
-  if (ai.length > 0) return { rows: ai, tier: 'ai', versions: ['ai', 'universal'] };
-  return { rows: [], tier: null, versions: ['universal'] };
-}
+/** The film's own guide has both Reflect and Practice, so no AI-started guide is coming. */
+const coversBoth = (prompts: FilmPromptsResponse) => prompts.reflections.length > 0 && prompts.practices.length > 0;
 
 /**
  * A page of guidance for any film (Beyond the Screen): the same frame as a
@@ -100,7 +86,7 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
   // The guide arrived while this page was open and has not been opened yet; and the visitor's
   // choice to read it (the one way the page opens on the AI-started version).
   const [justBuilt, setJustBuilt] = useState(false);
-  const [readAi, setReadAi] = useState(false);
+  const [readOwn, setReadOwn] = useState(false);
   // The visitor closed the "loading" popup. "Your guide is ready" still pops up when the guide arrives.
   const [progressClosed, setProgressClosed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -121,7 +107,7 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
     setStartedAt(null);
     setGaveUp(false);
     setJustBuilt(false);
-    setReadAi(false);
+    setReadOwn(false);
     setProgressClosed(false);
 
     (async () => {
@@ -135,12 +121,10 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
         const first = await fetchFilmPrompts(tmdbId, signal);
         setPrompts(first);
 
-        // Ask for an AI-started guide once the page is up, unless LGN has
-        // already written both Reflect and Practice (its own are then the only
-        // ones shown). The server decides the rest (switch, cap, film
-        // settings); a plain answer means no.
-        const lgnCoversBoth = KINDS.every((k) => first.default_sources[k] === 'lgn');
-        if (first.handling === 'normal' && first.guide.status !== 'published' && !lgnCoversBoth) {
+        // Ask for an AI-started guide once the page is up, unless the film's
+        // own guide already has both Reflect and Practice. The server decides
+        // the rest (switch, cap, film settings); a plain answer means no.
+        if (first.handling === 'normal' && first.guide.status !== 'published' && !coversBoth(first)) {
           setAiRunning(true);
           startFilmAi(tmdbId)
             .catch(() => undefined)
@@ -166,10 +150,9 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
   }, [tmdbId, attempt]);
 
   // While the server is writing the guide (here or for someone else), look again.
-  const lgnOwns = (k: PromptKind) => prompts?.default_sources[k] === 'lgn';
-  const anyOpenKind = KINDS.some((k) => !lgnOwns(k));
   const preparing =
-    load.kind === 'ready' && (guideComing(prompts?.guide.status) || aiRunning) && anyOpenKind && !prompts?.guide.hold && !gaveUp;
+    load.kind === 'ready' && (guideComing(prompts?.guide.status) || aiRunning) && !(prompts && coversBoth(prompts)) &&
+    !prompts?.guide.hold && !gaveUp;
   // Each look is also a nudge: asking the server to start the guide is safe to repeat, and carries on a
   // job that stopped part-way (a timeout, a lapsed lease) instead of waiting for the next visitor.
   const refresh = useCallback(
@@ -217,41 +200,37 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
   // "Read it >" opens the guide (on Reflect, if they were on Watch); picking AI-started by the toggle is reading it too.
   const readGuide = useCallback(() => {
     setJustBuilt(false);
-    setReadAi(true);
+    setReadOwn(true);
     setSection((s) => (s === 'watch' ? 'reflect' : s));
   }, []);
   const onShowVersion = useCallback((version: GuideVersion) => {
-    if (version === 'ai') setJustBuilt(false);
+    if (version !== 'universal') setJustBuilt(false);
   }, []);
 
   const film = load.kind === 'ready' ? load.film : null;
   const openReport = useCallback(() => setReporting(true), []);
 
-  // What Reflect and Practice read: this film's own guide (when it has one),
-  // and which versions each section offers.
+  // What Reflect and Practice read: this film's own guide, read as a story's.
   const subject: GuideSubject | null = useMemo(() => {
     if (!film || !prompts) return null;
-    const reflect = filmSection(prompts, 'reflect');
-    const practice = filmSection(prompts, 'practice');
     return {
       id: film.tmdb_id,
       title: film.title,
       label: `LGN · Go Beyond${film.year ? ` · ${film.year}` : ''}`,
-      reflections: reflect.rows,
-      practices: practice.rows,
-      reflect_tier: reflect.tier,
-      practice_tier: practice.tier,
-      versions: { reflect: reflect.versions, practice: practice.versions },
+      reflections: prompts.reflections,
+      practices: prompts.practices,
+      reflect_tier: prompts.reflect_tier,
+      practice_tier: prompts.practice_tier,
       // The doc: "the universal guide shows first, and the higher level is one toggle away."
       // Only the visitor's own "Read it" opens the AI-started one.
-      opensOn: readAi ? 'ai' : 'universal',
+      universalFirst: !readOwn,
       tmdbId: film.tmdb_id,
       onShowVersion,
       experimental: prompts.guide.experimental,
       notEnoughInfo: prompts.guide.not_enough_info,
       onReport: openReport,
     };
-  }, [film, prompts, readAi, onShowVersion, openReport]);
+  }, [film, prompts, readOwn, onShowVersion, openReport]);
 
   // The shell's description of the film: its facts, our own line about it (if
   // LGN wrote one), and the cast for "+ Cast and Crew".

@@ -2,8 +2,9 @@
  * Guide versions. A story's own Reflect and Practice each have a version
  * (AI-started, LGN or Filmmaker); the site-wide Universal version is always
  * offered beside it, so a section offers at most two: the story's own (when
- * it has any) and Universal. A story opens on its own; a film opens on
- * Universal (`opensOn`) and is never switched by itself when its guide arrives.
+ * it has any) and Universal. A story opens on its own; so does a film, except
+ * where its own is still AI-started (`universalFirst`), and it is never
+ * switched by itself when its guide arrives.
  */
 import { useEffect, useState } from 'react';
 import { loadJson } from '../../prefetch';
@@ -26,19 +27,15 @@ export interface GuideSubject {
   practices: { dimension?: Dimension | null; steps?: string | null; tips?: string | null }[];
   reflect_tier?: GuideVersion | null;
   practice_tier?: GuideVersion | null;
-  /** The versions each section offers, most specific first, when the film
-   *  decides them itself (an outside film does). Otherwise: its own tier and
-   *  Universal. */
-  versions?: Partial<Record<'reflect' | 'practice', GuideVersion[]>>;
   /** Where "Improve this question" and "Add to calendar" point back to: a
    *  story, or an outside film by its TMDB id. */
   capsuleId?: number;
   tmdbId?: number;
-  /** The version a section opens on, when that isn't the most specific one. A
-   *  film opens on Universal: its own guide may still be being written, and a
-   *  reader is never switched out of the version they are reading when it
-   *  arrives. */
-  opensOn?: GuideVersion;
+  /** A film: a section whose own guide is AI-started opens on Universal (the
+   *  doc's rule: the guide may still be being written, and a reader is never
+   *  switched out of the version they are reading when it arrives). LGN and
+   *  Filmmaker sections open on their own, as a story's do. */
+  universalFirst?: boolean;
   /** Told when the reader picks a version: the film page drops its "your guide is ready" note
    *  once they have opened the guide. */
   onShowVersion?: (version: GuideVersion) => void;
@@ -65,15 +62,13 @@ export function capsuleSubject(capsule: CapsuleDetail): GuideSubject {
 }
 
 /** The part of a story or film the version helpers read. */
-type Tiered = Pick<GuideSubject, 'versions' | 'reflect_tier' | 'practice_tier' | 'opensOn' | 'onShowVersion'> & {
+type Tiered = Pick<GuideSubject, 'reflect_tier' | 'practice_tier' | 'universalFirst' | 'onShowVersion'> & {
   reflections?: unknown[] | null;
   practices?: unknown[] | null;
 };
 
 /** The versions a section offers, most specific first. */
 export function sectionVersions(film: Tiered, section: 'reflect' | 'practice'): GuideVersion[] {
-  const given = film.versions?.[section];
-  if (given && given.length > 0) return given;
   const own = section === 'reflect' ? film.reflections : film.practices;
   const tier = section === 'reflect' ? film.reflect_tier : film.practice_tier;
   return own && own.length > 0 ? [tier ?? 'filmmaker', 'universal'] : ['universal'];
@@ -102,11 +97,11 @@ export function guideLinks(text: string | undefined): { label: string; url: stri
 }
 
 /** The section's versions and the one shown: the one it opens on (the most
- *  specific, unless the subject says otherwise) to start, and again when the
- *  story or film changes. */
+ *  specific, unless it is a film's AI-started one) to start, and again when
+ *  the story or film changes. */
 export function useSectionVersion(film: Tiered & { id: number | string }, section: 'reflect' | 'practice') {
   const versions = sectionVersions(film, section);
-  const start = film.opensOn && versions.includes(film.opensOn) ? film.opensOn : versions[0];
+  const start = film.universalFirst && versions[0] === 'ai' ? 'universal' : versions[0];
   const [version, setVersion] = useState<GuideVersion>(start);
   useEffect(() => setVersion(start), [film.id, start]);
   const choose = (picked: GuideVersion) => {

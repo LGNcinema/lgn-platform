@@ -929,11 +929,6 @@ class FilmmakerRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class PromptSet(BaseModel):
-    reflect: List[FilmPromptOut] = []
-    practice: List[FilmPromptOut] = []
-
-
 class FilmGuideBuilding(BaseModel):
     """A guide being written, for the page's progress element: the step it is on, how long it has
     been going, and how long a guide usually takes. Nothing internal."""
@@ -958,17 +953,13 @@ class FilmGuideInfo(BaseModel):
 
 
 class FilmPromptsResponse(BaseModel):
+    """The film's own guide, as a story's: its rows and the version of each kind. Universal (read
+    client-side from /api/guide) is always offered beside it; a kind with no rows is Universal only."""
     handling: FilmHandling = "normal"
-    # Per kind, which set is the default: Reflect can be LGN's own while
-    # Practice is still the universal one. A kind that is LGN's own is the most
-    # specific set for it, so it has no AI set; Universal (read client-side from
-    # /api/guide) is always offered beside it.
-    default_sources: dict
-    default: PromptSet
-    # Only once the guide is published (and the film allows it), and only for the
-    # kinds LGN has not written yet (the others come back empty). None when
-    # there is nothing to offer.
-    ai: Optional[PromptSet] = None
+    reflections: List[FilmPromptOut] = []
+    practices: List[FilmPromptOut] = []
+    reflect_tier: GuideTier = "ai"
+    practice_tier: GuideTier = "ai"
     guide: FilmGuideInfo = FilmGuideInfo()
 
 
@@ -1011,7 +1002,8 @@ class AdminFilmRow(BaseModel):
     has_care_note: bool = False
     guide_status: GuideStatus = "none"
     tags: List[str] = []
-    lgn_prompt_count: int = 0
+    # The most specific version of the film's own guide; None while it has none.
+    version: Optional[GuideTier] = None
 
 
 class AdminFilmCreate(BaseModel):
@@ -1023,6 +1015,8 @@ class AdminFilmUpdate(BaseModel):
     care_note: Optional[str] = Field(None, max_length=1000)
     logline: Optional[str] = Field(None, max_length=1000)
     interview_url: Optional[str] = Field(None, max_length=500)
+    reflect_tier: Optional[GuideTier] = None
+    practice_tier: Optional[GuideTier] = None
 
 
 class AdminFilmDetail(BaseModel):
@@ -1033,24 +1027,29 @@ class AdminFilmDetail(BaseModel):
     care_note: Optional[str] = None
     logline: Optional[str] = None
     interview_url: Optional[str] = None
-    lgn: List[FilmPromptOut] = []   # LGN's own questions for this film
-    ai: List[FilmPromptOut] = []    # the AI-started guide as rows, to start from
+    # The film's own guide, edited as a story's (the admin's Reflect and Practice panels).
+    reflections: List[FilmPromptOut] = []
+    practices: List[FilmPromptOut] = []
+    reflect_tier: GuideTier = "ai"
+    practice_tier: GuideTier = "ai"
     guide: Optional["AdminGuide"] = None
 
 
-class AdminPromptItem(BaseModel):
-    """One circle's question (Reflect) or action (Practice) in a whole-set save."""
+class AdminFilmPromptCreate(BaseModel):
+    """A question (Reflect) or a practice (Practice) added to the film's own guide."""
     dimension: Dimension
     title: Optional[str] = Field(None, max_length=300)
     content: Optional[str] = Field(None, max_length=2000)
     steps: Optional[str] = Field(None, max_length=4000)
-    tips: Optional[str] = Field(None, max_length=1000)
+    tips: Optional[str] = Field(None, max_length=2000)
 
 
-class AdminPromptSet(BaseModel):
-    # At most one per circle. Whatever is left out is removed, so an emptied slot
-    # in the editor is simply not sent.
-    items: List[AdminPromptItem] = Field(default_factory=list, max_length=3)
+class AdminFilmPromptUpdate(BaseModel):
+    title: Optional[str] = Field(None, max_length=300)
+    content: Optional[str] = Field(None, max_length=2000)
+    steps: Optional[str] = Field(None, max_length=4000)
+    tips: Optional[str] = Field(None, max_length=2000)
+    position: Optional[int] = None
 
 
 class PublicFeatures(BaseModel):
@@ -1081,10 +1080,10 @@ class AdminGuide(BaseModel):
     tags: List[str] = []
     prompt_versions: Optional[dict] = None
     brief: Optional[dict] = None       # step 1's JSON, sources included
-    guide: Optional[dict] = None       # step 2's JSON; the text LGN can edit
+    guide: Optional[dict] = None       # step 2's JSON, as written (published, it is copied into the rows)
     review: Optional[dict] = None      # step 3's JSON, with any issues
     lgn_cleared: List[str] = []
-    guide_edited_at: Optional[datetime] = None
+    guide_edited_at: Optional[datetime] = None  # LGN has edited the AI-started rows: Start over is off
     rating_override: Optional[str] = None
     stand_taking_note: Optional[str] = None
     watch_note: Optional[str] = None
@@ -1105,23 +1104,9 @@ class AdminReviewItem(BaseModel):
     updated_at: Optional[datetime] = None
 
 
-class AdminGuideCircleEdit(BaseModel):
-    reflect: Optional[str] = Field(None, max_length=1000)
-    practice: Optional[str] = Field(None, max_length=1000)
-    examples: Optional[List[str]] = Field(None, max_length=6)
-
-    @field_validator("examples")
-    @classmethod
-    def _example_length(cls, value):
-        if value and any(len(e) > 1000 for e in value):
-            raise ValueError("An example is too long.")
-        return value
-
-
 class AdminGuideEdit(BaseModel):
-    """What LGN can change by hand. Editing the guide's own text stops generation from
-    ever touching it again; the notes and the Storyboard switch are LGN's own fields."""
-    circles: Optional[dict] = None   # {"self": AdminGuideCircleEdit, ...}
+    """LGN's own fields on a film's guide: the notes and the Storyboard switch. (The guide's text is the
+    film's rows, edited on its Reflect and Practice tabs.)"""
     watch_note: Optional[str] = Field(None, max_length=2000)
     stand_taking_note: Optional[str] = Field(None, max_length=2000)
     storyboard_enabled: Optional[bool] = None
