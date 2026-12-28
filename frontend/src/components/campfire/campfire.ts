@@ -149,6 +149,13 @@ export async function fetchStoryboard(capsuleId: number): Promise<StoryboardResp
 }
 
 /** Approved stories about films that aren't LGN's, oldest first. */
+/** Approved stories about one Go Beyond film (its TMDB id), oldest first: its page's Storyboard. */
+export async function fetchFilmStories(tmdbId: number): Promise<StoryboardStory[]> {
+  const res = await fetch(`${API_URL}/api/storyboard/films/${tmdbId}`);
+  if (!res.ok) throw new Error(`Could not load the storyboard (${res.status}).`);
+  return ((await res.json()) as { stories: StoryboardStory[] }).stories;
+}
+
 export async function fetchOtherFilmStories(): Promise<StoryboardStory[]> {
   const res = await fetch(`${API_URL}/api/storyboard/other-films`);
   if (!res.ok) throw new Error(`Could not load the storyboard (${res.status}).`);
@@ -159,10 +166,12 @@ export async function fetchOtherFilmStories(): Promise<StoryboardStory[]> {
 export const storyPhotoSrc = (path: string) => `${API_URL}${path}`;
 
 export interface StorySubmission {
-  /** The story's film: one of LGN's (capsule_id), or any other by title. */
+  /** The story's film: one of LGN's (capsule_id), or any other by title (and its TMDB id, when it was
+   *  found with the film search). */
   capsule_id?: number;
   film_title?: string;
   film_year?: string;
+  tmdb_id?: number;
   content: string;
   author_name?: string;
   author_location?: string;

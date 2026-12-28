@@ -90,3 +90,8 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
+
+/* The film search in a form (LgnFilmChooser): on the form's left edge, as its other fields are. */
+.lgn-film-chooser .cf-search {
+  justify-content: flex-start;
+}

@@ -49,12 +49,15 @@ export interface GuideSubject {
 }
 
 export function capsuleSubject(capsule: CapsuleDetail): GuideSubject {
+  // A story whose own guide is off is on Universal only (the public API sends none of it; the admin's
+  // preview has it, and shows the page as visitors see it).
+  const own = !capsule.guide_off;
   return {
     id: capsule.id,
     title: capsule.title,
     label: `LGN · ${formatStoryMonth(capsule.month)}`,
-    reflections: capsule.reflections ?? [],
-    practices: capsule.practices ?? [],
+    reflections: own ? capsule.reflections ?? [] : [],
+    practices: own ? capsule.practices ?? [] : [],
     reflect_tier: capsule.reflect_tier,
     practice_tier: capsule.practice_tier,
     capsuleId: capsule.id,

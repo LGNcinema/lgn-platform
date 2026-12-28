@@ -662,7 +662,7 @@ _STAGES = {
 def get_or_create_guide(db: Session, ext: models.ExternalFilm) -> models.FilmGuide:
     g = db.query(models.FilmGuide).filter_by(external_film_id=ext.id).first()
     if g is None:
-        g = models.FilmGuide(external_film_id=ext.id, status="none", stage="research", failures=0, storyboard_enabled=False)
+        g = models.FilmGuide(external_film_id=ext.id, status="none", stage="research", failures=0)
         db.add(g)
         try:
             db.commit()

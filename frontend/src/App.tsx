@@ -18,8 +18,9 @@ import { hasBehindTheScenes, StoryBehind } from './components/campfire/StoryBehi
 import { StoryReflect } from './components/campfire/StoryReflect';
 import { StoryPractice } from './components/campfire/StoryPractice';
 import { Storyboard } from './components/campfire/Storyboard';
-import { StoryboardStrip, type StoryTags } from './components/campfire/StoryboardStrip';
+import { StoryboardStrip, storyStrip, type StoryTags } from './components/campfire/StoryboardStrip';
 import { FilmPage } from './components/beyond/FilmPage';
+import { CareNote } from './components/campfire/CareNote';
 import { fetchFeatures } from './components/beyond/features';
 import { VALID_STORY_SECTIONS, type StorySection } from './components/campfire/campfire';
 import type { CapsuleDetail, CapsuleSummary, GemeTuning } from './types';
@@ -435,6 +436,7 @@ function App() {
             gemeTuning={gemeTuning}
             gemeTuningVersion={gemeTuningVersion}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
+            notice={activeCapsule.care_note_shown ? <CareNote words={activeCapsule.care_note} /> : undefined}
             leftFoot={
               <StoryFoot
                 interviewUrl={activeCapsule.spark_url}
@@ -444,8 +446,9 @@ function App() {
             storyboard={
               <StoryboardStrip
                 key={activeCapsule.id}
-                capsule={activeCapsule}
+                film={storyStrip(activeCapsule)}
                 films={allCapsules}
+                filmSearch={beyondOn === true}
                 section={storySection}
                 adding={addingStory}
                 onAdding={setAddingStory}
@@ -478,10 +481,15 @@ function App() {
           <FilmPage
             key={filmId}
             tmdbId={filmId}
+            films={allCapsules}
             onBackToCampfire={() => setCurrentView('campfire')}
             onOpenFilm={openFilm}
             onOpenStory={(id) => openStory(id)}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
+            onClaimGuide={(film) => {
+              setClaimFilm(film);
+              setCurrentView('for-filmmakers');
+            }}
           />
         );
 
@@ -491,6 +499,7 @@ function App() {
             capsule={activeCapsule}
             films={allCapsules}
             onOpenFilm={(id) => openStory(id)}
+            filmSearch={beyondOn === true}
           />
         );
 
@@ -498,7 +507,7 @@ function App() {
         return <WitnessPage />;
 
       case 'for-filmmakers':
-        return <FilmmakersPage key={claimFilm?.capsuleId ?? 0} films={allCapsules} initialFilm={claimFilm} />;
+        return <FilmmakersPage key={claimFilm?.capsuleId ?? claimFilm?.tmdbId ?? 0} films={allCapsules} initialFilm={claimFilm} filmSearch={beyondOn === true} />;
 
       case 'about':
         return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} showCredits={beyondOn === true} />;

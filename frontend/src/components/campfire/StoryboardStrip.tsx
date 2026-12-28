@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import './StoryboardStrip.css';
 import type { CapsuleDetail, CapsuleSummary, Dimension } from '../../types';
+import type { PickedFilm } from '../forms/FilmPicker';
 import { useClient } from '../../client';
 import { SlideRow } from '../../mobile/SlideRow';
 import { storiesInOrder, type Engagement } from './campfire';
@@ -15,10 +16,28 @@ export interface StoryTags {
   text?: string;
 }
 
+/** Whose Storyboard this is: one of LGN's stories, or a Go Beyond film (by its TMDB id). */
+export interface StripFilm {
+  capsuleId?: number;
+  tmdbId?: number;
+  title: string;
+  year?: string;
+  /** The reader's line about the film. */
+  description?: string | null;
+}
+
+export const storyStrip = (capsule: CapsuleDetail): StripFilm => ({
+  capsuleId: capsule.id,
+  title: capsule.title,
+  description: capsule.film?.description,
+});
+
 interface Props {
-  capsule: CapsuleDetail;
+  film: StripFilm;
   /** Every published film, for the form's film tags. */
   films: CapsuleSummary[];
+  /** The film search is open: the form can tag any film. */
+  filmSearch?: boolean;
   /** The tab on screen: "Add your story" tags the story with it. */
   section: Engagement;
   /** The form's tags while it is open ("Share" on Reflect and Practice opens
@@ -36,14 +55,24 @@ const PER_PAGE = 3;
  * 2026-12): the stories about this film in a row, newest first -- three at a
  * time with arrows on desktop, one at a time on phones -- and "Add your
  * story". A film with none yet shows empty cards, "Be the first to add." in
- * the first. Cards, reader and form are the Storyboard page's own.
+ * the first. Cards, reader and form are the Storyboard page's own. Every Go
+ * Beyond film has one too (Karson, 2026-12-28): the stories tagged with that
+ * film.
  */
-export function StoryboardStrip({ capsule, films, section, adding, onAdding, onWatch }: Props) {
+export function StoryboardStrip({ film, films, filmSearch, section, adding, onAdding, onWatch }: Props) {
   const mobile = useClient() === 'mobile';
   const rootRef = useRef<HTMLElement>(null);
   const ordered = useMemo(() => storiesInOrder(films), [films]);
-  const film = useMemo(() => [{ id: capsule.id, title: capsule.title }], [capsule.id, capsule.title]);
-  const { load, all, addMine, removeMine } = useStories(film);
+  const own = useMemo(
+    () => (film.capsuleId ? [{ id: film.capsuleId, title: film.title }] : []),
+    [film.capsuleId, film.title],
+  );
+  // What the form opens on: the story's film, or this Go Beyond film as it is.
+  const formFilm = useMemo<number | PickedFilm>(
+    () => film.capsuleId ?? { title: film.title, year: film.year ?? '', tmdbId: film.tmdbId },
+    [film.capsuleId, film.title, film.year, film.tmdbId],
+  );
+  const { load, all, addMine, removeMine } = useStories(own, false, film.tmdbId);
   const [page, setPage] = useState(0);
   const [reading, setReading] = useState<string | null>(null);
   const [thanks, setThanks] = useState(false);
@@ -77,7 +106,7 @@ export function StoryboardStrip({ capsule, films, section, adding, onAdding, onW
         <h2 id="strip-heading" className="strip-heading">
           Storyboard
         </h2>
-        <p className="strip-note">How people have taken {capsule.title} beyond the screen.</p>
+        <p className="strip-note">How people have taken {film.title} beyond the screen.</p>
         <div className="strip-actions">
           {!mobile && pageCount > 1 && (
             <>
@@ -139,7 +168,7 @@ export function StoryboardStrip({ capsule, films, section, adding, onAdding, onW
 
       <StoryReader
         story={stories[readingIndex] ?? null}
-        filmDescription={capsule.film?.description}
+        filmDescription={film.description}
         onClose={() => setReading(null)}
         onNext={readingIndex >= 0 && readingIndex < stories.length - 1 ? () => setReading(stories[readingIndex + 1].key) : undefined}
         onPrevious={readingIndex > 0 ? () => setReading(stories[readingIndex - 1].key) : undefined}
@@ -153,7 +182,8 @@ export function StoryboardStrip({ capsule, films, section, adding, onAdding, onW
       <AddStoryDialog
         open={adding !== null}
         films={ordered}
-        initialFilm={capsule.id}
+        initialFilm={formFilm}
+        filmSearch={filmSearch}
         initialEngagement={adding?.engagement ?? null}
         initialFocus={adding?.dimension ?? null}
         initialText={adding?.text}

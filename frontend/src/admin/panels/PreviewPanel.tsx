@@ -36,9 +36,10 @@ const FRAME_W = 1920;
 const FRAME_H = 1080;
 
 interface WindowProps {
-  /** What the frame should render (see PreviewFrame), re-sent when it changes. */
-  message: PreviewMessage;
-  /** The frame's URL: /admin/preview-frame, with ?section=making for Behind the film. */
+  /** What the frame should render (see PreviewFrame), re-sent when it changes. None: `src` is a live page
+   *  of the site (a Go Beyond film's, which has no draft to show). */
+  message?: PreviewMessage;
+  /** The frame's URL: /admin/preview-frame, with ?section=making for Behind the film; or a page of the site. */
   src: string;
   label: string;
   /** Left of the status text: e.g. the story's publication pill. */
@@ -60,7 +61,7 @@ export function PreviewWindow({ message, src, label, status, stateLine }: Window
   // Send the content to the frame. Again whenever it is saved, and whenever
   // the frame says it is (re)loaded and listening.
   const post = useCallback(() => {
-    frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
+    if (message) frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
   }, [message]);
 
   useEffect(post, [post]);

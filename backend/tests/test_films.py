@@ -125,10 +125,10 @@ def test_ai_needs_the_page_to_have_been_opened(client):
     assert client.post(f"/api/films/{SPIRITED}/ai").status_code == 404
 
 
-def test_an_ai_off_film_never_gets_a_guide(client, admin, db):
+def test_a_film_whose_guide_is_off_never_gets_one(client, admin, db):
     settings.FILM_AI_ENABLED = True
     client.get(f"/api/films/{SPIRITED}")
-    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "ai_off"})
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"guide_off": True})
     assert client.post(f"/api/films/{SPIRITED}/ai").json()["status"] == "none"
     assert db.query(models.FilmGuide).count() == 0 and db.query(models.FilmAiRun).count() == 0  # generation never runs for it
 
@@ -185,8 +185,8 @@ def test_prompt_validation(client, admin):
 def test_admin_can_add_film_but_not_adult(client, admin):
     assert client.post("/api/admin/films", headers=admin, json={"tmdb_id": 13}).status_code == 201
     assert client.post("/api/admin/films", headers=admin, json={"tmdb_id": 999001}).status_code == 422
-    rows = client.get("/api/admin/films", headers=admin).json()
-    assert rows[0]["title"] == "Forrest Gump"
+    rows = client.get("/api/admin/films", headers=admin).json()["films"]
+    assert rows[0]["title"] == "Forrest Gump" and rows[0]["year"] == 1994  # stored: the list asks TMDB for nothing
 
 
 # ---------------------------------------------------------------- feedback
@@ -395,15 +395,18 @@ def test_lgn_edits_the_ai_started_guide_in_place_and_moves_its_version_up(client
     assert db.query(models.FilmAiRun).count() == 1
 
 
-def test_ai_off_hides_an_ai_started_kind_but_not_one_lgn_has_moved_up(client, admin):
+def test_turning_a_films_guide_off_puts_it_on_universal_whatever_its_version(client, admin):
     settings.FILM_AI_ENABLED = True
     client.get(f"/api/films/{SPIRITED}")
     client.post(f"/api/films/{SPIRITED}/ai")
-    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"reflect_tier": "filmmaker", "handling": "ai_off"})
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"reflect_tier": "filmmaker", "guide_off": True})
     body = _page(client)
-    assert len(body["reflections"]) == 3 and body["reflect_tier"] == "filmmaker"
-    assert body["practices"] == []  # AI-started, and the film has no AI-started level now
-    assert client.get("/api/admin/films", headers=admin).json()[0]["version"] == "filmmaker"
+    assert body["guide_off"] is True and body["reflections"] == body["practices"] == []
+    assert body["guide"]["not_enough_info"] is False  # no message
+    # Nothing is deleted: back on, the guide is as it was.
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"guide_off": False})
+    assert len(_page(client)["reflections"]) == 3 and _page(client)["reflect_tier"] == "filmmaker"
+    assert client.get("/api/admin/films", headers=admin).json()["films"][0]["version"] == "filmmaker"
 
 
 def test_no_guide_is_written_once_lgn_covers_both_kinds(client, admin, db):

@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { adminFetch } from '../adminClient';
-import { Alert, Disclosure, Note, SaveBar, TextArea, Toggle } from '../panels/Fields';
+import { Alert, Disclosure, Note, SaveBar, TextArea } from '../panels/Fields';
 import { errorMessage, useEditState, useSaveState } from '../panels/formState';
 import {
   REASON_LABEL,
@@ -58,7 +58,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
 ];
 
-export function ReviewList({ onOpen }: { onOpen: (tmdbId: number) => void }) {
+export function ReviewList({ onOpen }: { onOpen: (tmdbId: number, reported: boolean) => void }) {
   const [filter, setFilter] = useState<Filter>('needs');
   const [tag, setTag] = useState('');
   const [items, setItems] = useState<ReviewItem[] | null>(null);
@@ -108,7 +108,7 @@ export function ReviewList({ onOpen }: { onOpen: (tmdbId: number) => void }) {
         <ul className="fa-rows">
           {items.map((r) => (
             <li key={r.tmdb_id}>
-              <button type="button" className="fa-row" onClick={() => onOpen(r.tmdb_id)}>
+              <button type="button" className="fa-row" onClick={() => onOpen(r.tmdb_id, r.reports > 0)}>
                 <span className="fa-row-title">
                   {r.title ?? `Film ${r.tmdb_id}`} {r.year ? <span className="admin-muted">({r.year})</span> : null}
                 </span>
@@ -250,7 +250,6 @@ export function FilmAiPanel({ tmdbId, onChanged }: AiPanelProps) {
         )}
       </div>
 
-      {guide.reports.length > 0 && <Reports reports={guide.reports} onDone={() => { void load(); onChanged(); }} />}
 
       {json && <AiDraft guide={json} status={status} edited={guide.guide_edited_at} />}
       {!json && isGuide(guide.guide) === false && guide.guide && (
@@ -296,25 +295,41 @@ export function ReviewNotes({ review }: { review: NonNullable<AdminGuide['review
   );
 }
 
-function Reports({ reports, onDone }: { reports: FeedbackItem[]; onDone: () => void }) {
+/** "Report a problem" on the film's page, open ones first: on the film's Submissions tab. The page stays as it
+ *  is until LGN acts on one (its guide can be turned off on Details, or the film excluded on AI). */
+export function FilmConcerns({ tmdbId, onChanged }: { tmdbId: number; onChanged: () => void }) {
+  const [reports, setReports] = useState<FeedbackItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      setReports(await adminFetch<FeedbackItem[]>(`/api/admin/film-feedback?types=something_off&tmdb_id=${tmdbId}`));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, [tmdbId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const open = (reports ?? []).filter((r) => r.status !== 'resolved');
   return (
-    <section className="fa-reports" aria-label="Reports">
-      <h4 className="fa-subhead">Reported by viewers</h4>
+    <section className="apnl fa-reports" aria-label="Concerns">
+      <h2 className="fa-subhead">Concerns</h2>
+      <p className="admin-muted">“Report a problem” on the film’s page. The page stays as it is until you act on one.</p>
       {error && <Alert>{error}</Alert>}
-      {reports.map((r) => (
+      {reports && open.length === 0 && <p className="apnl-empty">No open concerns.</p>}
+      {open.map((r) => (
         <article key={r.id} className="fa-quote-card">
           <p className="admin-muted">{fmtDate(r.created_at)}{r.email ? ` · ${r.email}` : ''}</p>
           {r.message ? <p>{r.message}</p> : <p className="admin-muted">No reason given.</p>}
           <button
             type="button" className="apnl-btn"
-            onClick={() => void adminFetch(`/api/admin/film-feedback/${r.id}`, { method: 'PATCH', body: { status: 'resolved' } }).then(onDone, (e) => setError(errorMessage(e)))}
+            onClick={() => void adminFetch(`/api/admin/film-feedback/${r.id}`, { method: 'PATCH', body: { status: 'resolved' } })
+              .then(() => { void load(); onChanged(); }, (e) => setError(errorMessage(e)))}
           >
             Mark done
           </button>
         </article>
       ))}
-      <p className="admin-muted">The page stays as it is until you act on it.</p>
     </section>
   );
 }
@@ -350,11 +365,10 @@ function LgnFields({ tmdbId, guide, onSaved }: { tmdbId: number; guide: AdminGui
   const { draft, dirty, set, reset, commit } = useEditState({
     watch_note: guide.watch_note ?? '',
     stand_taking_note: guide.stand_taking_note ?? '',
-    storyboard_enabled: guide.storyboard_enabled,
   });
   const save = useSaveState();
   return (
-    <Disclosure summary={`LGN notes${guide.watch_note ? ' · Watch note' : ''}${guide.storyboard_enabled ? ' · Storyboard on' : ''}`}>
+    <Disclosure summary={`LGN notes${guide.watch_note ? ' · Watch note' : ''}`}>
       <TextArea
         label="Watch page note" rows={3} value={draft.watch_note} onChange={(v) => set('watch_note', v)}
         help="For maker conduct, placed under “How this film was made” as written. One factual, sourced sentence in the middle, clear about status (alleged, admitted, recanted, charged, convicted, acquitted)."
@@ -362,10 +376,6 @@ function LgnFields({ tmdbId, guide, onSaved }: { tmdbId: number; guide: AdminGui
       <TextArea
         label="Stand-taking note" rows={4} value={draft.stand_taking_note} onChange={(v) => set('stand_taking_note', v)}
         help="Shown only once you have confirmed the film as harmful by design (it starts as the standard note, with the film’s title). Until then a held film shows the neutral hold note."
-      />
-      <Toggle
-        label="Open the Storyboard for this film" checked={draft.storyboard_enabled} onChange={(v) => set('storyboard_enabled', v)}
-        help="Recorded for when films outside the monthly stories have a Storyboard."
       />
       <SaveBar
         dirty={dirty} save={save} saveLabel="Save notes" onReset={() => { reset(); save.clearError(); }}

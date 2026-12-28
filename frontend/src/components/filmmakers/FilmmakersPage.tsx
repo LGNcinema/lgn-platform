@@ -12,6 +12,8 @@ interface Props {
   films: CapsuleSummary[];
   /** The film already chosen ("Claim its guide >" on Behind the film). */
   initialFilm?: PickedFilm | null;
+  /** The film search is open (Go Beyond is on for visitors). */
+  filmSearch?: boolean;
 }
 
 type Role = 'director' | 'writer' | 'producer' | 'cast-crew';
@@ -31,7 +33,7 @@ type Send = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 
  * role: makers send a link to their work on the film; cast and crew share
  * what they remember. Requests go to the admin's Filmmaker requests.
  */
-export function FilmmakersPage({ films, initialFilm = null }: Props) {
+export function FilmmakersPage({ films, initialFilm = null, filmSearch = false }: Props) {
   const [film, setFilm] = useState<PickedFilm | null>(initialFilm);
   const [role, setRole] = useState<Role | null>(null);
   const [send, setSend] = useState<Send>({ kind: 'idle' });
@@ -53,6 +55,7 @@ export function FilmmakersPage({ films, initialFilm = null }: Props) {
           film_title: film.title,
           film_year: film.year || null,
           capsule_id: film.capsuleId ?? null,
+          tmdb_id: film.tmdbId ?? null,
           role,
           name: String(data.get('name') ?? ''),
           email: String(data.get('email') ?? ''),
@@ -109,6 +112,7 @@ export function FilmmakersPage({ films, initialFilm = null }: Props) {
                 </div>
               ) : (
                 <LgnFilmChooser
+                  search={filmSearch}
                   note={<>Film search is on its way.</>}
                   films={films}
                   onPick={setFilm}

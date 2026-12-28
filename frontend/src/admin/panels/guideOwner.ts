@@ -23,6 +23,8 @@ export interface GuideOwner {
   practices: GuideRow[];
   reflect_tier: StoryGuideTier;
   practice_tier: StoryGuideTier;
+  /** Its own guide is off (Details): visitors see the Universal guide only. */
+  guideOff: boolean;
   /** Where a new row of a section is POSTed. */
   createPath: (section: GuideSection) => string;
   /** The REST collection a saved row is PATCHed and DELETEd under (`/api/admin/<collection>/<id>`). */
@@ -40,6 +42,7 @@ export function storyGuide(capsule: CapsuleDetail): GuideOwner {
     practices: capsule.practices,
     reflect_tier: capsule.reflect_tier ?? 'filmmaker',
     practice_tier: capsule.practice_tier ?? 'filmmaker',
+    guideOff: capsule.guide_off === true,
     createPath: (section) => `/api/admin/capsules/${capsule.id}/${collection(section)}`,
     collection,
     versionPath: `/api/admin/capsules/${capsule.id}`,
@@ -54,12 +57,14 @@ export function filmGuide(film: {
   practices: GuideRow[];
   reflect_tier: StoryGuideTier;
   practice_tier: StoryGuideTier;
+  guide_off: boolean;
 }): GuideOwner {
   return {
     reflections: film.reflections,
     practices: film.practices,
     reflect_tier: film.reflect_tier,
     practice_tier: film.practice_tier,
+    guideOff: film.guide_off,
     createPath: (section) => `/api/admin/films/${film.tmdb_id}/prompts/${section}`,
     collection: () => 'film-prompts',
     versionPath: `/api/admin/films/${film.tmdb_id}`,

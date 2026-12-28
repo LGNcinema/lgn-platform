@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import type { StoryGuideTier } from '../../types';
 import { adminFetch } from '../adminClient';
-import { Alert, SelectField } from './Fields';
+import { Alert, Note, SelectField } from './Fields';
 import type { GuideOwner, GuideSection } from './guideOwner';
 
 const OPTIONS: { value: StoryGuideTier; label: string }[] = [
@@ -61,6 +61,7 @@ export function GuideVersionField({
         }
       />
       {error && <Alert>{error}</Alert>}
+      {owner.guideOff && <Note>Its own guide is off (Details), so visitors see the Universal guide only.</Note>}
     </>
   );
 }

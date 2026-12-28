@@ -13,6 +13,7 @@
  * only a same-origin parent is listened to, so opening /admin/preview-frame
  * directly shows an empty page: nothing unpublished is exposed by this route.
  */
+import { CareNote } from '../components/campfire/CareNote';
 import { useEffect, useState } from 'react';
 import { FilmCard, TeaserCard } from '../components/campfire/CampfireHome';
 import { hasBehindTheScenes, StoryBehind } from '../components/campfire/StoryBehind';
@@ -92,6 +93,7 @@ export function PreviewFrame() {
         onBackToCampfire={noop}
         gemeTuning={null}
         gemeTuningVersion={0}
+        notice={capsule.care_note_shown ? <CareNote words={capsule.care_note} /> : undefined}
         leftFoot={
           <StoryFoot
             interviewUrl={capsule.spark_url}

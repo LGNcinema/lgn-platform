@@ -97,14 +97,29 @@ def _lgn_films(db: Session) -> list:
     )
 
 
-def _lgn_capsule_for(db: Session, title: str) -> Optional[int]:
-    wanted = _norm(title)
-    if not wanted:
-        return None
-    for capsule, film in _lgn_films(db):
-        if _norm(film.title) == wanted or _norm(capsule.title) == wanted:
-            return capsule.id
-    return None
+def _linked_stories(db: Session) -> dict:
+    """{tmdb_id: capsule_id} for the published stories linked to a TMDB film: that film is the story."""
+    return dict(
+        db.query(models.Capsule.tmdb_id, models.Capsule.id)
+        .filter(models.Capsule.tmdb_id.isnot(None), models.Capsule.is_published).all()
+    )
+
+
+def _lgn_capsule_for(db: Session, tmdb_id: int) -> Optional[int]:
+    return _linked_stories(db).get(tmdb_id)
+
+
+TITLE_FRESH = timedelta(days=30)     # a visit rewrites a title older than this
+TITLE_MAX_AGE = timedelta(days=150)  # the admin's list refreshes one older than this (TMDB allows six months)
+
+
+def _remember_title(ext: models.ExternalFilm, film: dict) -> None:
+    """Keep TMDB's title and year on the film for the admin's lists, refreshed (TMDB's terms: never cached
+    longer than six months). Written only when it changed or is getting old, so a visit rarely writes."""
+    now = datetime.utcnow()
+    title, year = film.get("title"), film.get("year")
+    if (ext.title, ext.year) != (title, year) or not ext.title_checked_at or now - ext.title_checked_at > TITLE_FRESH:
+        ext.title, ext.year, ext.title_checked_at = title, year, now
 
 
 def _from_tmdb(call, *args) -> dict:
@@ -209,12 +224,12 @@ def _decisions(db: Session, ids: List[int]) -> dict:
     if not ids:
         return out
     rows = (
-        db.query(models.ExternalFilm.tmdb_id, models.ExternalFilm.handling, models.FilmGuide.status, models.FilmGuide.rating_override)
+        db.query(models.ExternalFilm.tmdb_id, models.FilmGuide.status, models.FilmGuide.rating_override)
         .outerjoin(models.FilmGuide, models.FilmGuide.external_film_id == models.ExternalFilm.id)
         .filter(models.ExternalFilm.tmdb_id.in_(ids))
         .all()
     )
-    for tmdb_id, _handling, status_, override in rows:
+    for tmdb_id, status_, override in rows:
         if override:
             out[tmdb_id] = "restored"
         elif status_ == "excluded":
@@ -232,7 +247,7 @@ def _excluded(db: Session, film: dict, ext: Optional[models.ExternalFilm]) -> bo
     return film_eligibility.is_excluded(film, override)
 
 
-def _guide_info(db: Session, g: Optional[models.FilmGuide], *, ai_off: bool = False) -> schemas.FilmGuideInfo:
+def _guide_info(db: Session, g: Optional[models.FilmGuide], *, guide_off: bool = False) -> schemas.FilmGuideInfo:
     """What the page may know about a guide. Nothing internal: never why a film was held, and
     never the tags."""
     if g is None:
@@ -249,11 +264,10 @@ def _guide_info(db: Session, g: Optional[models.FilmGuide], *, ai_off: bool = Fa
         hold_note=note,
         heavy=bool(not hold and film_pipeline.is_heavy(g.brief)),
         # Not enough to write from, or the guide failed review: the Universal guide and a line saying so.
-        # (ai_off has no message.)
-        not_enough_info=bool(g.status == "universal_only" and not ai_off),
+        # (A film whose guide is off has no message.)
+        not_enough_info=bool(g.status == "universal_only" and not guide_off),
         experimental=bool(not hold and (g.brief or {}).get("format") == "non_narrative"),
         watch_note=_clean(g.watch_note) if not hold else None,
-        storyboard=bool(g.storyboard_enabled and not hold),
     )
 
 
@@ -269,10 +283,13 @@ def _detail_out(film: dict, ext: Optional[models.ExternalFilm], lgn_capsule_id: 
         genres=film.get("genres", []),
         poster_url=film.get("poster_url"),
         still_url=film.get("still_url"),
-        handling=ext.handling if ext else "normal",
+        care_note_shown=ext.care_note_shown if ext else None,
         care_note=ext.care_note if ext else None,
         logline=ext.logline if ext else None,
         interview_url=ext.interview_url if ext else None,
+        bts_filmmaker=ext.bts_filmmaker if ext else None,
+        bts_intention=ext.bts_intention if ext else None,
+        bts_process=ext.bts_process if ext else None,
         lgn_capsule_id=lgn_capsule_id,
     )
 
@@ -291,15 +308,19 @@ def search_films(request: Request, response: Response, q: str = "", db: Session 
 
     needle = _norm(q)
     results: List[schemas.FilmSearchResult] = []
-    lgn_titles = set()
-    for capsule, film in _lgn_films(db):
+    listed = set()  # the stories already in the results
+    stories = {capsule.id: (capsule, film) for capsule, film in _lgn_films(db)}
+
+    def story_result(capsule, film):
+        listed.add(capsule.id)
+        return schemas.FilmSearchResult(
+            title=film.title or capsule.title, poster_url=film.thumbnail_url, source="lgn", capsule_id=capsule.id,
+        )
+
+    for capsule, film in stories.values():
         if needle and (needle in _norm(film.title) or needle in _norm(capsule.title)):
-            lgn_titles.add(_norm(film.title))
-            lgn_titles.add(_norm(capsule.title))
-            results.append(schemas.FilmSearchResult(
-                title=film.title or capsule.title, poster_url=film.thumbnail_url,
-                source="lgn", capsule_id=capsule.id,
-            ))
+            results.append(story_result(capsule, film))
+    linked = _linked_stories(db)
 
     notice = None
     unchecked = False
@@ -311,9 +332,11 @@ def search_films(request: Request, response: Response, q: str = "", db: Session 
             hits, complete = film_eligibility.filter_results(hits, _decisions(db, [h["tmdb_id"] for h in hits]), tmdb.us_rating)
             unchecked = not complete  # a rating couldn't be fetched: the film's page checks again
             for hit in hits:
-                if _norm(hit["title"]) in lgn_titles:
-                    continue  # the LGN entry above stands in for it
-                results.append(schemas.FilmSearchResult(source="tmdb", **hit))
+                story = linked.get(hit["tmdb_id"])
+                if story is None:
+                    results.append(schemas.FilmSearchResult(source="tmdb", **hit))
+                elif story not in listed and story in stories:  # the TMDB film is that story: list the story
+                    results.append(story_result(*stories[story]))
         except tmdb.TmdbError as exc:
             notice = "Film search is busy. Please try again in a moment." if exc.kind == "rate_limited" \
                 else "Film search is unavailable right now. Please try again soon."
@@ -329,11 +352,16 @@ def film_detail(tmdb_id: int, request: Request, response: Response, db: Session 
     film = _tmdb_details(tmdb_id)
     if _excluded(db, film, _get_ext(db, tmdb_id)):  # the page says so: "This film isn't in our Library"
         raise HTTPException(status.HTTP_404_NOT_FOUND, EXCLUDED)
+    lgn_id = _lgn_capsule_for(db, tmdb_id)
+    if lgn_id is not None:  # the film is one of LGN's stories: the page goes there, and nothing is stored
+        response.headers["Cache-Control"] = DETAILS_CACHE
+        return _detail_out(film, None, lgn_id)
     # Only a film TMDB confirmed (and that is included) gets a row, so random ids can't fill the table.
     ext = _get_or_create_ext(db, tmdb_id)
-    lgn_id = _lgn_capsule_for(db, film["title"])
+    _remember_title(ext, film)
+    db.commit()
     response.headers["Cache-Control"] = DETAILS_CACHE
-    return _detail_out(film, ext, lgn_id)
+    return _detail_out(film, ext, None)
 
 
 @public.get("/api/films/{tmdb_id}/watch", response_model=schemas.FilmWatch)
@@ -359,25 +387,24 @@ def film_prompts(tmdb_id: int, response: Response, db: Session = Depends(get_db)
     # Never cached: an admin edit must show on the next visit.
     response.headers["Cache-Control"] = NO_CACHE
     ext = _get_ext(db, tmdb_id)
-    handling = ext.handling if ext else "normal"
+    guide_off = bool(ext and ext.guide_off)
     g = _guide_of(db, ext)
     if g is not None and g.status == "excluded" and not g.rating_override:
         raise HTTPException(status.HTTP_404_NOT_FOUND, EXCLUDED)
 
-    info = _guide_info(db, g, ai_off=handling == "ai_off")
-    if ext is None or info.hold:  # held: its note and a text box, no questions at all
-        return schemas.FilmPromptsResponse(handling=handling, guide=info)
+    info = _guide_info(db, g, guide_off=guide_off)
+    # Held: its note and a text box, no questions at all. Guide off: the Universal guide only.
+    if ext is None or info.hold or guide_off:
+        return schemas.FilmPromptsResponse(guide_off=guide_off, guide=info)
 
     # The film's own guide, read as a story's: each kind's rows and its version, with Universal (the
-    # site-wide guide, /api/guide, which the page reads itself) always beside it. ai_off: no AI-started level.
-    tiers = {k: getattr(ext, f"{k}_tier") for k in KIND_ORDER}
-    shown = [k for k in KIND_ORDER if not (handling == "ai_off" and tiers[k] == "ai")]
-    rows = [r for r in _rows(db, ext.id) if r.kind in shown]
+    # site-wide guide, /api/guide, which the page reads itself) always beside it.
+    rows = _rows(db, ext.id)
     if rows:
         info.not_enough_info = False
     return schemas.FilmPromptsResponse(
-        handling=handling, reflections=_out(rows, "reflect"), practices=_out(rows, "practice"),
-        reflect_tier=tiers["reflect"], practice_tier=tiers["practice"], guide=info,
+        reflections=_out(rows, "reflect"), practices=_out(rows, "practice"),
+        reflect_tier=ext.reflect_tier, practice_tier=ext.practice_tier, guide=info,
     )
 
 
@@ -394,7 +421,7 @@ async def film_ai_start(tmdb_id: int, request: Request, response: Response, db: 
     g = _guide_of(db, ext)
     now = datetime.utcnow()
     # Cheap exits before anything that costs a TMDB call or a model call.
-    if ext.handling != "normal" or not film_ai.can_generate() or film_pipeline.covers_every_kind(db, ext.id):
+    if ext.guide_off or not film_ai.can_generate() or film_pipeline.covers_every_kind(db, ext.id):
         return _ai_reply(g)
     if g is not None:
         if g.status in film_pipeline.TERMINAL:
@@ -466,29 +493,61 @@ def _version(ext: models.ExternalFilm, kinds: set) -> Optional[str]:
     return max(tiers, key=TIER_RANK.__getitem__) if tiers else None
 
 
-@router.get("/api/admin/films", response_model=List[schemas.AdminFilmRow])
-def admin_list_films(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    films = db.query(models.ExternalFilm).order_by(models.ExternalFilm.updated_at.desc()).all()
+FILM_FILTERS = ("all", "ai", "lgn", "filmmaker", "none")
+PAGE_SIZE = 50
+
+
+@router.get("/api/admin/films", response_model=schemas.AdminFilmList)
+def admin_list_films(q: str = "", filter: str = "all", offset: int = 0, limit: int = PAGE_SIZE,
+                     db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """Every film a visitor has opened (or LGN added), newest first, a page at a time: by its title (the stored
+    one), and by its guide's version ("none": no guide of its own). A film that is one of LGN's stories is
+    listed with the stories instead. Titles older than TITLE_MAX_AGE are refreshed from TMDB as they are listed."""
+    if filter not in FILM_FILTERS:
+        raise HTTPException(422, f"filter is one of {', '.join(FILM_FILTERS)}.")
+    linked = set(_linked_stories(db))
+    films = [f for f in db.query(models.ExternalFilm).order_by(models.ExternalFilm.created_at.desc(), models.ExternalFilm.id.desc())
+             if f.tmdb_id not in linked]
+    needle = _norm(q)
+    if needle:
+        films = [f for f in films if needle in _norm(f.title) or needle == str(f.tmdb_id)]
     kinds: dict = {}
     for film_id, kind in db.query(models.FilmPrompt.external_film_id, models.FilmPrompt.kind).distinct():
         kinds.setdefault(film_id, set()).add(kind)
-    guides = {g.external_film_id: g for g in db.query(models.FilmGuide).all()}
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        titles = list(pool.map(_live_title, [f.tmdb_id for f in films])) if tmdb.is_available() else [(None, None)] * len(films)
-    return [
-        schemas.AdminFilmRow(
-            id=f.id, tmdb_id=f.tmdb_id, title=t[0], year=t[1], handling=f.handling,
-            has_care_note=bool(f.care_note),
-            guide_status=guides[f.id].status if f.id in guides else "none", tags=(guides[f.id].tags or []) if f.id in guides else [],
-            version=_version(f, kinds.get(f.id, set())),
-        )
-        for f, t in zip(films, titles)
-    ]
+    versions = {f.id: _version(f, kinds.get(f.id, set())) for f in films}
+    counts = {key: sum(1 for f in films if key == "all" or (versions[f.id] or "none") == key) for key in FILM_FILTERS}
+    if filter != "all":
+        films = [f for f in films if (versions[f.id] or "none") == filter]
+    page = films[max(0, offset):max(0, offset) + max(1, min(limit, 1000))]
+
+    now = datetime.utcnow()
+    stale = [f for f in page if not f.title_checked_at or now - f.title_checked_at > TITLE_MAX_AGE]
+    if stale and tmdb.is_available():
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for f, (title, year) in zip(stale, pool.map(_live_title, [f.tmdb_id for f in stale])):
+                if title:
+                    _remember_title(f, {"title": title, "year": year})
+        db.commit()
+
+    guides = {g.external_film_id: g for g in db.query(models.FilmGuide).filter(
+        models.FilmGuide.external_film_id.in_([f.id for f in page])).all()} if page else {}
+    return schemas.AdminFilmList(
+        total=len(films), counts=counts,
+        films=[
+            schemas.AdminFilmRow(
+                id=f.id, tmdb_id=f.tmdb_id, title=f.title, year=f.year, guide_off=f.guide_off,
+                guide_status=guides[f.id].status if f.id in guides else "none",
+                tags=(guides[f.id].tags or []) if f.id in guides else [],
+                version=versions[f.id],
+            )
+            for f in page
+        ],
+    )
 
 
 @router.get("/api/admin/films/search", response_model=schemas.FilmSearchResponse)
 def admin_search_films(q: str = "", _: bool = Depends(require_admin)):
-    """TMDB search for adding a film (no LGN capsules, no CDN)."""
+    """TMDB search for adding a film, or for linking a story to its TMDB film (no LGN stories, no CDN)."""
     if not tmdb.is_available():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "TMDB_API_KEY is not set.")
     try:
@@ -498,12 +557,23 @@ def admin_search_films(q: str = "", _: bool = Depends(require_admin)):
     return schemas.FilmSearchResponse(results=[schemas.FilmSearchResult(source="tmdb", **h) for h in hits])
 
 
+@router.get("/api/admin/tmdb-films/{tmdb_id}")
+def admin_tmdb_film(tmdb_id: int, _: bool = Depends(require_admin)):
+    """A TMDB film's title and year, live (for the film a story is linked to). Stores nothing."""
+    film = _tmdb_details(tmdb_id)
+    return {"tmdb_id": film["tmdb_id"], "title": film["title"], "year": film.get("year")}
+
+
 @router.post("/api/admin/films", response_model=schemas.AdminFilmDetail, status_code=status.HTTP_201_CREATED)
 def admin_add_film(body: schemas.AdminFilmCreate, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
     film = _tmdb_details(body.tmdb_id)
     if film.get("adult"):
         raise HTTPException(422, "Adult titles can't be added.")
+    if _lgn_capsule_for(db, body.tmdb_id) is not None:
+        raise HTTPException(409, "That film is one of LGN's stories: open it with the stories.")
     ext = _get_or_create_ext(db, body.tmdb_id)
+    _remember_title(ext, film)
+    db.commit()
     return _admin_detail(db, ext, film)
 
 
@@ -521,7 +591,7 @@ def _admin_guide(db: Session, ext: models.ExternalFilm, *, empty_ok: bool = Fals
     if g is None and not empty_ok:
         return None
     if g is None:
-        g = models.FilmGuide(status="none", stage="research", storyboard_enabled=False)
+        g = models.FilmGuide(status="none", stage="research")
     reports = (
         db.query(models.FilmFeedback)
         .filter(models.FilmFeedback.tmdb_id == ext.tmdb_id, models.FilmFeedback.type == "something_off",
@@ -534,7 +604,7 @@ def _admin_guide(db: Session, ext: models.ExternalFilm, *, empty_ok: bool = Fals
         status=g.status, stage=g.stage, held_reason=g.held_reason, tags=g.tags or [], prompt_versions=g.prompt_versions,
         brief=g.brief, guide=g.guide, review=g.review, lgn_cleared=g.lgn_cleared or [], guide_edited_at=g.guide_edited_at,
         rating_override=g.rating_override, stand_taking_note=g.stand_taking_note, watch_note=g.watch_note,
-        storyboard_enabled=bool(g.storyboard_enabled), reports=[schemas.FilmFeedbackOut.model_validate(r) for r in reports],
+        reports=[schemas.FilmFeedbackOut.model_validate(r) for r in reports],
         runs=runs or 0, cost_usd=cost,
     )
 
@@ -545,15 +615,24 @@ def _admin_detail(db: Session, ext: models.ExternalFilm, film: Optional[dict]) -
             film = tmdb.details(ext.tmdb_id)
         except tmdb.TmdbError:
             film = None
+    if film:
+        _remember_title(ext, film)
+        db.commit()
     rows = _rows(db, ext.id)
     return schemas.AdminFilmDetail(
         id=ext.id,
         tmdb_id=ext.tmdb_id,
+        title=ext.title,
+        year=ext.year,
         film=_detail_out(film, ext, None) if film else None,
-        handling=ext.handling,
+        guide_off=ext.guide_off,
+        care_note_shown=ext.care_note_shown,
         care_note=ext.care_note,
         logline=ext.logline,
         interview_url=ext.interview_url,
+        bts_filmmaker=ext.bts_filmmaker,
+        bts_intention=ext.bts_intention,
+        bts_process=ext.bts_process,
         reflections=_out(rows, "reflect"),
         practices=_out(rows, "practice"),
         reflect_tier=ext.reflect_tier,
@@ -572,12 +651,13 @@ def admin_update_film(tmdb_id: int, body: schemas.AdminFilmUpdate, db: Session =
                       _: bool = Depends(require_admin)):
     ext = _admin_ext(db, tmdb_id)
     data = body.model_dump(exclude_unset=True)
-    if "handling" in data and data["handling"] is not None:
-        ext.handling = data["handling"]
-    if "care_note" in data:
-        ext.care_note = _clean(data["care_note"])
-    if "logline" in data:
-        ext.logline = _clean(data["logline"])
+    if data.get("guide_off") is not None:
+        ext.guide_off = data["guide_off"]
+    if "care_note_shown" in data:  # null: automatic
+        ext.care_note_shown = data["care_note_shown"]
+    for key in ("care_note", "logline", "bts_filmmaker", "bts_intention", "bts_process"):
+        if key in data:
+            setattr(ext, key, _clean(data[key]))
     if "interview_url" in data:
         link = _clean(data["interview_url"])
         if link and not link.lower().startswith(("https://", "http://")):
@@ -706,11 +786,13 @@ def admin_delete_prompt(item_id: int, db: Session = Depends(get_db), _: bool = D
 
 
 @router.get("/api/admin/film-feedback", response_model=List[schemas.FilmFeedbackOut])
-def admin_list_feedback(status_filter: Optional[str] = None, types: Optional[str] = None,
+def admin_list_feedback(status_filter: Optional[str] = None, types: Optional[str] = None, tmdb_id: Optional[int] = None,
                         db: Session = Depends(get_db), _: bool = Depends(require_admin)):
     """The film inbox. `types` (comma separated) narrows it: the admin's Inbox asks for "can't find it",
-    because a report ("Report a problem") lives in the review queue instead."""
+    and a film's Submissions tab for its reports ("Report a problem"), with its `tmdb_id`."""
     q = db.query(models.FilmFeedback)
+    if tmdb_id is not None:
+        q = q.filter(models.FilmFeedback.tmdb_id == tmdb_id)
     if status_filter in ("new", "reviewed", "resolved"):
         q = q.filter(models.FilmFeedback.status == status_filter)
     wanted = [t for t in (types or "").split(",") if t in ("something_off", "not_found")]
@@ -794,8 +876,14 @@ def admin_review_queue(status_filter: Optional[str] = None, tag: Optional[str] =
     order = {"held": 0, "universal_only": 1, "excluded": 2}
     kept = [(g, ext, n) for g, ext, n in rows if wanted(g, n) and (not tag or tag in ((g.tags if g else None) or []))]
     kept.sort(key=lambda r: (-r[2], order.get(r[0].status if r[0] else "", 2), -(r[1].updated_at or datetime.min).timestamp()))
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        titles = list(pool.map(_live_title, [ext.tmdb_id for _g, ext, _n in kept])) if tmdb.is_available() else [(None, None)] * len(kept)
+    missing = [ext for _g, ext, _n in kept if not ext.title]
+    if missing and tmdb.is_available():
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for ext, (title, year) in zip(missing, pool.map(_live_title, [ext.tmdb_id for ext in missing])):
+                if title:
+                    _remember_title(ext, {"title": title, "year": year})
+        db.commit()
+    titles = [(ext.title, ext.year) for _g, ext, _n in kept]
     return [
         schemas.AdminReviewItem(
             tmdb_id=ext.tmdb_id, title=t[0], year=t[1], status=g.status if g else "none", held_reason=g.held_reason if g else None,
@@ -857,15 +945,13 @@ async def admin_review_action(tmdb_id: int, action: str, body: Optional[schemas.
 @router.patch("/api/admin/film-review/{tmdb_id}/guide", response_model=schemas.AdminGuide)
 def admin_guide_notes(tmdb_id: int, body: schemas.AdminGuideEdit, db: Session = Depends(get_db),
                      _: bool = Depends(require_admin)):
-    """LGN's own fields on the guide: the Watch page note, the stand-taking note and the Storyboard switch."""
+    """LGN's own fields on the guide: the Watch page note and the stand-taking note."""
     ext, g = _guide_or_404(db, tmdb_id)
     fields = body.model_dump(exclude_unset=True)
     if "watch_note" in fields:
         g.watch_note = _clean(fields["watch_note"])
     if "stand_taking_note" in fields:
         g.stand_taking_note = _clean(fields["stand_taking_note"])
-    if fields.get("storyboard_enabled") is not None:
-        g.storyboard_enabled = bool(fields["storyboard_enabled"])
     db.commit()
     return _admin_guide(db, ext)
 

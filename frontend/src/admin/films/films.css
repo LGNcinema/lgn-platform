@@ -88,12 +88,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-.admin-portal .fa-count {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
 .admin-portal .fa-row {
   display: flex;
   align-items: center;
@@ -146,23 +140,6 @@
 
 /* -------------------------------------------------------------- one film */
 
-.admin-portal .fa-film-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.admin-portal .fa-film-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--primary);
-}
-
-.admin-portal .fa-film-head p {
-  margin: 0;
-}
-
 /* Links in this area (Preview, Reply to): quiet and readable in both themes. */
 .admin-portal .fa a {
   color: inherit;
@@ -197,20 +174,6 @@
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-main);
-}
-
-.admin-portal .fa-foot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.admin-portal .fa-foot p {
-  margin: 0;
 }
 
 /* ------------------------------------------------------------------ inbox */
@@ -336,4 +299,14 @@
   display: grid;
   gap: 12px;
   margin-top: 12px;
+}
+
+/* The sidebar's Go Beyond list: about eight films, the rest scrolled inside the card. */
+.admin-portal .fa-side-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

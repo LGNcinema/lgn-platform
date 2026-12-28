@@ -37,11 +37,16 @@ export interface FilmDetail {
   /** The Watch tab's picture, a still from TMDB. null: use the poster. */
   still_url: string | null;
   /** ai_off: LGN switched the AI-started level off for this film (Universal only, no toggle, no message). */
-  handling: 'normal' | 'ai_off';
+  /** The note of care: shown, not shown, or null for automatic (shown on a heavy film); in LGN's words or the standard ones. */
+  care_note_shown: boolean | null;
   care_note: string | null;
   logline: string | null;
   /** Beyond the Screen: the filmmaker's interview, if LGN added one. null: the Watch tab leaves the section out. */
   interview_url: string | null;
+  /** Behind the film, as LGN wrote it. null: TMDB's director, and "in progress". */
+  bts_filmmaker: string | null;
+  bts_intention: string | null;
+  bts_process: string | null;
   lgn_capsule_id: number | null;
 }
 
@@ -80,13 +85,13 @@ interface FilmGuideInfo {
   experimental: boolean;
   /** Under "How this film was made", once LGN has reviewed it. */
   watch_note: string | null;
-  storyboard: boolean;
 }
 
 /** The film's own guide, read as a story's: each kind's rows and its version. Universal (/api/guide) is
  *  always offered beside it; a kind with no rows is Universal only. */
 export interface FilmPromptsResponse {
-  handling: FilmDetail['handling'];
+  /** The film's own guide is off: the Universal guide only, and none is generated. */
+  guide_off: boolean;
   reflections: FilmPrompt[];
   practices: FilmPrompt[];
   reflect_tier: StoryGuideTier;

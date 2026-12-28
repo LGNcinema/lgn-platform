@@ -55,6 +55,14 @@ class Capsule(Base):
     # site-wide version in guide_texts, is always offered beside them.
     reflect_tier = Column(String(16), nullable=False, default="filmmaker")
     practice_tier = Column(String(16), nullable=False, default="filmmaker")
+    # The story's film on TMDB, if it is there: its Go Beyond page and search result are this
+    # story (migrations/20261229120000_stories_and_films.sql).
+    tmdb_id = Column(Integer, nullable=True, unique=True)
+    # The story's own guide is off: the page shows the Universal guide only.
+    guide_off = Column(Boolean, nullable=False, default=False)
+    # A note of care at the top of the page: LGN's words, or the standard ones when empty.
+    care_note_shown = Column(Boolean, nullable=False, default=False)
+    care_note = Column(Text, nullable=True)
     # The card for this story on the home page before it goes live (with the
     # 'teaser' photo; migrations/20261208120000_story_poster_and_teaser.sql).
     teaser_title = Column(Text, nullable=True)
@@ -196,6 +204,8 @@ class StoryboardSubmission(Base):
     capsule_id = Column(Integer, ForeignKey("capsules.id"), nullable=True)
     film_title = Column(Text, nullable=True)
     film_year = Column(String(10), nullable=True)
+    # The film's TMDB id, when it isn't LGN's: that film's page shows the story.
+    tmdb_id = Column(Integer, nullable=True, index=True)
     content = Column(Text, nullable=True) # reflection, story, or link
     media_url = Column(String, nullable=True)
     author_name = Column(String, nullable=True)
@@ -306,8 +316,9 @@ class FilmmakerRequest(Base):
     id = Column(Integer, primary_key=True, index=True)
     film_title = Column(Text, nullable=False)
     film_year = Column(Text, nullable=True)
-    # The published story they picked from the search, when it was one.
+    # The published story they picked from the search, when it was one; else the TMDB film.
     capsule_id = Column(Integer, ForeignKey("capsules.id", ondelete="SET NULL"), nullable=True)
+    tmdb_id = Column(Integer, nullable=True)
     role = Column(String, nullable=False)
     name = Column(Text, nullable=False)
     email = Column(Text, nullable=False)
@@ -441,17 +452,26 @@ class ExternalFilm(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     tmdb_id = Column(Integer, unique=True, nullable=False, index=True)
-    # normal | ai_off (the doc's flag: no AI-started guide, and none is generated; the Universal guide, and
-    # LGN's own where it has written one)
-    handling = Column(String(16), nullable=False, default="normal")
-    # Shown at the top of the page (e.g. 988 / findahelpline.com); also tells
-    # the AI to keep its questions gentle.
+    # TMDB's title and year, so the admin's lists need no TMDB call per film. Refreshed as the film is
+    # visited and listed (title_checked_at), never kept longer than TMDB's terms allow.
+    title = Column(Text, nullable=True)
+    year = Column(Integer, nullable=True)
+    title_checked_at = Column(DateTime, nullable=True)
+    # The film's own guide is off: Universal only, and no AI-started guide is generated.
+    guide_off = Column(Boolean, nullable=False, default=False)
+    # The note of care at the top of the page: True / False, or None for automatic (a heavy film).
+    # The wording is LGN's (care_note) or the standard note.
+    care_note_shown = Column(Boolean, nullable=True)
     care_note = Column(Text, nullable=True)
     # LGN-written only: TMDB's overview can spoil the film.
     logline = Column(Text, nullable=True)
     # Beyond the Screen: the filmmaker's interview (a link to LGN's YouTube series), added by LGN.
     # None: the Watch tab doesn't offer the section.
     interview_url = Column(Text, nullable=True)
+    # Behind the film, written by LGN. Empty: TMDB's director, and "in progress".
+    bts_filmmaker = Column(Text, nullable=True)
+    bts_intention = Column(Text, nullable=True)
+    bts_process = Column(Text, nullable=True)
     # Which version the film's own Reflect and Practice are (ai / lgn / filmmaker), as a story's
     # (capsules.reflect_tier). The pipeline's guide starts as ai; LGN moves it up as it edits.
     reflect_tier = Column(String(16), nullable=False, default="ai")
@@ -551,7 +571,6 @@ class FilmGuide(Base):
     rating_override = Column(String(16), nullable=True)     # set when LGN restores an excluded film
     stand_taking_note = Column(Text, nullable=True)
     watch_note = Column(Text, nullable=True)
-    storyboard_enabled = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

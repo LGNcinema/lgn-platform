@@ -1,0 +1,7 @@
+.care-note {
+  max-width: 560px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--primary);
+  line-height: 22px;
+}

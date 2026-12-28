@@ -3,31 +3,46 @@ import type { FilmDetail, FilmPrompt, GuideStatus } from '../../components/beyon
 
 export type { GuideStatus };
 
-/** ai_off is LGN's switch: the Universal guide only, no AI-started toggle and no message, and generation never
- *  runs for the film. (A film LGN takes out of the Library is excluded, not a handling.) */
-export type Handling = 'normal' | 'ai_off';
-
 export interface AdminFilmRow {
   id: number;
   tmdb_id: number;
+  /** TMDB's, stored (refreshed as the film is visited and listed); null until first fetched. */
   title: string | null;
   year: number | null;
-  handling: Handling;
-  has_care_note: boolean;
+  /** The film's own guide is off: Universal only, and none is generated. */
+  guide_off: boolean;
   guide_status: GuideStatus;
   tags: string[];
   /** The most specific version of the film's own guide; null while it has none. */
   version: StoryGuideTier | null;
 }
 
+/** One page of the film list, with how many films each filter holds (for the search, across every page). */
+export interface AdminFilmList {
+  films: AdminFilmRow[];
+  total: number;
+  counts: Record<FilmFilter, number>;
+}
+
+/** By the version of the film's own guide; none: it has no guide of its own. */
+export type FilmFilter = 'all' | 'ai' | 'lgn' | 'filmmaker' | 'none';
+
 export interface AdminFilmDetail {
   id: number;
   tmdb_id: number;
+  /** The stored title, for when TMDB can't be asked. */
+  title: string | null;
+  year: number | null;
   film: FilmDetail | null;
-  handling: Handling;
+  guide_off: boolean;
+  /** null: automatic (shown on a heavy film). */
+  care_note_shown: boolean | null;
   care_note: string | null;
   logline: string | null;
   interview_url: string | null;
+  bts_filmmaker: string | null;
+  bts_intention: string | null;
+  bts_process: string | null;
   /** The film's own guide, edited as a story's. */
   reflections: FilmPrompt[];
   practices: FilmPrompt[];
@@ -47,11 +62,6 @@ export interface FeedbackItem {
   status: 'new' | 'reviewed' | 'resolved';
   created_at: string | null;
 }
-
-export const HANDLING_LABEL: Record<Handling, string> = {
-  normal: 'Normal',
-  ai_off: 'AI-started guide off',
-};
 
 export const STATUS_LABEL: Record<GuideStatus, string> = {
   none: 'No guide yet',
@@ -143,7 +153,6 @@ export interface AdminGuide {
   rating_override: string | null;
   stand_taking_note: string | null;
   watch_note: string | null;
-  storyboard_enabled: boolean;
   reports: FeedbackItem[];
   runs: number;
   cost_usd: number | null;

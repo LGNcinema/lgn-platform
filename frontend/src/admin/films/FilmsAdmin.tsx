@@ -1,19 +1,18 @@
 /**
- * "Go Beyond films" in the admin: one header (the title and the on/off switch),
- * four tabs, and whichever page is open.
+ * Go Beyond films in the admin. A film is opened from the sidebar's Stories and films list (Go Beyond), and
+ * edited as a story is (FilmEditor). What only AI-started guides need is its own area, under one header (the
+ * title and the on/off switch for visitors) with three tabs:
  *
- *   /admin/films                one film list: find or add one, open one
- *   /admin/films/:tmdbId/:tab   one film (the Films tab stays lit): reflect (the default), practice,
- *                               settings, or ai (where the review queue opens it)
+ *   /admin/films/:tmdbId/:tab   one film: film (Watch, the default), reflect, practice, bts, details,
+ *                               preview, submissions, ai
  *   /admin/films/review         Review: held films, guides that failed review, excluded films, reported pages
- *   /admin/films/prompts        the pipeline's three prompts, and what running them costs
- *   /admin/films/inbox          what visitors sent
+ *   /admin/films/prompts        the pipeline's three prompts, the models, and what running them costs
+ *   /admin/films/inbox          "Can't find it?" notes from the film search
  */
 import { useMatch } from 'react-router-dom';
 import { AiPrompts } from './AiPrompts';
 import { FilmEditor, isFilmTab } from './FilmEditor';
 import { FilmInbox } from './FilmInbox';
-import { FilmList } from './FilmList';
 import { ReviewList } from './ReviewQueue';
 import { VisitorSwitch } from './VisitorSwitch';
 import type { BeyondFlag } from './useBeyondFlag';
@@ -25,7 +24,7 @@ interface Props {
   inboxNew: number;
   /** Films that need a person: held, failed review, or reported. */
   reviewWaiting: number;
-  /** The inbox and review counts (here and in the sidebar) should re-read. */
+  /** The inbox and review counts and the sidebar's film list should re-read. */
   onChanged: () => void;
   /** Go to another page of this area. The shell asks first if there is unsaved work. */
   go: (path: string) => void;
@@ -36,12 +35,23 @@ export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Pro
   const which = useMatch('/admin/films/:which')?.params.which ?? tabMatch?.which;
   const id = Number(which);
   const filmId = which && Number.isInteger(id) && id > 0 ? id : null;
-  const filmTab = isFilmTab(tabMatch?.tab) ? tabMatch.tab : 'reflect';
-  const page = which === 'review' ? 'review' : which === 'prompts' ? 'prompts' : which === 'inbox' ? 'inbox' : 'films';
 
+  if (filmId) {
+    return (
+      <FilmEditor
+        key={filmId}
+        tmdbId={filmId}
+        tab={isFilmTab(tabMatch?.tab) ? tabMatch.tab : 'film'}
+        onTab={(tab) => go(`/admin/films/${filmId}/${tab}`)}
+        onGone={() => go('/admin/films/review')}
+        onChanged={onChanged}
+      />
+    );
+  }
+
+  const page = which === 'prompts' ? 'prompts' : which === 'inbox' ? 'inbox' : 'review';
   const count = (label: string, n: number) => (n > 0 ? `${label} (${n})` : label);
   const tabs = [
-    { id: 'films', label: 'Films', path: '/admin/films' },
     { id: 'review', label: count('Review', reviewWaiting), path: '/admin/films/review' },
     { id: 'prompts', label: 'Prompts and cost', path: '/admin/films/prompts' },
     { id: 'inbox', label: count('Inbox', inboxNew), path: '/admin/films/inbox' },
@@ -50,14 +60,14 @@ export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Pro
   return (
     <div className="apnl fa">
       <header className="fa-head">
-        <h2 className="fa-title">Films and questions</h2>
+        <h2 className="fa-title">AI-started guides</h2>
         <VisitorSwitch flag={flag} />
       </header>
       {flag.state && !flag.state.enabled && (
         <p className="fa-head-note">Visitors can’t see any of this yet.</p>
       )}
 
-      <nav className="admin-tabs fa-tabs" aria-label="Go Beyond films">
+      <nav className="admin-tabs fa-tabs" aria-label="AI-started guides">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -72,22 +82,11 @@ export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Pro
       </nav>
 
       {page === 'inbox' ? (
-        <FilmInbox onChanged={onChanged} onOpenFilm={(tmdbId) => go(`/admin/films/${tmdbId}`)} />
+        <FilmInbox onChanged={onChanged} onOpenFilm={(tmdbId) => go(`/admin/films/${tmdbId}/film`)} />
       ) : page === 'prompts' ? (
         <AiPrompts />
-      ) : page === 'review' ? (
-        <ReviewList onOpen={(tmdbId) => go(`/admin/films/${tmdbId}/ai`)} />
-      ) : filmId ? (
-        <FilmEditor
-          key={filmId}
-          tmdbId={filmId}
-          tab={filmTab}
-          onTab={(tab) => go(`/admin/films/${filmId}/${tab}`)}
-          onGone={() => go('/admin/films')}
-          onChanged={onChanged}
-        />
       ) : (
-        <FilmList onOpen={(tmdbId) => go(`/admin/films/${tmdbId}`)} />
+        <ReviewList onOpen={(tmdbId, reported) => go(`/admin/films/${tmdbId}/${reported ? 'submissions' : 'ai'}`)} />
       )}
     </div>
   );

@@ -44,6 +44,9 @@ def clean_film_tables(db):
                   models.FilmPrompt, models.ExternalFilm):
         db.query(model).delete()
     db.query(models.SectionFeedback).filter(models.SectionFeedback.tmdb_id.isnot(None)).delete()  # another film's, not a story's
+    db.query(models.FilmmakerRequest).filter(models.FilmmakerRequest.tmdb_id.isnot(None)).delete()
+    # The sample story, back as it was: linked to no TMDB film, its guide on, no note of care.
+    db.query(models.Capsule).update({"tmdb_id": None, "guide_off": False, "care_note_shown": False, "care_note": None})
     db.query(models.SiteSetting).delete()
     db.commit()
 

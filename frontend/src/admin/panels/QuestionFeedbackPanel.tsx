@@ -13,10 +13,33 @@ import { Alert, DeleteControl, Note, PanelHead } from './Fields';
 
 type Status = 'new' | 'reviewed' | 'resolved';
 
+/** One story's or film's submissions only (its Submissions tab); a story linked to TMDB gives both ids. */
+export interface FilmAbout {
+  capsuleId?: number | null;
+  tmdbId?: number | null;
+}
+
+/** `?capsule_id=&tmdb_id=` for an inbox narrowed to one story or film. */
+export function aboutQuery(about?: FilmAbout): string {
+  if (!about) return '';
+  const q = new URLSearchParams();
+  if (about.capsuleId) q.set('capsule_id', String(about.capsuleId));
+  if (about.tmdbId) q.set('tmdb_id', String(about.tmdbId));
+  return `?${q}`;
+}
+
+/** Where a submission is acted on: its story's or Go Beyond film's tab. */
+function tabLink(item: { capsule_id: number | null; tmdb_id: number | null }, tab: string): string | null {
+  if (item.capsule_id) return `/admin/capsules/${item.capsule_id}/${tab}`;
+  if (item.tmdb_id) return `/admin/films/${item.tmdb_id}/${tab}`;
+  return null;
+}
+
 interface QuestionFeedback {
   kind: 'question';
   id: number;
   capsule_id: number | null;
+  tmdb_id: number | null;
   film_title: string | null;
   section: 'reflect' | 'practice';
   dimension: 'self' | 'neighbor' | 'world';
@@ -34,6 +57,7 @@ interface SectionFeedback {
   kind: 'section';
   id: number;
   capsule_id: number | null;
+  tmdb_id: number | null;
   film_title: string | null;
   section: 'filmmaker' | 'intention' | 'process';
   message: string;
@@ -74,9 +98,11 @@ const STATUSES: { id: Status; label: string }[] = [
 interface Props {
   /** Called after a change, so the sidebar's waiting count refreshes. */
   onReviewed: () => void;
+  /** One story's or film's only, on its Submissions tab. */
+  about?: FilmAbout;
 }
 
-export function QuestionFeedbackPanel({ onReviewed }: Props) {
+export function QuestionFeedbackPanel({ onReviewed, about }: Props) {
   const [items, setItems] = useState<Feedback[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Status | 'all'>('new');
@@ -84,8 +110,8 @@ export function QuestionFeedbackPanel({ onReviewed }: Props) {
   const load = useCallback(async () => {
     try {
       const [questions, sections] = await Promise.all([
-        adminFetch<Omit<QuestionFeedback, 'kind'>[]>('/api/admin/question-feedback'),
-        adminFetch<Omit<SectionFeedback, 'kind'>[]>('/api/admin/section-feedback'),
+        adminFetch<Omit<QuestionFeedback, 'kind'>[]>(`/api/admin/question-feedback${aboutQuery(about)}`),
+        adminFetch<Omit<SectionFeedback, 'kind'>[]>(`/api/admin/section-feedback${aboutQuery(about)}`),
       ]);
       const all: Feedback[] = [
         ...questions.map((q) => ({ ...q, kind: 'question' as const })),
@@ -97,7 +123,7 @@ export function QuestionFeedbackPanel({ onReviewed }: Props) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Feedback could not be loaded.');
     }
-  }, []);
+  }, [about?.capsuleId, about?.tmdbId]);
 
   useEffect(() => {
     void load();
@@ -113,9 +139,11 @@ export function QuestionFeedbackPanel({ onReviewed }: Props) {
   return (
     <div className="apnl">
       <PanelHead
-        title="Feedback"
+        title={about ? 'Improvements' : 'Feedback'}
         description={
-          'From "Improve this question." under each Reflect question and "Improve this practice." under each practice, and "Improve this section" on Behind the film. A Universal question is changed in Site pages > Universal guide; everything else on the story’s own tabs.'
+          about
+            ? 'Its “Improve this question.”, “Improve this practice.” and “Improve this section” notes, as in Feedback and requests > Feedback.'
+            : 'From "Improve this question." under each Reflect question and "Improve this practice." under each practice, and "Improve this section" on Behind the film. A Universal question is changed in Site pages > Universal guide; everything else on the story’s or film’s own tabs.'
         }
       />
       <div className="admin-tabs" role="tablist" aria-label="Show">
@@ -171,8 +199,8 @@ function QuestionDetails({ item }: { item: QuestionFeedback }) {
       )}
       <dt>Edit it in</dt>
       <dd>
-        {where && item.capsule_id ? (
-          <a href={`/admin/capsules/${item.capsule_id}/${where}`}>This story’s {cap(where)} tab</a>
+        {where && tabLink(item, where) ? (
+          <a href={tabLink(item, where)!}>Its {cap(where)} tab</a>
         ) : (
           <a href="/admin/guide">Universal guide</a>
         )}
@@ -200,11 +228,11 @@ function SectionDetails({ item }: { item: SectionFeedback }) {
           </dd>
         </>
       )}
-      {item.capsule_id && (
+      {tabLink(item, 'bts') && (
         <>
           <dt>Edit it in</dt>
           <dd>
-            <a href={`/admin/capsules/${item.capsule_id}/bts`}>This story’s Behind the film tab</a>
+            <a href={tabLink(item, 'bts')!}>Its Behind the film tab</a>
           </dd>
         </>
       )}

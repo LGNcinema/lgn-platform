@@ -34,7 +34,7 @@ def open_film(client, db, tmdb_id=SPIRITED):
 
 
 def make_guide(db, ext, status, **fields):
-    g = models.FilmGuide(external_film_id=ext.id, status=status, **{"stage": "done", "failures": 0, "storyboard_enabled": False, **fields})
+    g = models.FilmGuide(external_film_id=ext.id, status=status, **{"stage": "done", "failures": 0, **fields})
     db.add(g)
     db.commit()
     return g
@@ -92,7 +92,7 @@ def test_a_held_film_shows_only_its_neutral_note_and_no_questions(client, db):
     assert "write down what the film stirred in you" in body["guide"]["hold_note"]
     assert body["reflections"] == [] and body["practices"] == []
     assert "harmful" not in json.dumps(body)  # why it was held is internal
-    assert body["guide"]["heavy"] is False and body["guide"]["storyboard"] is False  # no heavy-film note, no Storyboard
+    assert body["guide"]["heavy"] is False  # no heavy-film note
 
 
 def test_after_lgn_confirms_a_film_the_stand_taking_note_shows(client, db):
@@ -110,15 +110,15 @@ def test_a_film_is_heavy_when_research_rated_its_weight_significant_or_heavy(cli
     info = prompts(client)["guide"]
     assert info["heavy"] is heavy
     # The page is told only that it is heavy: never why, never a note of its own, never a tag.
-    assert set(info) == {"status", "building", "hold", "hold_note", "heavy", "not_enough_info", "experimental", "watch_note", "storyboard"}
+    assert set(info) == {"status", "building", "hold", "hold_note", "heavy", "not_enough_info", "experimental", "watch_note"}
 
 
 def test_a_film_without_a_story_gets_the_experimental_films_line_and_its_flags(client, db):
     ext = open_film(client, db)
     make_guide(db, ext, "published", guide=stub_guide(), brief={**stub_brief("Koyaanisqatsi"), "format": "non_narrative"},
-               watch_note="A sourced note.", storyboard_enabled=True)
+               watch_note="A sourced note.")
     info = prompts(client)["guide"]
-    assert info["experimental"] is True and info["watch_note"] == "A sourced note." and info["storyboard"] is True
+    assert info["experimental"] is True and info["watch_note"] == "A sourced note."
 
 
 def test_a_film_on_universal_for_want_of_a_guide_says_so_and_a_failed_draft_is_not_shown(client, db):
@@ -129,26 +129,16 @@ def test_a_film_on_universal_for_want_of_a_guide_says_so_and_a_failed_draft_is_n
     assert body["guide"]["status"] == "universal_only" and body["guide"]["not_enough_info"] is True
 
 
-def test_ai_off_hides_the_ai_level_without_a_message_and_keeps_lgns_own_guide(client, admin, db):
+def test_a_film_whose_guide_is_off_shows_universal_without_a_message(client, admin, db):
     ext = open_film(client, db)
     make_guide(db, ext, "universal_only", held_reason="insufficient_research", brief=stub_brief("Spirited Away"))
-    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "ai_off"})
-    body = prompts(client)
-    assert body["handling"] == "ai_off" and body["guide"]["not_enough_info"] is False  # no message
-    assert client.get(f"/api/films/{SPIRITED}").json()["handling"] == "ai_off"
+    assert prompts(client)["guide"]["not_enough_info"] is True
     client.post(f"/api/admin/films/{SPIRITED}/prompts/reflect", headers=admin,
                 json={"dimension": "self", "content": "LGN's own question?"})
-    after = prompts(client)
-    assert after["reflect_tier"] == "lgn" and after["reflections"][0]["content"] == "LGN's own question?"
-    # With the AI off a published guide isn't offered either: its AI-started Practice stays off the page.
-    g = db.query(models.FilmGuide).one()
-    g.status, g.guide = "published", stub_guide()
-    fp.copy_to_rows(db, g)
-    db.commit()
-    after = prompts(client)
-    assert after["practices"] == [] and [r["content"] for r in after["reflections"]] == ["LGN's own question?"]
-    assert client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "universal_only"}).status_code == 422
-    assert client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"handling": "held"}).status_code == 422
+    assert prompts(client)["guide"]["not_enough_info"] is False  # it has a guide of its own now
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"guide_off": True})
+    body = prompts(client)
+    assert body["guide_off"] is True and body["reflections"] == [] and body["guide"]["not_enough_info"] is False
 
 
 def test_an_excluded_film_says_so_and_a_restored_one_has_a_page(client, db):
@@ -422,8 +412,8 @@ def test_the_lgn_fields_are_set_without_counting_as_an_edit_of_the_text(client, 
     ext = open_film(client, db)
     make_guide(db, ext, "held", held_reason="harmful_by_design")
     r = client.patch(f"/api/admin/film-review/{SPIRITED}/guide", headers=admin,
-                     json={"watch_note": "There are serious accounts of harm.", "stand_taking_note": "Ours.", "storyboard_enabled": True}).json()
-    assert r["watch_note"] and r["stand_taking_note"] == "Ours." and r["storyboard_enabled"] is True
+                     json={"watch_note": "There are serious accounts of harm.", "stand_taking_note": "Ours."}).json()
+    assert r["watch_note"] and r["stand_taking_note"] == "Ours."
     assert r["guide_edited_at"] is None
 
 
@@ -435,7 +425,7 @@ def test_the_film_editor_shows_the_guide_and_its_rows(client, admin, db):
     assert detail["guide"]["status"] == "published" and detail["guide"]["tags"] and detail["guide"]["brief"]["identity"]
     assert len(detail["reflections"]) == len(detail["practices"]) == 3
     assert detail["practices"][0]["steps"].splitlines()[1].startswith("If ")
-    rows = {r["tmdb_id"]: r for r in client.get("/api/admin/films", headers=admin).json()}
+    rows = {r["tmdb_id"]: r for r in client.get("/api/admin/films", headers=admin).json()["films"]}
     assert rows[SPIRITED]["guide_status"] == "published" and rows[SPIRITED]["version"] == "ai"
 
 

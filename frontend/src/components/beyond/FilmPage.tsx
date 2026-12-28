@@ -12,6 +12,10 @@ import { FilmBehind } from './FilmBehind';
 import { FilmWatch } from './FilmWatch';
 import { GuideProgress } from './GuideProgress';
 import { HoldPanel } from './HoldPanel';
+import { CareNote } from '../campfire/CareNote';
+import type { PickedFilm } from '../forms/FilmPicker';
+import { StoryboardStrip, type StoryTags } from '../campfire/StoryboardStrip';
+import type { CapsuleSummary } from '../../types';
 import {
   FilmApiError,
   fetchFilm,
@@ -27,6 +31,8 @@ import {
 
 interface Props {
   tmdbId: number;
+  /** Every published story, for the Storyboard form's film tags. */
+  films: CapsuleSummary[];
   onBackToCampfire: () => void;
   /** The search above the film opens another one. */
   onOpenFilm: (tmdbId: number) => void;
@@ -34,6 +40,8 @@ interface Props {
   onOpenStory: (capsuleId: number) => void;
   /** "For filmmakers >" in "How these guides are made". */
   onOpenFilmmakers?: () => void;
+  /** "Claim its guide >" on Behind the film: For filmmakers, with this film chosen. */
+  onClaimGuide?: (film: PickedFilm) => void;
 }
 
 type Load =
@@ -42,9 +50,6 @@ type Load =
   | { kind: 'excluded' }
   | { kind: 'notfound' }
   | { kind: 'error'; message: string };
-
-/** The standard note above the guide of a film research rated significant or heavy. Never a list of reasons. */
-const HEAVY_NOTE = 'This film carries weight. Go at your own pace, and tap “Need support?” anytime.';
 
 // Research, writing and review take a few minutes, and the page keeps the job moving while it waits.
 const POLL_MS = 3000;
@@ -74,7 +79,7 @@ const coversBoth = (prompts: FilmPromptsResponse) => prompts.reflections.length 
  *
  * PRIVACY: as Reflect everywhere -- the visitor's writing stays on this device.
  */
-export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, onOpenFilmmakers }: Props) {
+export function FilmPage({ tmdbId, films, onBackToCampfire, onOpenFilm, onOpenStory, onOpenFilmmakers, onClaimGuide }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [prompts, setPrompts] = useState<FilmPromptsResponse | null>(null);
   const [section, setSection] = useState<StorySection>('watch');
@@ -92,6 +97,8 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
   const [attempt, setAttempt] = useState(0);
   // The Report window ("reporting a problem" in the AI preface; a Report link on a held page).
   const [reporting, setReporting] = useState(false);
+  // The Storyboard form, and what it opens tagged with ("Add your story", or Share on Reflect and Practice).
+  const [addingStory, setAddingStory] = useState<StoryTags | null>(null);
   // The parent hands in a new function every render; loading must not restart for that.
   const openStoryRef = useRef(onOpenStory);
   openStoryRef.current = onOpenStory;
@@ -124,7 +131,7 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
         // Ask for an AI-started guide once the page is up, unless the film's
         // own guide already has both Reflect and Practice. The server decides
         // the rest (switch, cap, film settings); a plain answer means no.
-        if (first.handling === 'normal' && first.guide.status !== 'published' && !coversBoth(first)) {
+        if (!first.guide_off && first.guide.status !== 'published' && !coversBoth(first)) {
           setAiRunning(true);
           startFilmAi(tmdbId)
             .catch(() => undefined)
@@ -271,7 +278,13 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
 
   // "Behind the film" is a page of its own, as for a story: back goes to the film.
   if (section === 'making' && film) {
-    return <FilmBehind film={film} onBack={() => setSection('watch')} />;
+    return (
+      <FilmBehind
+        film={film}
+        onBack={() => setSection('watch')}
+        onClaimGuide={onClaimGuide && (() => onClaimGuide({ title: film.title, year: film.year ? String(film.year) : '', tmdbId: film.tmdb_id }))}
+      />
+    );
   }
 
   // Over the still on Watch: "New film guide loading…", then "Your guide is ready". Nothing once it is read,
@@ -291,9 +304,9 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
       ) : null
     ) : null;
 
-  // The note above the guide: LGN's own words for this film if it wrote some, else the standard note for a
-  // heavy film (research rated it significant or heavy). Never a list of reasons.
-  const careNote = film?.care_note || (prompts?.guide.heavy ? HEAVY_NOTE : null);
+  // The note of care above the guide: as LGN set it for this film, else automatic (a heavy film: research
+  // rated its weight significant or heavy).
+  const showCare = film ? (film.care_note_shown ?? Boolean(prompts?.guide.heavy)) : false;
 
   // "Not the right film?": the search is right above, so take them to it.
   const focusSearch = () => {
@@ -335,13 +348,20 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
           // Behind the film and Beyond the Screen, on every tab, as on a story.
           film ? <StoryFoot onOpenMaking={() => setSection('making')} interviewUrl={film.interview_url} /> : undefined
         }
-        notice={
-          // The note of care for a heavy film.
-          careNote ? (
-            <aside className="film-care" role="note">
-              <p className="lgn-label">A note of care</p>
-              <p>{careNote}</p>
-            </aside>
+        notice={showCare ? <CareNote words={film?.care_note} /> : undefined}
+        storyboard={
+          // Every film's, as every story's (Karson, 2026-12-28); not on a held film's page.
+          film && prompts && !prompts.guide.hold ? (
+            <StoryboardStrip
+              key={film.tmdb_id}
+              film={{ tmdbId: film.tmdb_id, title: film.title, year: film.year ? String(film.year) : undefined, description: film.logline }}
+              films={films}
+              filmSearch
+              section={section === 'making' ? 'watch' : section}
+              adding={addingStory}
+              onAdding={setAddingStory}
+              onWatch={() => setSection('watch')}
+            />
           ) : undefined
         }
       >
@@ -355,9 +375,9 @@ export function FilmPage({ tmdbId, onBackToCampfire, onOpenFilm, onOpenStory, on
           <HoldPanel note={prompts.guide.hold_note} title={film.title} onReport={openReport} />
         ) : subject ? (
           section === 'reflect' ? (
-            <ReflectSections subject={subject} />
+            <ReflectSections subject={subject} onShare={(dimension, text) => setAddingStory({ engagement: 'reflect', dimension, text })} />
           ) : (
-            <PracticeSections subject={subject} />
+            <PracticeSections subject={subject} onShare={(dimension) => setAddingStory({ engagement: 'practice', dimension })} />
           )
         ) : (
           <p className="film-loading" role="status">Loading questions…</p>

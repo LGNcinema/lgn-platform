@@ -135,13 +135,15 @@ function CardPreview({ item, filmTitle }: { item: Submission; filmTitle: string 
 interface Props {
   /** One story's submissions (its own tab), or null for the Storyboard page. */
   capsuleId: number | null;
+  /** A Go Beyond film's own tab: the stories tagged with it (by its TMDB id). */
+  tmdbId?: number;
   /** Waiting-for-review counts by story, for the Storyboard page's story chips. */
   pendingCounts?: Record<number, number>;
   /** Tell the shell a decision was made, so its pending badges refresh. */
   onReviewed: () => void;
 }
 
-export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: Props) {
+export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onReviewed }: Props) {
   const [filter, setFilter] = useState<Status>('pending');
   // The Storyboard page can narrow to one story; a story's own tab is already one.
   const [storyFilter, setStoryFilter] = useState<number | null>(null);
@@ -170,7 +172,7 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
     async (signal?: AbortSignal) => {
       setError(null);
       try {
-        const scope = scopeId === null ? '' : `capsule_id=${scopeId}&`;
+        const scope = tmdbId ? `tmdb_id=${tmdbId}&` : scopeId === null ? '' : `capsule_id=${scopeId}&`;
         const data = await adminFetch<Submission[]>(`/api/admin/storyboard?${scope}status_filter=${filter}`, { signal });
         setItems(data);
       } catch (err) {
@@ -178,7 +180,7 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
         setError(err instanceof Error ? err.message : 'Could not load submissions.');
       }
     },
-    [scopeId, filter],
+    [scopeId, tmdbId, filter],
   );
 
   useEffect(() => {
@@ -233,12 +235,12 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
   const [clearing, setClearing] = useState(false);
   const removeAllDeclined = async () => {
     const n = items?.length ?? 0;
-    const where = scopeId === null ? 'across every story' : `for ${storyName(scopeId)}`;
+    const where = tmdbId ? 'for this film' : scopeId === null ? 'across every story' : `for ${storyName(scopeId)}`;
     if (!window.confirm(`Delete all ${n} declined submission${n === 1 ? '' : 's'} ${where} permanently? This cannot be undone.`)) return;
     setClearing(true);
     setError(null);
     try {
-      const scope = scopeId === null ? '' : `?capsule_id=${scopeId}`;
+      const scope = tmdbId ? `?tmdb_id=${tmdbId}` : scopeId === null ? '' : `?capsule_id=${scopeId}`;
       await adminFetch(`/api/admin/storyboard/declined${scope}`, { method: 'DELETE' });
       setItems([]);
     } catch (err) {
@@ -262,7 +264,7 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
   }, [items]);
 
   const active = FILTERS.find((f) => f.id === filter)!;
-  const central = capsuleId === null;
+  const central = capsuleId === null && !tmdbId;
   const totalWaiting = Object.values(pendingCounts).reduce((sum, n) => sum + n, 0);
 
   return (
@@ -272,7 +274,7 @@ export function StoryboardPanel({ capsuleId, pendingCounts = {}, onReviewed }: P
         description={
           central
             ? "Every story's storyboard submissions, grouped by story. Nothing appears on the public Storyboard until you approve it."
-            : 'What visitors shared about this story. Nothing appears on the public Storyboard until you approve it. Every submitter agreed to the Storyboard terms before posting.'
+            : `What visitors shared about this ${tmdbId ? 'film' : 'story'}. Nothing appears on the public Storyboard until you approve it. Every submitter agreed to the Storyboard terms before posting.`
         }
       />
 

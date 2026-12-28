@@ -30,6 +30,7 @@ import { HomePagePanel } from './panels/HomePagePanel';
 import { InvestPagePanel } from './panels/InvestPagePanel';
 import { PopupsPanel } from './panels/PopupsPanel';
 import { FilmmakerRequestsPanel } from './panels/FilmmakerRequestsPanel';
+import { SubmissionsPanel } from './panels/SubmissionsPanel';
 import {
   BtsPanel,
   BtsPhotos,
@@ -47,7 +48,7 @@ import { StatusPill } from './StatusPill';
 import './admin.css';
 
 /** `film` is the Watch tab (its id predates the rename; kept so links work). */
-type TabId = 'film' | 'reflect' | 'practice' | 'bts' | 'storyboard' | 'details' | 'preview';
+type TabId = 'film' | 'reflect' | 'practice' | 'bts' | 'storyboard' | 'details' | 'preview' | 'submissions';
 
 /**
  * `checking`     -- restoring a stored token
@@ -72,6 +73,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'details', label: 'Details' },
   { id: 'preview', label: 'Preview' },
   { id: 'storyboard', label: 'Storyboard' },
+  { id: 'submissions', label: 'Submissions' },
 ];
 
 const isTabId = (value: string | undefined): value is TabId =>
@@ -157,8 +159,15 @@ export function AdminApp() {
   const capsuleOnlyMatch = useMatch('/admin/capsules/:capsuleId');
   /** Every story's storyboard submissions in one place. */
   const reviewAll = useMatch('/admin/storyboard') !== null;
-  /** Go Beyond films: any film outside the monthly stories. */
+  /** Go Beyond films: any film outside the monthly stories, and their AI-started guides. */
   const filmsArea = useMatch('/admin/films/*') !== null;
+  /** The Go Beyond film open (its TMDB id), listed with the stories in the sidebar. */
+  const filmPage = useMatch('/admin/films/:which')?.params.which;
+  const filmTabPage = useMatch('/admin/films/:which/*')?.params.which;
+  const filmRoute = filmTabPage ?? filmPage;
+  const selectedFilm = filmRoute && /^\d+$/.test(filmRoute) ? Number(filmRoute) : null;
+  /** Bumped when a film's editor saves, so its row in the sidebar keeps up. */
+  const [filmsKey, setFilmsKey] = useState(0);
   /** A site page (not a story): the About pages or filmmaker requests. */
   const pageMatch = useMatch('/admin/:page');
   const sitePage: SitePage | null =
@@ -428,6 +437,14 @@ export function AdminApp() {
         return <PreviewPanel key={capsule.id} {...props} />;
       case 'storyboard':
         return <StoryboardPanel key={capsule.id} capsuleId={capsule.id} onReviewed={() => void refreshCounts()} />;
+      case 'submissions':
+        return (
+          <SubmissionsPanel
+            key={capsule.id}
+            about={{ capsuleId: capsule.id, tmdbId: capsule.tmdb_id }}
+            onReviewed={() => void refreshCounts()}
+          />
+        );
       case 'film':
       default:
         // Watch: the film and its video, and what visitors see before
@@ -615,6 +632,11 @@ export function AdminApp() {
               onSelect={handleSelectCapsule}
               refreshKey={refreshKey}
               onUnauthorized={handleUnauthorized}
+              selectedFilm={selectedFilm}
+              onSelectFilm={(tmdbId) => {
+                if (tmdbId !== selectedFilm) goFilms(`/admin/films/${tmdbId}/film`);
+              }}
+              filmsRefreshKey={filmsKey}
             />
             <StoryboardNav
               active={reviewAll}
@@ -627,10 +649,10 @@ export function AdminApp() {
               }}
             />
             <FilmsNav
-              active={filmsArea}
+              active={filmsArea && selectedFilm === null}
               waiting={filmInboxNew + filmReviewWaiting}
               live={beyondFlag.state ? beyondFlag.state.enabled : null}
-              onOpen={() => goFilms('/admin/films')}
+              onOpen={() => goFilms('/admin/films/review')}
             />
             <SiteNav
               active={sitePage}
@@ -648,7 +670,16 @@ export function AdminApp() {
 
           <main className="admin-main">
             {filmsArea ? (
-              <FilmsAdmin flag={beyondFlag} inboxNew={filmInboxNew} reviewWaiting={filmReviewWaiting} onChanged={() => void refreshFilmInbox()} go={goFilms} />
+              <FilmsAdmin
+                flag={beyondFlag}
+                inboxNew={filmInboxNew}
+                reviewWaiting={filmReviewWaiting}
+                onChanged={() => {
+                  void refreshFilmInbox();
+                  setFilmsKey((k) => k + 1);
+                }}
+                go={goFilms}
+              />
             ) : reviewAll ? (
               <StoryboardPanel capsuleId={null} pendingCounts={pendingCounts} onReviewed={() => void refreshCounts()} />
             ) : sitePage === 'about' ? (
@@ -764,7 +795,7 @@ export function AdminApp() {
                   ))}
                 </div>
 
-                {capsule && activeTab !== 'preview' && activeTab !== 'storyboard' && <SaveAllBar />}
+                {capsule && !['preview', 'storyboard', 'submissions'].includes(activeTab) && <SaveAllBar />}
 
                 <div
                   className="admin-panel"

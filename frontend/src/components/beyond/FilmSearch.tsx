@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './FilmSearch.css';
 import { FeedbackDialog } from './FeedbackDialog';
 import { searchFilms, type FilmSearchResult } from './beyond';
 
 interface Props {
-  onOpenFilm: (tmdbId: number) => void;
-  onOpenStory: (capsuleId: number) => void;
+  onOpenFilm?: (tmdbId: number) => void;
+  onOpenStory?: (capsuleId: number) => void;
+  /** In a form (For filmmakers): the chosen film is handed back instead of opening its page. */
+  onPick?: (film: FilmSearchResult) => void;
+  /** In a form: "Can't find it?" uses the title as typed. */
+  onMissing?: (title: string) => void;
   /** On a film's own page: the film on screen, shown in the field. It is not
    *  searched for; the field only starts searching once the visitor edits it. */
   initialQuery?: string;
@@ -26,7 +30,7 @@ const DEBOUNCE_MS = 300;
  * it looks the same here, on a film's page and on the landing hero; the
  * results fall in underneath.
  */
-export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props) {
+export function FilmSearch({ onOpenFilm, onOpenStory, onPick, onMissing, initialQuery = '' }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const edited = useRef(false);
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -63,11 +67,12 @@ export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props
   useEffect(() => () => controller.current?.abort(), []);
 
   const open = (r: FilmSearchResult) => {
-    if (r.source === 'lgn' && r.capsule_id) onOpenStory(r.capsule_id);
-    else if (r.tmdb_id) onOpenFilm(r.tmdb_id);
+    if (onPick) onPick(r);
+    else if (r.source === 'lgn' && r.capsule_id) onOpenStory?.(r.capsule_id);
+    else if (r.tmdb_id) onOpenFilm?.(r.tmdb_id);
   };
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = (e: { preventDefault: () => void }) => {
     e.preventDefault();
     const text = query.trim();
     if (text.length < 2) return;
@@ -82,8 +87,9 @@ export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props
 
   return (
     <div className="fs">
-      {/* "Film title" and "Search", the words the home page's own bar uses. */}
-      <form className="cf-search" role="search" onSubmit={onSubmit}>
+      {/* "Film title" and "Search", the words the home page's own bar uses. Inside another form (onPick) it
+          is no form of its own: a nested one would send the outer form on Enter. */}
+      <SearchRow inForm={Boolean(onPick)} onSubmit={onSubmit}>
         <input
           className="lgn-field cf-search-field"
           type="search"
@@ -102,10 +108,13 @@ export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props
               edited.current = true;
               setQuery('');
             }
+            if (e.key === 'Enter' && onPick) onSubmit(e);
           }}
         />
-        <button type="submit" className="lgn-btn cf-search-btn">Search</button>
-      </form>
+        <button type={onPick ? 'button' : 'submit'} className="lgn-btn cf-search-btn" onClick={onPick ? onSubmit : undefined}>
+          Search
+        </button>
+      </SearchRow>
 
       <div className="fs-results" role="status" aria-live="polite">
         {state.kind === 'loading' && <p className="fs-note">Searching…</p>}
@@ -136,8 +145,12 @@ export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props
           <p className="fs-note">No film found for “{state.query}”.</p>
         )}
         {state.kind === 'done' && (
-          <button type="button" className="cf-text-btn fs-missing" onClick={() => setNotFoundOpen(true)}>
-            Can’t find it? Tell us about it.
+          <button
+            type="button"
+            className="cf-text-btn fs-missing"
+            onClick={() => (onMissing ? onMissing(state.query) : setNotFoundOpen(true))}
+          >
+            {onMissing ? `Can’t find it? Use “${state.query}” as typed.` : 'Can’t find it? Tell us about it.'}
           </button>
         )}
       </div>
@@ -149,5 +162,14 @@ export function FilmSearch({ onOpenFilm, onOpenStory, initialQuery = '' }: Props
         typed={query.trim()}
       />
     </div>
+  );
+}
+
+/** The field and button: a search form of its own, or (inside another form) just the row. */
+function SearchRow({ inForm, onSubmit, children }: { inForm: boolean; onSubmit: (e: { preventDefault: () => void }) => void; children: ReactNode }) {
+  return inForm ? (
+    <div className="cf-search" role="search">{children}</div>
+  ) : (
+    <form className="cf-search" role="search" onSubmit={onSubmit}>{children}</form>
   );
 }
