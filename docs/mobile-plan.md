@@ -166,7 +166,7 @@ On `mobile` (phones only; desktop renders unchanged):
 - Film page: "< LGN Presents" back link; more padding in the grey panel;
   the four corner labels at 11px; "Improve this question." on its own line
   under the button (desktop too, since 2026-12-09); Behind the film / Beyond the Screen spaced to UX's mock.
-- Behind the film: "< (film title)" back link; a blank line between each
+- Behind the film: "< Back" link; a blank line between each
   section's heading and text, more room before its button and between
   sections; the distributor / production logo smaller (120 x 44 max).
 
@@ -185,3 +185,7 @@ Phones only:
   the screen's width, not the screen's height, for the black bars iPhones
   showed. Still to check on an iPhone.
 - Invest: the giving form under the Give row, the disclaimers under it.
+- Player (2026-12-29): the card and the film on one screen. Android: "Ready to
+  watch" starts the film, full screen and landscape. iPhone: no button of
+  ours; Vimeo's play button under the card opens the phone's own full-screen
+  player. Still to check on real phones.

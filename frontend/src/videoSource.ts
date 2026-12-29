@@ -130,6 +130,10 @@ export function posterCandidates(film: Film, source: VideoSource | null): string
   return candidates;
 }
 
+/** iPhones alone can't be started from our own button: only a tap on the video
+ *  itself plays it with sound, and only a video, not a page, goes full screen. */
+export const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
+
 /** `5040` -> `1h 24m`, `1080` -> `18 min`. Returns null when unknown. */
 export function formatRuntime(seconds: number | undefined): string | null {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
@@ -142,7 +146,7 @@ export function formatRuntime(seconds: number | undefined): string | null {
 }
 
 /**
- * The Vimeo player's address. `fullScreenOnPlay` (phones): an iPhone plays the
+ * The Vimeo player's address. `fullScreenOnPlay` (iPhones): the phone plays the
  * film in its own full-screen player when it starts, rather than in the page,
  * so it turns with the phone and needs no hunting for Vimeo's full-screen
  * button (Justin, 2026-12). The film doesn't start by itself then: an iPhone

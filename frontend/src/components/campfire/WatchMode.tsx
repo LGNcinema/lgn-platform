@@ -3,7 +3,7 @@ import './WatchMode.css';
 import type { CapsuleDetail } from '../../types';
 import { VideoPlayer } from '../VideoPlayer';
 import { useClient } from '../../client';
-import { posterCandidates, resolveVideoSource } from '../../videoSource';
+import { isIPhone, posterCandidates, PRECONNECT_HOSTS, resolveVideoSource, warmConnections } from '../../videoSource';
 import { API_URL } from '../../api';
 
 interface Props {
@@ -26,18 +26,22 @@ function parseAspectRatio(raw: string | undefined): number {
   return Number.isFinite(ratio) && ratio > 0 ? ratio : 16 / 9;
 }
 
-/** Immersive, chrome-free viewing: a pre-watch prompt over the dimmed film
- *  still, then the player. The site header and footer are not rendered here.
- *  Figma: [CAMPFIRE]-WATCH.
+/** How long "< Back" and "Reflect >" stay over the film in full screen. */
+const LINKS_MS = 4000;
+
+/** Watching the film, with no site header or footer: one dark screen (Justin,
+ *  2026-12), the film's box in it holding the blurred still, the pre-watch
+ *  prompt's card over that. "Ready to watch" starts the film in the same box
+ *  and fills the screen, in that one click.
  *
- *  The frame is 1920x1500 with the still at 1840x1035 (16:9, width-filled).
- *  Here the still fills the viewport minus the page margin on every side
- *  instead, so at 1920x1080 the whole composition is on screen with nothing to
- *  scroll -- a pause before a film should not start with a scrollbar. The
- *  still is cropped with object-fit: cover to whatever shape that leaves. */
+ *  iPhones allow neither from our button (see isIPhone), so there Vimeo's
+ *  player waits under the card from the start and its own play button is the
+ *  one tap: the film opens in the phone's full-screen player. */
 export function WatchMode({ capsule, onExit, onReflect }: Props) {
   const film = capsule.film;
   const [watching, setWatching] = useState(false);
+  const [iphone] = useState(isIPhone);
+  const [linksShown, setLinksShown] = useState(true);
   const [posterIndex, setPosterIndex] = useState(0);
   const watchButtonRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -68,6 +72,12 @@ export function WatchMode({ capsule, onExit, onReflect }: Props) {
     if (!watching) watchButtonRef.current?.focus();
   }, [watching, capsule.id]);
 
+  // The player's connections, made while the prompt is read.
+  useEffect(() => {
+    const source = film && resolveVideoSource(film);
+    if (source) warmConnections(PRECONNECT_HOSTS[source.provider]);
+  }, [film]);
+
   // The viewer has already said "Watch", so VideoPlayer is told to start
   // (autoStart) rather than showing its own play button for a second click.
   // That Watch click is still this document's user activation, which the
@@ -82,7 +92,8 @@ export function WatchMode({ capsule, onExit, onReflect }: Props) {
   // this document, so the visible Back control is the guaranteed way out.
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onExit();
+      // In full screen, Escape leaves that alone.
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.fullscreenElement) onExit();
     },
     [onExit],
   );
@@ -95,58 +106,67 @@ export function WatchMode({ capsule, onExit, onReflect }: Props) {
     '--watch-ratio': parseAspectRatio(film?.video_aspect_ratio),
   } as CSSProperties;
 
-  // Phones (Karson, 2026-12): "Ready to watch" puts the page in full screen
-  // and turns it to landscape where the browser allows (Android Chrome); it
-  // must be asked for inside the tap. iPhones allow full screen only on a
-  // video element, not the page, so there the player's own full-screen
-  // control stays the way in. Leaving undoes both.
+  // "Ready to watch" puts the page in full screen (Karson, for phones; Justin,
+  // for all, 2026-12) and turns phones to landscape where the browser allows
+  // (Android Chrome); it must be asked for inside the click. Leaving, or the
+  // film's end, undoes both.
   const enterFullScreen = () => {
     const root = rootRef.current;
-    if (!mobile || !root?.requestFullscreen || document.fullscreenElement) return;
+    if (!root?.requestFullscreen || document.fullscreenElement) return;
     root
       .requestFullscreen({ navigationUI: 'hide' })
-      .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+      .then(() => {
+        if (mobile) return (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+      })
       .catch(() => {
-        /* Not allowed here: the film plays in the page as before. */
+        /* Not allowed here: the film plays in the page. */
       });
   };
-  useEffect(
-    () => () => {
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-      screen.orientation?.unlock?.();
-    },
-    [],
-  );
+  const leaveFullScreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    screen.orientation?.unlock?.();
+  }, []);
+  useEffect(() => leaveFullScreen, [leaveFullScreen]);
+  const onPlay = useCallback(() => setWatching(true), []);
+
+  // In full screen the links leave the film after a moment (WatchMode.css);
+  // pointing at, or tapping, the top of the screen brings them back.
+  useEffect(() => {
+    if (!watching || !linksShown) return;
+    const timer = window.setTimeout(() => setLinksShown(false), LINKS_MS);
+    return () => window.clearTimeout(timer);
+  }, [watching, linksShown]);
+  const showLinks = () => setLinksShown(true);
 
   return (
-    <div className={`watch-mode${watching && film ? ' is-watching' : ''}`} ref={rootRef}>
-      {watching && film ? (
-        <>
-        {/* Not in the frame: once the card is gone, the page still needs a way
-            out, and on to the next step. Over the film for as long as it's on
-            screen, so both are there when it ends or leaves full screen. */}
-        <div className="watch-mode-links">
-          <button type="button" className="watch-mode-link" aria-label={`Back to ${capsule.title}`} onClick={onExit}>
-            &lt; {capsule.title}
-          </button>
+    <div className={`watch-mode${watching ? ' is-watching' : ''}${iphone ? ' is-iphone' : ''}`} ref={rootRef}>
+      {/* Not in the frame: the page needs a way out, and on to the next step,
+          for as long as the film is on screen. */}
+      <div
+        className={`watch-mode-links${linksShown ? '' : ' is-away'}`}
+        onPointerMove={showLinks}
+        onPointerDown={showLinks}
+        onFocus={showLinks}
+      >
+        <button type="button" className="watch-mode-link" aria-label={`Back to ${capsule.title}`} onClick={onExit}>
+          &lt; Back
+        </button>
+        {watching && (
           <button type="button" className="watch-mode-link" onClick={onReflect}>
             Reflect &gt;
           </button>
-        </div>
-        <div
-          ref={stageRef}
-          className="watch-mode-frame watch-mode-stage"
-          style={stageStyle}
-          tabIndex={-1}
-          role="region"
-          aria-label={`${capsule.title} -- now playing`}
-        >
-          <VideoPlayer film={film} className="watch-mode-player" autoStart />
-        </div>
-        </>
-      ) : (
-        <section className="watch-mode-frame" aria-labelledby="watch-mode-prompt">
-          {still && (
+        )}
+      </div>
+      <div
+        ref={stageRef}
+        className="watch-mode-stage"
+        style={stageStyle}
+        tabIndex={-1}
+        role="region"
+        aria-label={watching ? `${capsule.title} -- now playing` : capsule.title}
+      >
+        <div className="watch-mode-film">
+          {still && !iphone && (
             <img
               className="watch-mode-still"
               src={still}
@@ -155,7 +175,12 @@ export function WatchMode({ capsule, onExit, onReflect }: Props) {
               onError={() => setPosterIndex((i) => i + 1)}
             />
           )}
-          <div className="watch-mode-card">
+          {film && (watching || iphone) && (
+            <VideoPlayer film={film} className="watch-mode-player" autoStart onPlay={onPlay} onEnded={leaveFullScreen} />
+          )}
+        </div>
+        {!watching && (
+          <section className="watch-mode-card" aria-labelledby="watch-mode-prompt">
             <div className="watch-mode-bar lgn-label">
               <p>{capsule.title}</p>
               <button type="button" className="watch-mode-close" aria-label="Close" onClick={onExit}>
@@ -164,22 +189,24 @@ export function WatchMode({ capsule, onExit, onReflect }: Props) {
             </div>
             <h1 id="watch-mode-prompt" className="watch-mode-prompt">{prompt}</h1>
             {supporting && <p className="watch-mode-supporting">{supporting}</p>}
-            {film && (
+            {film && !iphone && (
               <button
                 ref={watchButtonRef}
                 type="button"
                 className="lgn-btn watch-mode-watch"
                 onClick={() => {
                   enterFullScreen();
+                  setLinksShown(true);
                   setWatching(true);
                 }}
               >
                 Ready to watch
               </button>
             )}
-          </div>
-        </section>
-      )}
+            {film && iphone && <p className="watch-mode-watch">Ready to watch? Press play below.</p>}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

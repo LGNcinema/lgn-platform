@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Film } from '../types';
-import { useClient } from '../client';
 import {
   PRECONNECT_HOSTS,
   PROVIDER_LABEL,
   externalWatchUrl,
   formatRuntime,
+  isIPhone,
   posterCandidates,
   resolveVideoSource,
   vimeoEmbedUrl,
@@ -31,7 +31,12 @@ interface Props {
    * the provider until someone chooses to watch.
    */
   autoStart?: boolean;
+  /** Vimeo's player says the film has started / has ended. */
+  onPlay?: () => void;
+  onEnded?: () => void;
 }
+
+const VIMEO_ORIGIN = 'https://player.vimeo.com';
 
 /**
  * Facade-loaded, provider-agnostic player.
@@ -41,15 +46,13 @@ interface Props {
  * only mount the real player (with autoplay) once the viewer clicks. One click
  * both mounts and starts playback.
  */
-export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false }) => {
+export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false, onPlay, onEnded }) => {
   const source = useMemo(() => resolveVideoSource(film), [film]);
   const posters = useMemo(() => posterCandidates(film, source), [film, source]);
-  // Phones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
-  // on iPhones, its embed not asking to play inline.
-  // Kept as it was when the player opened: a phone turned on its side is as
-  // wide as a desktop window, and a new embed address would restart the film.
-  const client = useClient();
-  const [mobile] = useState(client === 'mobile');
+  // iPhones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
+  // there, its embed not asking to play inline.
+  const [iphone] = useState(isIPhone);
+  const frameRef = useRef<HTMLIFrameElement>(null);
 
   const [phase, setPhase] = useState<Phase>(autoStart ? 'active' : 'idle');
   const [embedLoaded, setEmbedLoaded] = useState(false);
@@ -93,6 +96,28 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     const timer = window.setTimeout(() => setPhase('error'), EMBED_LOAD_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [phase, embedLoaded, isEmbed]);
+
+  // Vimeo's player speaks postMessage (what its own player.js wraps): it is
+  // asked for its play and ended events once it says it is ready.
+  useEffect(() => {
+    if (phase !== 'active' || source?.provider !== 'vimeo') return;
+    const onMessage = (e: MessageEvent) => {
+      const player = frameRef.current?.contentWindow;
+      if (e.origin !== VIMEO_ORIGIN || !player || e.source !== player) return;
+      let event: string | undefined;
+      try {
+        event = (typeof e.data === 'string' ? JSON.parse(e.data) : e.data)?.event;
+      } catch {
+        return;
+      }
+      if (event === 'ready') {
+        for (const value of ['play', 'ended']) player.postMessage({ method: 'addEventListener', value }, VIMEO_ORIGIN);
+      } else if (event === 'play') onPlay?.();
+      else if (event === 'ended') onEnded?.();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [phase, source, onPlay, onEnded]);
 
   // The facade click is the user gesture, so this play() is allowed to start.
   const attachVideo = useCallback((el: HTMLVideoElement | null) => {
@@ -208,7 +233,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     }
 
     const embedUrl =
-      source.provider === 'vimeo' ? vimeoEmbedUrl(source, true, mobile) : youtubeEmbedUrl(source, true);
+      source.provider === 'vimeo' ? vimeoEmbedUrl(source, true, iphone) : youtubeEmbedUrl(source, true);
 
     return (
       <div className={rootClass} style={frameStyle}>
@@ -218,6 +243,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
           </div>
         )}
         <iframe
+          ref={frameRef}
           className="video-embed-frame"
           src={embedUrl}
           title={film.title}

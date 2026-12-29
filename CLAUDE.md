@@ -72,8 +72,8 @@ licensed font files (see Fonts).
   Give / Add to Storyboard mock): the logo, then About, Invest and Storyboard
   as text links at the top right, the current page underlined. The rest is
   in the footer ("FOOTER V3"). Dropdowns all start closed; text fields show
-  focus by the caret alone; back links say where they go ("< LGN Presents",
-  "< (the film's title)").
+  focus by the caret alone; the film page's back link is "< LGN
+  Presents"; Behind the film's and the player's are "< Back".
 - Columns are measured from the page centre: header links, the home logo's
   "L", About/Invest body text and search fields start on the 660 line
   (`50% - 300 * var(--dp)`); `#root` is capped at 1920 and centred.
@@ -242,10 +242,14 @@ licensed font files (see Fonts).
   Reflect's and Practice's "Share" open it too, their circle tagged; Reflect's
   fills in what they wrote, in memory only, sent only if they add the story. `stories.ts` loads stories for
   both this and the Storyboard page.
-- **Watching:** near-black around the player, "< (title)" and "Reflect >"
-  over it.
+- **Watching** (`WatchMode.tsx`): one near-black screen, "< Back" (and
+  "Reflect >" once it plays) over the film's box, the pre-watch card on it.
+  "Ready to watch" starts the film there and puts the page in full screen, in
+  one click; at the film's end (Vimeo's `ended` message) it leaves full
+  screen. iPhones allow neither from our button, so there Vimeo's player
+  waits under the card and its own play button does both.
 - **Behind the film** (`?section=making`): large picture, on desktop with
-  "< (title)" boxed over its top left (cut with "..." when long); the title, facts
+  "< Back" boxed over its top left; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)

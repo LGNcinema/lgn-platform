@@ -1,5 +1,5 @@
 /* StoryBehind -- "Behind the film". Figma "BEHIND THE FILM", at 1920:
-   - "<" and the film's title, as on the film page;
+   - "< Back";
    - the large picture x 40..1880, top y=274, ~1060 tall;
    - ~58px under it, two columns: the title (48 size) with the film's year /
      director / runtime, description and "+ Cast and Crew" at the left
@@ -27,21 +27,17 @@
   left: calc(50% - var(--control-height) / 2);
 }
 
-/* "< (the film's title)", boxed like the arrow, as far in from the picture's
+/* "< Back", boxed like the arrow, as far in from the picture's
    (or the window's) top left. */
 .story-behind-back {
   position: absolute;
   top: calc(max(0%, 50% - 50svh) + 32px);
   left: 32px;
-  max-width: min(480px, calc(100% - 64px));
   height: var(--control-height);
-  overflow: hidden;
   padding: 0 9px;
   border: 1px solid var(--rule);
   color: var(--primary);
   font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
