@@ -27,7 +27,37 @@
   left: calc(50% - var(--control-height) / 2);
 }
 
+/* "< (the film's title)", boxed like the arrow, as far in from the picture's
+   (or the window's) top left. */
+.story-behind-back {
+  position: absolute;
+  top: calc(max(0%, 50% - 50svh) + 32px);
+  left: 32px;
+  max-width: min(480px, calc(100% - 64px));
+  height: var(--control-height);
+  overflow: hidden;
+  padding: 0 9px;
+  border: 1px solid var(--rule);
+  color: var(--primary);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.story-behind-back:hover {
+  background: var(--primary);
+  color: var(--bg-darker);
+}
+
+.story-behind-back:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* Filled, to stand on the picture. */
+.story-behind-back:not(:hover),
 .story-behind-cue:not(:hover) {
   background: var(--bg-darker);
 }

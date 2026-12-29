@@ -199,7 +199,7 @@ licensed font files (see Fonts).
   changes that text.
 - **Invest:** Build / Share / Give rows; the text is `guide_texts` `invest_*`
   (admin Site pages > Invest), the row titles and buttons are in the code.
-- **Giving form** (`GiveWidget.tsx`): inside Invest's Give row, and in a popup
+- **Giving form** (`GiveWidget.tsx`): under Invest's Give row, and in a popup
   from the footer's "Give to LGN". Ours, not Givebutter's widget: it picks
   the gift ($3.50 a month, "Join the crew", or an own amount; one-time is an
   own amount only), and "Continue" opens the Givebutter campaign's checkout
@@ -244,7 +244,8 @@ licensed font files (see Fonts).
   both this and the Storyboard page.
 - **Watching:** near-black around the player, "< (title)" and "Reflect >"
   over it.
-- **Behind the film** (`?section=making`): large picture; the title, facts
+- **Behind the film** (`?section=making`): large picture, on desktop with
+  "< (title)" boxed over its top left (cut with "..." when long); the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)

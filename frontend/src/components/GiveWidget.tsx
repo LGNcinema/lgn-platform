@@ -28,7 +28,7 @@ function checkoutUrl(campaign: string, amount: string, monthly: boolean): string
 }
 
 /**
- * Giving, in its two places: Invest's Give row and the footer's popup. LGN's
+ * Giving, in its two places: under Invest's Give row and the footer's popup. LGN's
  * own form (UX, 2026-12) picks the gift; "Continue" opens Givebutter's
  * checkout, which takes the donor's details and the payment. The texts and
  * the campaign's link are the admin's (Site pages > Invest).
@@ -63,7 +63,6 @@ export function GiveWidget() {
 
   return (
     <div className="give">
-      <RichText text={texts?.invest_give} className="give-intro" />
       <div className="give-panel">
         <form className="give-form" noValidate onSubmit={onSubmit}>
           <div className="give-frequency" role="radiogroup" aria-label="How often">

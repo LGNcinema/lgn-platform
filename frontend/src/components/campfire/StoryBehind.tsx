@@ -99,19 +99,27 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
     }
   }, [capsule.id]);
 
+  // On desktop the page opens on the picture, past its top, so the way back
+  // lies over the picture (Karson, 2026-12). A long title is cut with "...".
+  const overlaid = !mobile && Boolean(capsule.bts_hero);
+  const back = (
+    <button
+      type="button"
+      className={overlaid ? 'story-behind-back' : 'story-shell-back'}
+      aria-label={`Back to ${capsule.title}`}
+      onClick={onBack}
+    >
+      &lt; {capsule.title}
+    </button>
+  );
+
   return (
     <div className="story-behind">
-      <button
-        type="button"
-        className="story-shell-back"
-        aria-label={`Back to ${capsule.title}`}
-        onClick={onBack}
-      >
-        &lt; {capsule.title}
-      </button>
+      {!overlaid && back}
 
       {capsule.bts_hero && (
         <div className="story-behind-top" ref={heroRef}>
+          {overlaid && back}
           <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />
           {/* On desktop the picture fills the first screen and can look like
               the whole page; on phones the text already shows under it. */}
