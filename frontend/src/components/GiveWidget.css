@@ -157,7 +157,53 @@ button.give-amount {
   margin-top: 1.1em;
 }
 
+/* Givebutter's checkout, over the page. One height for all its steps, which
+   scroll inside it; white, as Givebutter's own page is. */
+.lgn-dialog.give-checkout {
+  width: 520px;
+}
+
+.give-checkout-body {
+  display: flex;
+  flex-direction: column;
+  height: min(700px, 100vh - 2 * var(--grid-margin) - 70px);
+  margin-top: 20px;
+}
+
+.give-checkout-body iframe {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: none;
+  background: #fff;
+}
+
+.give-checkout-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* ---- Mobile ---- */
+/* The checkout is the sheet: "[x]" above it, and no gaps at its sides. */
+:root[data-client='mobile'] .give-checkout .lgn-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+:root[data-client='mobile'] .give-checkout .give-checkout-body {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  margin: 20px calc(-1 * var(--grid-margin)) 0;
+}
+
+:root[data-client='mobile'] .give-checkout .give-note {
+  padding: 0 var(--grid-margin);
+}
+
 :root[data-client='mobile'] .give-panel,
 :root[data-client='mobile'] .lgn-dialog .give-panel {
   display: block;

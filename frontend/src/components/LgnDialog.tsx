@@ -8,6 +8,8 @@ interface Props {
   label: ReactNode;
   /** Extra class for the panel, to set its width and spacing. */
   className?: string;
+  /** False where a stray click beside the panel would lose what's typed in it. */
+  backdropCloses?: boolean;
   children: ReactNode;
 }
 
@@ -18,9 +20,9 @@ interface Props {
  *
  * A native <dialog> opened with showModal(), so the browser handles focus,
  * Escape and keeping the rest of the page inert. A click on the backdrop
- * closes it too.
+ * closes it too, unless `backdropCloses` is false.
  */
-export function LgnDialog({ open, onClose, label, className, children }: Props) {
+export function LgnDialog({ open, onClose, label, className, backdropCloses = true, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export function LgnDialog({ open, onClose, label, className, children }: Props) 
       onClose={onClose}
       onClick={(e) => {
         // The dialog element itself is the backdrop area; its content is inside.
-        if (e.target === e.currentTarget) onClose();
+        if (backdropCloses && e.target === e.currentTarget) onClose();
       }}
     >
       <div className="lgn-dialog-inner">
