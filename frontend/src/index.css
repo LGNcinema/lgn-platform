@@ -951,6 +951,7 @@ textarea.lgn-field {
   height: 100%;
   display: block;
   border: 0;
+  transition: opacity 0.4s;
 }
 
 .video-player .video-embed-frame.is-covered {

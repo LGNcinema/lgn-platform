@@ -74,7 +74,9 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
   const mayPlayRef = useRef(mayPlay);
   const readyRef = useRef(false);
   // Black until the film plays, not a flash of Vimeo's still (Justin, 2026-12).
-  // If it doesn't, the player shows, for its own play button.
+  // Vimeo takes the still away just after `playing`, so that alone is too soon:
+  // it's the first `timeupdate` after it. If neither comes, the player shows, for
+  // its own play button.
   const [covered, setCovered] = useState(hold && !iphone);
   useEffect(() => {
     if (!mayPlay) return;
@@ -135,6 +137,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     // first try is settled). A browser that doesn't allow it (Safari can be one)
     // pauses the film, which then plays on muted.
     let started = false;
+    let playing = false;
     let soundOnAt = 0;
     const onMessage = (e: MessageEvent) => {
       const player = frameRef.current?.contentWindow;
@@ -151,7 +154,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
         for (const name of ['playing', 'pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
         readyRef.current = true;
         if (mayPlayRef.current) send('play');
-      } else if (event === 'playing') setCovered(false);
+      } else if (event === 'playing') playing = true;
       else if (method === 'getMuted' && answer === true) {
         soundOnAt = Date.now();
         send('setMuted', false);
@@ -160,6 +163,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
         send('setMuted', true);
         send('play');
       } else if (event === 'timeupdate' && data) {
+        if (playing) setCovered(false);
         if (!started) {
           started = true;
           send('getMuted');
