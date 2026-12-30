@@ -185,7 +185,8 @@ Phones only:
   the screen's width, not the screen's height, for the black bars iPhones
   showed. Still to check on an iPhone.
 - Invest: the giving form under the Give row, the disclaimers under it.
-- Player (2026-12-29): the card and the film on one screen. Android: "Ready to
-  watch" starts the film, full screen and landscape. iPhone: no button of
-  ours; Vimeo's play button under the card opens the phone's own full-screen
-  player. Still to check on real phones.
+- Player (2026-12-30): the pre-watch card is over the watch page. Android:
+  "Ready to watch" starts the film, full screen and landscape. iPhone: it
+  opens a dark screen, where Vimeo's play button opens the phone's own
+  full-screen player. Closing either is back on the watch page. Still to check
+  on real phones.

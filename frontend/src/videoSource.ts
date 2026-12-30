@@ -151,9 +151,9 @@ export function formatRuntime(seconds: number | undefined): string | null {
  * so it turns with the phone and needs no hunting for Vimeo's full-screen
  * button (Justin, 2026-12). The film doesn't start by itself then: an iPhone
  * only lets a film start unprompted inside the page, so the viewer's own tap
- * on Vimeo's play button is what opens full screen.
+ * on Vimeo's play button is what opens full screen. `startAt`: seconds in.
  */
-export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean, fullScreenOnPlay = false): string {
+export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean, fullScreenOnPlay = false, startAt = 0): string {
   const params = new URLSearchParams();
   if (source.hash) params.set('h', source.hash);
   params.set('title', '0');
@@ -168,7 +168,7 @@ export function vimeoEmbedUrl(source: VideoSource, autoplay: boolean, fullScreen
   params.set('pip', '0');
   params.set('airplay', '0');
   if (fullScreenOnPlay) params.set('playsinline', '0');
-  return `https://player.vimeo.com/video/${source.id}?${params.toString()}`;
+  return `https://player.vimeo.com/video/${source.id}?${params.toString()}${startAt ? `#t=${Math.floor(startAt)}s` : ''}`;
 }
 
 export function youtubeEmbedUrl(source: VideoSource, autoplay: boolean): string {

@@ -15,7 +15,6 @@ import { CampfireHome } from './components/campfire/CampfireHome';
 import { StoryFoot, StoryShell } from './components/campfire/StoryShell';
 import { StoryWatch } from './components/campfire/StoryWatch';
 import { hasBehindTheScenes, StoryBehind } from './components/campfire/StoryBehind';
-import { WatchMode } from './components/campfire/WatchMode';
 import { StoryReflect } from './components/campfire/StoryReflect';
 import { StoryPractice } from './components/campfire/StoryPractice';
 import { Storyboard } from './components/campfire/Storyboard';
@@ -50,7 +49,7 @@ const GridOverlay = ({ cols, rows }: { cols: number; rows: number }) => (
 
 // `capsule` is a single story's page; `campfire` is the hub listing them. The
 // backend still calls stories capsules, and so does this view name.
-const VALID_VIEWS = ['campfire', 'capsule', 'watch', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers', 'legal'] as const;
+const VALID_VIEWS = ['campfire', 'capsule', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers', 'legal'] as const;
 const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs'] as const;
 
 /**
@@ -258,7 +257,7 @@ function App() {
     // The landing page (Go Beyond) is the bare URL.
     if (currentView !== 'campfire') params.set('view', currentView);
     if (currentView === 'about') params.set('sub', aboutSubView);
-    if (['capsule', 'watch', 'storyboard'].includes(currentView)) {
+    if (['capsule', 'storyboard'].includes(currentView)) {
       const story = activeCapsule ? String(activeCapsule.id) : pendingStory;
       if (story) params.set('story', story);
     }
@@ -421,7 +420,7 @@ function App() {
             }
           >
             {storySection === 'watch' && (
-              <StoryWatch capsule={activeCapsule} onEnterWatch={() => setCurrentView('watch')} />
+              <StoryWatch capsule={activeCapsule} onReflect={() => setStorySection('reflect')} />
             )}
             {storySection === 'reflect' && (
               <StoryReflect capsule={activeCapsule} onShare={(dimension, text) => setAddingStory({ engagement: 'reflect', dimension, text })} />
@@ -432,18 +431,6 @@ function App() {
           </StoryShell>
         );
       }
-
-      case 'watch':
-        return (
-          <WatchMode
-            capsule={activeCapsule}
-            onExit={() => setCurrentView('capsule')}
-            onReflect={() => {
-              setStorySection('reflect');
-              setCurrentView('capsule');
-            }}
-          />
-        );
 
       case 'storyboard':
         return (
@@ -479,16 +466,14 @@ function App() {
 
   return (
     <>
-      {/* Watch is immersive: no site chrome at all. */}
-      {currentView !== 'watch' &&
-        (client === 'mobile' ? (
-          <MobileHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
-        ) : (
-          <SiteHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
-        ))}
+      {client === 'mobile' ? (
+        <MobileHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
+      ) : (
+        <SiteHeader currentView={currentView} theme={theme} onNavigate={navigateFromHeader} />
+      )}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
-      <main className={['campfire', 'capsule', 'watch', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers', 'legal'].includes(currentView) ? '' : 'container'}>
+      <main className={['campfire', 'capsule', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers', 'legal'].includes(currentView) ? '' : 'container'}>
         {renderActiveView()}
       </main>
 
