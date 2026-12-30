@@ -111,8 +111,9 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     if (phase !== 'active' || source?.provider !== 'vimeo') return;
     // Sound on from the start (Justin, 2026-12). Vimeo's player mutes itself when
     // its first try at playing is refused or only interrupted, and stays so: the
-    // sound is turned back on once the film plays. A browser that doesn't allow
-    // that (Safari can be one) pauses the film, which then plays on muted.
+    // sound is turned back on once the film moves (`play` is sent before that
+    // first try is settled). A browser that doesn't allow it (Safari can be one)
+    // pauses the film, which then plays on muted.
     let started = false;
     let soundOnAt = 0;
     const onMessage = (e: MessageEvent) => {
@@ -127,10 +128,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
       }
       const { event, method, value: answer, data } = message ?? {};
       if (event === 'ready') {
-        for (const name of ['play', 'pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
-      } else if (event === 'play' && !started) {
-        started = true;
-        send('getMuted');
+        for (const name of ['pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
       } else if (method === 'getMuted' && answer === true) {
         soundOnAt = Date.now();
         send('setMuted', false);
@@ -138,8 +136,13 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
         soundOnAt = 0;
         send('setMuted', true);
         send('play');
-      } else if (event === 'timeupdate' && data) onTime?.(data.seconds, data.duration);
-      else if (event === 'ended') onEnded?.();
+      } else if (event === 'timeupdate' && data) {
+        if (!started) {
+          started = true;
+          send('getMuted');
+        }
+        onTime?.(data.seconds, data.duration);
+      } else if (event === 'ended') onEnded?.();
       else if (event === 'fullscreenchange' && data?.fullscreen === false && iphone) onLeaveFullScreen?.();
     };
     window.addEventListener('message', onMessage);
