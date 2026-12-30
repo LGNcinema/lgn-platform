@@ -953,6 +953,10 @@ textarea.lgn-field {
   border: 0;
 }
 
+.video-player .video-embed-frame.is-covered {
+  opacity: 0;
+}
+
 .video-player .screen-video {
   position: absolute;
   inset: 0;

@@ -50,6 +50,9 @@ const VIMEO_ORIGIN = 'https://player.vimeo.com';
  *  browser, not the viewer. */
 const SOUND_REFUSED_MS = 600;
 
+/** The longest a film told to play stays black before Vimeo's player shows. */
+const START_MS = 4000;
+
 /**
  * Facade-loaded, provider-agnostic player.
  *
@@ -70,6 +73,14 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
   const mayPlay = held && !hold && !iphone;
   const mayPlayRef = useRef(mayPlay);
   const readyRef = useRef(false);
+  // Black until the film plays, not a flash of Vimeo's still (Justin, 2026-12).
+  // If it doesn't, the player shows, for its own play button.
+  const [covered, setCovered] = useState(hold && !iphone);
+  useEffect(() => {
+    if (!mayPlay) return;
+    const timer = window.setTimeout(() => setCovered(false), START_MS);
+    return () => window.clearTimeout(timer);
+  }, [mayPlay]);
 
   const [phase, setPhase] = useState<Phase>(autoStart ? 'active' : 'idle');
   const [embedLoaded, setEmbedLoaded] = useState(false);
@@ -137,10 +148,11 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
       }
       const { event, method, value: answer, data } = message ?? {};
       if (event === 'ready') {
-        for (const name of ['pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
+        for (const name of ['playing', 'pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
         readyRef.current = true;
         if (mayPlayRef.current) send('play');
-      } else if (method === 'getMuted' && answer === true) {
+      } else if (event === 'playing') setCovered(false);
+      else if (method === 'getMuted' && answer === true) {
         soundOnAt = Date.now();
         send('setMuted', false);
       } else if (event === 'pause' && Date.now() - soundOnAt < SOUND_REFUSED_MS) {
@@ -290,7 +302,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
         )}
         <iframe
           ref={frameRef}
-          className="video-embed-frame"
+          className={`video-embed-frame${covered ? ' is-covered' : ''}`}
           src={embedUrl}
           title={film.title}
           allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"
