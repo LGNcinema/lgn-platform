@@ -301,12 +301,12 @@
   margin-top: 12px;
 }
 
-/* The sidebar's Go Beyond list: about eight films, the rest scrolled inside the card. */
+/* The sidebar's Go Beyond list: about eight films, the rest scrolled inside the card. At either end, scrolling
+   passes on to the sidebar. */
 .admin-portal .fa-side-scroll {
   display: flex;
   flex-direction: column;
   gap: 8px;
   max-height: 520px;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }

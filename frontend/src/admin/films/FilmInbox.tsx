@@ -1,6 +1,6 @@
 /**
- * The films visitors looked for and couldn't find. (A report of a problem is in the Review tab, and a better
- * question is in Feedback, through "Improve this".) Never shown publicly, never sent to the AI.
+ * The films visitors looked for and couldn't find. (A report of a problem is on the film's Submissions tab, and
+ * a better question is in Feedback, through "Improve this".) Never shown publicly, never sent to the AI.
  * A note is either open or done: one click to move it between them.
  */
 import { useCallback, useEffect, useState } from 'react';
