@@ -42,6 +42,10 @@ interface Props {
 
 const VIMEO_ORIGIN = 'https://player.vimeo.com';
 
+/** A film paused this soon after its sound was turned on was paused by the
+ *  browser, not the viewer. */
+const SOUND_REFUSED_MS = 600;
+
 /**
  * Facade-loaded, provider-agnostic player.
  *
@@ -105,19 +109,35 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
   // asked for its events once it says it is ready.
   useEffect(() => {
     if (phase !== 'active' || source?.provider !== 'vimeo') return;
+    // Sound on from the start (Justin, 2026-12). Vimeo's player mutes itself when
+    // its first try at playing is refused or only interrupted, and stays so: the
+    // sound is turned back on once the film plays. A browser that doesn't allow
+    // that (Safari can be one) pauses the film, which then plays on muted.
+    let started = false;
+    let soundOnAt = 0;
     const onMessage = (e: MessageEvent) => {
       const player = frameRef.current?.contentWindow;
       if (e.origin !== VIMEO_ORIGIN || !player || e.source !== player) return;
-      let message: { event?: string; data?: { seconds: number; duration: number; fullscreen: boolean } } | null;
+      const send = (method: string, value?: unknown) => player.postMessage({ method, value }, VIMEO_ORIGIN);
+      let message: { event?: string; method?: string; value?: unknown; data?: { seconds: number; duration: number; fullscreen: boolean } } | null;
       try {
         message = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
       } catch {
         return;
       }
-      const { event, data } = message ?? {};
+      const { event, method, value: answer, data } = message ?? {};
       if (event === 'ready') {
-        for (const value of ['timeupdate', 'ended', 'fullscreenchange'])
-          player.postMessage({ method: 'addEventListener', value }, VIMEO_ORIGIN);
+        for (const name of ['play', 'pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
+      } else if (event === 'play' && !started) {
+        started = true;
+        send('getMuted');
+      } else if (method === 'getMuted' && answer === true) {
+        soundOnAt = Date.now();
+        send('setMuted', false);
+      } else if (event === 'pause' && Date.now() - soundOnAt < SOUND_REFUSED_MS) {
+        soundOnAt = 0;
+        send('setMuted', true);
+        send('play');
       } else if (event === 'timeupdate' && data) onTime?.(data.seconds, data.duration);
       else if (event === 'ended') onEnded?.();
       else if (event === 'fullscreenchange' && data?.fullscreen === false && iphone) onLeaveFullScreen?.();

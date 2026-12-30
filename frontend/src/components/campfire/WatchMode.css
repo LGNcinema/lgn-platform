@@ -93,6 +93,12 @@
   background: #111;
 }
 
+/* The page underneath stays put: iPhones scrolled it, and showed its scroll
+   bar over the film. */
+:root:has(.watch-mode.is-watching) {
+  overflow: hidden;
+}
+
 .is-watching .watch-mode-screen {
   display: flex;
   flex-direction: column;
@@ -161,6 +167,12 @@
 /* -- Phones ---------------------------------------------------------- */
 :root[data-client='mobile'] .watch-mode {
   --watch-bar: calc(64px + env(safe-area-inset-top));
+}
+
+/* As much under the film as the links' bar takes above it, so that it is in
+   the middle of the screen. */
+:root[data-client='mobile'] .watch-mode-screen:not(:fullscreen) .watch-mode-stage {
+  margin-bottom: var(--watch-bar);
 }
 
 :root[data-client='mobile'] .watch-mode-links {
