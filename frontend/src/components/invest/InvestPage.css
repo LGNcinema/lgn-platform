@@ -2,7 +2,7 @@
    - left (x=40): "Invest" in the 48 size (now 36px);
    - right (from the 660 line): the two-line intro, then Build / Share / Give
      as ruled rows with names in the 48 size and a 14px caret; an open row's
-     copy, bullet list and button (Give: the giving form) below its name. */
+     copy, bullet list and button below its name. Then the giving form. */
 
 .invest {
   display: grid;

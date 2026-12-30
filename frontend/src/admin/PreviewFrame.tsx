@@ -21,7 +21,6 @@ import { StoryPractice } from '../components/campfire/StoryPractice';
 import { StoryReflect } from '../components/campfire/StoryReflect';
 import { StoryFoot, StoryShell } from '../components/campfire/StoryShell';
 import { StoryWatch } from '../components/campfire/StoryWatch';
-import { WatchMode } from '../components/campfire/WatchMode';
 import type { StorySection } from '../components/campfire/campfire';
 import { SiteFooter } from '../components/chrome/SiteFooter';
 import { SiteHeader } from '../components/chrome/SiteHeader';
@@ -60,7 +59,6 @@ export function PreviewFrame() {
   const [section, setSection] = useState<StorySection>(() =>
     new URLSearchParams(window.location.search).get('section') === 'making' ? 'making' : 'watch',
   );
-  const [watching, setWatching] = useState(false);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -83,19 +81,6 @@ export function PreviewFrame() {
 
   if (new URLSearchParams(window.location.search).get('section') === 'cards') return <CardsPreview capsule={capsule} />;
 
-  // Watch is immersive on the site too: no header or footer.
-  if (watching)
-    return (
-      <WatchMode
-        capsule={capsule}
-        onExit={() => setWatching(false)}
-        onReflect={() => {
-          setWatching(false);
-          setSection('reflect');
-        }}
-      />
-    );
-
   const page =
     section === 'making' ? (
       <StoryBehind capsule={capsule} onBack={() => setSection('watch')} />
@@ -114,7 +99,7 @@ export function PreviewFrame() {
           />
         }
       >
-        {section === 'watch' && <StoryWatch capsule={capsule} onEnterWatch={() => setWatching(true)} />}
+        {section === 'watch' && <StoryWatch capsule={capsule} onReflect={() => setSection('reflect')} />}
         {section === 'reflect' && <StoryReflect capsule={capsule} onShare={noop} />}
         {section === 'practice' && <StoryPractice capsule={capsule} onShare={noop} />}
       </StoryShell>

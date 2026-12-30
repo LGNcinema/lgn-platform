@@ -84,7 +84,7 @@ how it works".
 | Privacy, Terms & Accessibility | none | About's single column, no photo |
 | Storyboard form | none | POC: the popup sheet, one field per row |
 | Behind the Film | none | POC: one column, photos one at a time (swipe) |
-| Invest | none | POC: title, intro, rows; the giving form (UX's mock, 2026-12) inside Give |
+| Invest | none | POC: title, intro, rows; the giving form (UX's mock, 2026-12) under Give |
 | For Filmmakers | none | POC: one column, fields one per row |
 | A witness through time | none | POC: one column, no column heads |
 | Watch mode (player) | none | unchanged; already fills the screen |
@@ -166,7 +166,7 @@ On `mobile` (phones only; desktop renders unchanged):
 - Film page: "< LGN Presents" back link; more padding in the grey panel;
   the four corner labels at 11px; "Improve this question." on its own line
   under the button (desktop too, since 2026-12-09); Behind the film / Beyond the Screen spaced to UX's mock.
-- Behind the film: "< (film title)" back link; a blank line between each
+- Behind the film: "< Back" link; a blank line between each
   section's heading and text, more room before its button and between
   sections; the distributor / production logo smaller (120 x 44 max).
 
@@ -185,3 +185,8 @@ Phones only:
   the screen's width, not the screen's height, for the black bars iPhones
   showed. Still to check on an iPhone.
 - Invest: the giving form under the Give row, the disclaimers under it.
+- Player (2026-12-30): the pre-watch card is over the watch page. Android:
+  "Ready to watch" starts the film, full screen and landscape. iPhone: it
+  opens a dark screen, where Vimeo's play button opens the phone's own
+  full-screen player. Closing either is back on the watch page. Still to check
+  on real phones.

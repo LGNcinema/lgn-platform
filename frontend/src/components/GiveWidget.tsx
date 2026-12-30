@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import './GiveWidget.css';
+import { LgnDialog } from './LgnDialog';
 import { RichText } from './RichText';
 import { useGuideTexts } from './campfire/guide';
 
@@ -27,10 +28,21 @@ function checkoutUrl(campaign: string, amount: string, monthly: boolean): string
   }
 }
 
+/** The same checkout as a page made to sit inside another, the one
+ *  Givebutter's own "Donate" button opens. Null when the link isn't a
+ *  campaign's page on givebutter.com, which then opens in a new tab. */
+function embedUrl(checkout: string): string | null {
+  const url = new URL(checkout);
+  const slug = url.pathname.match(/^\/(?:c\/)?([\w-]+)\/?$/)?.[1];
+  if (!slug || !/^(www\.)?givebutter\.com$/.test(url.hostname)) return null;
+  return `https://givebutter.com/embed/c/${slug}?${url.searchParams}&goalBar=false`;
+}
+
 /**
- * Giving, in its two places: Invest's Give row and the footer's popup. LGN's
+ * Giving, in its two places: under Invest's Give row and the footer's popup. LGN's
  * own form (UX, 2026-12) picks the gift; "Continue" opens Givebutter's
- * checkout, which takes the donor's details and the payment. The texts and
+ * checkout in a popup over the page (Karson, 2026-12), which takes the
+ * donor's details and the payment: none of it passes through us. The texts and
  * the campaign's link are the admin's (Site pages > Invest).
  */
 export function GiveWidget() {
@@ -41,6 +53,8 @@ export function GiveWidget() {
   const [own, setOwn] = useState('');
   const [why, setWhy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<string | null>(null);
+  const embed = checkout && embedUrl(checkout);
 
   // The crew is monthly; a one-time gift is always the giver's own amount.
   const joining = monthly && crew;
@@ -58,12 +72,12 @@ export function GiveWidget() {
       return;
     }
     setHint(null);
-    window.open(url, '_blank', 'noopener');
+    if (embedUrl(url)) setCheckout(url);
+    else window.open(url, '_blank', 'noopener');
   };
 
   return (
     <div className="give">
-      <RichText text={texts?.invest_give} className="give-intro" />
       <div className="give-panel">
         <form className="give-form" noValidate onSubmit={onSubmit}>
           <div className="give-frequency" role="radiogroup" aria-label="How often">
@@ -151,6 +165,28 @@ export function GiveWidget() {
           <RichText text={texts?.invest_small} className="give-small" />
         </div>
       </div>
+
+      <LgnDialog
+        open={!!embed}
+        onClose={() => setCheckout(null)}
+        className="give-checkout"
+        label="Give to LGN Cinema"
+        backdropCloses={false}
+      >
+        {checkout && embed && (
+          <div className="give-checkout-body">
+            {/* `payment` lets Apple Pay and Google Pay be offered inside it. */}
+            <iframe src={embed} title="Givebutter's secure checkout" allow="payment" />
+            <p className="give-note">
+              Having trouble?{' '}
+              <a href={checkout} target="_blank" rel="noopener noreferrer">
+                Open the checkout in a new tab
+              </a>
+              .
+            </p>
+          </div>
+        )}
+      </LgnDialog>
     </div>
   );
 }

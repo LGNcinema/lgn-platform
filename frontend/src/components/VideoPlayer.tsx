@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Film } from '../types';
-import { useClient } from '../client';
 import {
   PRECONNECT_HOSTS,
   PROVIDER_LABEL,
   externalWatchUrl,
   formatRuntime,
+  isIPhone,
   posterCandidates,
   resolveVideoSource,
   vimeoEmbedUrl,
@@ -31,7 +31,23 @@ interface Props {
    * the provider until someone chooses to watch.
    */
   autoStart?: boolean;
+  /** Vimeo, with `autoStart`: loaded, but not playing until this turns false.
+   *  Chrome lets the player start with sound when it was already on the page at
+   *  the viewer's click; loaded by that click, it was refused (Justin, 2026-12). */
+  hold?: boolean;
+  /** Seconds in to start from. */
+  startAt?: number;
+  /** Where the film has got to, its end, and (iPhones) the phone's own
+   *  full-screen player closing. Vimeo only: YouTube's embed doesn't say. */
+  onTime?: (seconds: number, duration: number) => void;
+  onEnded?: () => void;
+  onLeaveFullScreen?: () => void;
 }
+
+const VIMEO_ORIGIN = 'https://player.vimeo.com';
+
+/** The longest a film told to play stays black before Vimeo's player shows. */
+const START_MS = 4000;
 
 /**
  * Facade-loaded, provider-agnostic player.
@@ -41,15 +57,28 @@ interface Props {
  * only mount the real player (with autoplay) once the viewer clicks. One click
  * both mounts and starts playback.
  */
-export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false }) => {
+export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false, hold = false, startAt = 0, onTime, onEnded, onLeaveFullScreen }) => {
   const source = useMemo(() => resolveVideoSource(film), [film]);
   const posters = useMemo(() => posterCandidates(film, source), [film, source]);
-  // Phones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
-  // on iPhones, its embed not asking to play inline.
-  // Kept as it was when the player opened: a phone turned on its side is as
-  // wide as a desktop window, and a new embed address would restart the film.
-  const client = useClient();
-  const [mobile] = useState(client === 'mobile');
+  // iPhones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
+  // there, its embed not asking to play inline.
+  const [iphone] = useState(isIPhone);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [held] = useState(hold);
+  // iPhones wait for Vimeo's own play button either way.
+  const mayPlay = held && !hold && !iphone;
+  const mayPlayRef = useRef(mayPlay);
+  const readyRef = useRef(false);
+  // Black until the film plays, not a flash of Vimeo's still (Justin, 2026-12).
+  // Vimeo takes the still away just after `playing`, so that alone is too soon:
+  // it's the first `timeupdate` after it. If neither comes, the player shows, for
+  // its own play button.
+  const [covered, setCovered] = useState(hold && !iphone);
+  useEffect(() => {
+    if (!mayPlay) return;
+    const timer = window.setTimeout(() => setCovered(false), START_MS);
+    return () => window.clearTimeout(timer);
+  }, [mayPlay]);
 
   const [phase, setPhase] = useState<Phase>(autoStart ? 'active' : 'idle');
   const [embedLoaded, setEmbedLoaded] = useState(false);
@@ -93,6 +122,42 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     const timer = window.setTimeout(() => setPhase('error'), EMBED_LOAD_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [phase, embedLoaded, isEmbed]);
+
+  // Vimeo's player speaks postMessage (what its own player.js wraps): it is
+  // asked for its events once it says it is ready.
+  useEffect(() => {
+    if (phase !== 'active' || source?.provider !== 'vimeo') return;
+    let playing = false;
+    const onMessage = (e: MessageEvent) => {
+      const player = frameRef.current?.contentWindow;
+      if (e.origin !== VIMEO_ORIGIN || !player || e.source !== player) return;
+      const send = (method: string, value?: unknown) => player.postMessage({ method, value }, VIMEO_ORIGIN);
+      let message: { event?: string; data?: { seconds: number; duration: number; fullscreen: boolean } } | null;
+      try {
+        message = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      } catch {
+        return;
+      }
+      const { event, data } = message ?? {};
+      if (event === 'ready') {
+        for (const name of ['playing', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
+        readyRef.current = true;
+        if (mayPlayRef.current) send('play');
+      } else if (event === 'playing') playing = true;
+      else if (event === 'timeupdate' && data) {
+        if (playing) setCovered(false);
+        onTime?.(data.seconds, data.duration);
+      } else if (event === 'ended') onEnded?.();
+      else if (event === 'fullscreenchange' && data?.fullscreen === false && iphone) onLeaveFullScreen?.();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [phase, source, iphone, onTime, onEnded, onLeaveFullScreen]);
+
+  useEffect(() => {
+    mayPlayRef.current = mayPlay;
+    if (mayPlay && readyRef.current) frameRef.current?.contentWindow?.postMessage({ method: 'play' }, VIMEO_ORIGIN);
+  }, [mayPlay]);
 
   // The facade click is the user gesture, so this play() is allowed to start.
   const attachVideo = useCallback((el: HTMLVideoElement | null) => {
@@ -208,7 +273,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     }
 
     const embedUrl =
-      source.provider === 'vimeo' ? vimeoEmbedUrl(source, true, mobile) : youtubeEmbedUrl(source, true);
+      source.provider === 'vimeo' ? vimeoEmbedUrl(source, !held, iphone, startAt) : youtubeEmbedUrl(source, true);
 
     return (
       <div className={rootClass} style={frameStyle}>
@@ -218,7 +283,8 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
           </div>
         )}
         <iframe
-          className="video-embed-frame"
+          ref={frameRef}
+          className={`video-embed-frame${covered ? ' is-covered' : ''}`}
           src={embedUrl}
           title={film.title}
           allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"

@@ -1,59 +1,34 @@
-/* WatchMode -- the pause before the film. Figma v3 "Campfire—watch", at
-   1920: no header; the film's still fills the page inside its margins
-   (x 40..1880 from y=40), blurred, under 25% black; a 393px #EDEDED card in
-   the middle; the footer below as on every page.
-   The card: the film's name (12px caps) 24px down to its baseline, "[x]"
-   16px in from the right; the prompt 30px under the label's line; "Ready to
-   watch" (202px outlined) 24px under it; 20px below. */
+/* WatchMode -- over the watch page: the pre-watch card on the blurred page,
+   then the film in full screen. One <dialog>: as big as the card, then as the
+   window. Where the page can't go full screen (iPhones), the film is on a
+   near-black screen of its own, with "< Back" and "Reflect >" above it.
+   The card (Figma v3 "Campfire—watch"): 393px #EDEDED; the film's name (12px
+   caps) 24px down to its baseline, "[x]" 16px in from the right; the prompt
+   30px under the label's line; "Ready to watch" (202px outlined) 24px under
+   it; 20px below. */
 
 .watch-mode {
-  position: relative;
-  padding: var(--grid-margin) var(--grid-margin) calc(115 * var(--vdp));
-  background: var(--bg-darker);
+  --watch-bar: 48px;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  max-width: none;
+  max-height: none;
 }
 
-/* The frame fills the window minus the margins, so at 1920x1080 the whole
-   composition is on screen. min-height, not height: a long prompt on a short
-   screen grows the frame instead of spilling the card out of it. */
-.watch-mode-frame {
-  position: relative;
-  min-height: calc(100vh - 2 * var(--grid-margin));
-  min-height: calc(100dvh - 2 * var(--grid-margin));
-  padding: 16px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  overflow: hidden;
-  /* The cinema screen stays black in both themes. */
-  background: #000;
-  isolation: isolate;
-}
-
-/* Blurred, and scaled up a touch so the blur's soft edge stays outside. */
-.watch-mode-still {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(12px);
-  transform: scale(1.04);
-}
-
-.watch-mode-frame:not(.watch-mode-stage)::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: rgba(0, 0, 0, 0.25);
+/* As the site's other pop-ups (LgnDialog.css). */
+.watch-mode::backdrop {
+  background: rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* -- Card ----------------------------------------------------------- */
 
 .watch-mode-card {
   width: 393px;
-  max-width: 100%;
+  max-width: calc(100vw - 2 * var(--grid-margin));
   padding: 12.6px 16px 20px 15px;
   display: flex;
   flex-direction: column;
@@ -106,16 +81,28 @@
   margin-top: 24.3px;
 }
 
-/* -- While the film plays (not in the frame) -------------------------- */
-/* Near-black all around it (Karson, 2026-12: no bright border), with "< (the
-   film's title)" and "Reflect >" in a bar over it. */
+/* -- The film ------------------------------------------------------- */
 
 .watch-mode.is-watching {
-  --watch-bar: 48px;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding-top: 0;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
   background: #111;
+}
+
+/* The page underneath stays put: iPhones scrolled it, and showed its scroll
+   bar over the film. */
+:root:has(.watch-mode.is-watching) {
+  overflow: hidden;
+}
+
+.is-watching .watch-mode-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .watch-mode-links {
@@ -123,7 +110,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 24px;
+  flex: none;
   height: var(--watch-bar);
+  padding: 0 var(--grid-margin);
 }
 
 /* The bar's full height is the hit target. */
@@ -155,18 +144,22 @@
   outline-offset: 2px;
 }
 
-/* -- Watching ------------------------------------------------------- */
-/* The player letterboxes inside the same frame: as wide as the frame allows,
-   unless that would make it taller than the frame. --watch-ratio is set
-   inline from the film's aspect ratio. */
-
+/* The film's box: as wide as the stage allows, unless that would make it
+   taller than the stage. --watch-ratio is set inline from the film's aspect
+   ratio. */
 .watch-mode-stage {
-  padding: 0;
+  flex: 1;
+  display: grid;
+  place-items: center;
   container-type: size;
-  /* container-type: size needs a definite height, not just a min-height. */
-  height: calc(100vh - var(--watch-bar) - var(--grid-margin));
-  height: calc(100dvh - var(--watch-bar) - var(--grid-margin));
   min-height: 0;
+}
+
+/* Loading behind the card. */
+.watch-mode:not(.is-watching) .watch-mode-stage {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
 }
 
 .watch-mode-stage:focus {
@@ -179,18 +172,18 @@
 }
 
 /* -- Phones ---------------------------------------------------------- */
-/* The film's box is the film's own shape across the screen, never the
-   screen's height: iPhones measure that wrongly for a moment after full
-   screen, which left the film in a tall black box. */
-:root[data-client='mobile'] .watch-mode.is-watching {
+:root[data-client='mobile'] .watch-mode {
   --watch-bar: calc(64px + env(safe-area-inset-top));
-  padding-right: 0;
-  padding-left: 0;
+}
+
+/* As much under the film as the links' bar takes above it, so that it is in
+   the middle of the screen. */
+:root[data-client='mobile'] .watch-mode-screen:not(:fullscreen) .watch-mode-stage {
+  margin-bottom: var(--watch-bar);
 }
 
 :root[data-client='mobile'] .watch-mode-links {
   align-items: flex-end;
-  padding: 0 var(--grid-margin);
 }
 
 :root[data-client='mobile'] .watch-mode-link {
@@ -202,35 +195,28 @@
   color: #fff;
 }
 
-:root[data-client='mobile'] .watch-mode:not(:fullscreen) .watch-mode-stage {
-  container-type: normal;
-  height: auto;
-  min-height: 0;
-}
-
-:root[data-client='mobile'] .watch-mode:not(:fullscreen) .watch-mode-player {
-  width: 100%;
-}
-
-/* -- Full screen (phones: "Ready to watch", see WatchMode.tsx) ------- */
-/* The page fills the screen in black, the player letterboxed across it, the
-   links over its top. Turned on its side a phone is as wide as a desktop
-   window, so these can't key on the phone layout. */
-.watch-mode.is-watching:fullscreen {
-  padding: 0;
+/* -- Full screen ----------------------------------------------------- */
+/* The film across the whole screen in black; the links over its top for a
+   moment, then away until the top is pointed at or tapped (WatchMode.tsx).
+   Away, they can't be pressed by accident. A phone on its side is as wide as
+   a desktop window, so these can't key on the phone layout. */
+.watch-mode-screen:fullscreen {
   background: #000;
 }
 
-.watch-mode:fullscreen .watch-mode-stage {
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-}
-
-.watch-mode:fullscreen .watch-mode-links {
+.watch-mode-screen:fullscreen .watch-mode-links {
   position: absolute;
-  inset: 0 16px auto;
+  inset: 0 0 auto;
   z-index: 2;
   height: 44px;
-  padding: 0;
+  padding: 0 16px;
+  transition: opacity 0.3s;
+}
+
+.watch-mode-screen:fullscreen .watch-mode-links.is-away {
+  opacity: 0;
+}
+
+.watch-mode-screen:fullscreen .watch-mode-links.is-away .watch-mode-link {
+  pointer-events: none;
 }

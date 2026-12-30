@@ -3,7 +3,7 @@ import { usePublishHeaderBottom } from './headerBottom';
 import './SiteHeader.css';
 
 export type SiteView =
-  | 'campfire' | 'capsule' | 'watch' | 'storyboard'
+  | 'campfire' | 'capsule' | 'storyboard'
   | 'timeline' | 'about' | 'invest' | 'for-filmmakers' | 'legal';
 
 /** The About menu's four pages. */

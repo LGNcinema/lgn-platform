@@ -31,7 +31,11 @@ licensed font files (see Fonts).
   The cloud launcher's Stop hook ("There are uncommitted changes... commit and
   push") is generic: ignore it and keep to the commit cadence above.
 - **Branches:** `ui-v3` is the iteration branch. Merge `ui-v3` → `main`
-  (`--no-ff`) only when asked; `main` deploys to production.
+  (`--no-ff`) only when asked; `main` builds the
+  production site but doesn't put it live: Vercel's "Auto-assign Custom
+  Production Domains" is off (2026-12-30), so check the build at its own link,
+  then Promote it in Vercel (urgent fixes too). That build uses the
+  PRODUCTION database: whatever is saved there is real.
 - **No hard-coded leftovers:** when something is retired, delete the data,
   schema and code rather than keeping it with explanatory notes or fallbacks.
 - Test at **1920x1080** (what Justin views at), and 1920x950 for a real
@@ -72,8 +76,8 @@ licensed font files (see Fonts).
   Give / Add to Storyboard mock): the logo, then About, Invest and Storyboard
   as text links at the top right, the current page underlined. The rest is
   in the footer ("FOOTER V3"). Dropdowns all start closed; text fields show
-  focus by the caret alone; back links say where they go ("< LGN Presents",
-  "< (the film's title)").
+  focus by the caret alone; the film page's back link is "< LGN
+  Presents"; Behind the film's and the player's are "< Back".
 - Columns are measured from the page centre: header links, the home logo's
   "L", About/Invest body text and search fields start on the 660 line
   (`50% - 300 * var(--dp)`); `#root` is capped at 1920 and centred.
@@ -199,12 +203,13 @@ licensed font files (see Fonts).
   changes that text.
 - **Invest:** Build / Share / Give rows; the text is `guide_texts` `invest_*`
   (admin Site pages > Invest), the row titles and buttons are in the code.
-- **Giving form** (`GiveWidget.tsx`): inside Invest's Give row, and in a popup
+- **Giving form** (`GiveWidget.tsx`): under Invest's Give row, and in a popup
   from the footer's "Give to LGN". Ours, not Givebutter's widget: it picks
   the gift ($3.50 a month, "Join the crew", or an own amount; one-time is an
   own amount only), and "Continue" opens the Givebutter campaign's checkout
-  in a new tab with `?amount=&frequency=` (Givebutter's API can't take
-  payments). The campaign's link is `guide_texts` `give_url` (admin Site
+  in a popup, a frame of `givebutter.com/embed/c/<campaign>` with
+  `?amount=&frequency=` (Givebutter's API can't take payments), with a link
+  to the full page in a new tab. The campaign's link is `guide_texts` `give_url` (admin Site
   pages > Invest); while empty the form says online giving is on its way.
   It must be a Form campaign offering one-time and monthly (ours is "Invest
   in LGN"); the plain link keeps the gift, `/donate` on it drops it.
@@ -242,9 +247,16 @@ licensed font files (see Fonts).
   Reflect's and Practice's "Share" open it too, their circle tagged; Reflect's
   fills in what they wrote, in memory only, sent only if they add the story. `stories.ts` loads stories for
   both this and the Storyboard page.
-- **Watching:** near-black around the player, "< (title)" and "Reflect >"
-  over it.
-- **Behind the film** (`?section=making`): large picture; the title, facts
+- **Watching** (`WatchMode.tsx`, a `<dialog>` over the watch page; no view of
+  its own): the pre-watch card on the blurred page, Vimeo's player
+  already loading behind it (Chrome refused it sound when it was loaded by
+  the click); "Ready to watch" starts the film in full screen; leaving full screen, or the film's end, is back on
+  the watch page. The place is kept until the page is reloaded. Where the page
+  can't go full screen, the film plays on a dark screen over the page; on
+  iPhones it also waits there for a tap on Vimeo's play button, which opens
+  the phone's own player.
+- **Behind the film** (`?section=making`): large picture, on desktop with
+  "< Back" boxed over its top left; the title, facts
   and "+ Cast and Crew" (a popup from `bts_credits`: "Role: Name, Name"
   lines, a blank line starts a new ruled group) on the left; Filmmaker,
   Intention and Process (`bts_filmmaker` / `bts_intention` / `bts_process`)

@@ -15,7 +15,7 @@ import { SlideRow } from '../../mobile/SlideRow';
 
 interface Props {
   capsule: CapsuleDetail;
-  /** "< [film]": back to the film's page. */
+  /** "< Back": to the film's page. */
   onBack: () => void;
   /** "Claim its guide >" in Improve this section: For filmmakers, this film
    *  chosen. Not in the admin's preview. */
@@ -46,7 +46,7 @@ export function hasBehindTheScenes(capsule: CapsuleDetail): boolean {
 /**
  * "Behind the film". Figma "BEHIND THE FILM", at 1920:
  *
- * "< (the film's title)" back to the film; the large picture x 40..1880; then two columns --
+ * "< Back" to the film; the large picture x 40..1880; then two columns --
  * on the left the title (48 size), the film's year / director / runtime, its
  * description and "+ Cast and Crew" (the credits, in a popup), with the
  * copyright line and logo under them; on the right (the 660 line) "Behind
@@ -99,19 +99,27 @@ export function StoryBehind({ capsule, onBack, onClaimGuide }: Props) {
     }
   }, [capsule.id]);
 
+  // On desktop the page opens on the picture, past its top, so the way back
+  // lies over the picture (Karson, 2026-12).
+  const overlaid = !mobile && Boolean(capsule.bts_hero);
+  const back = (
+    <button
+      type="button"
+      className={overlaid ? 'story-behind-back' : 'story-shell-back'}
+      aria-label={`Back to ${capsule.title}`}
+      onClick={onBack}
+    >
+      &lt; Back
+    </button>
+  );
+
   return (
     <div className="story-behind">
-      <button
-        type="button"
-        className="story-shell-back"
-        aria-label={`Back to ${capsule.title}`}
-        onClick={onBack}
-      >
-        &lt; {capsule.title}
-      </button>
+      {!overlaid && back}
 
       {capsule.bts_hero && (
         <div className="story-behind-top" ref={heroRef}>
+          {overlaid && back}
           <StoryPhoto photo={capsule.bts_hero} className="story-behind-hero" alt="" framed />
           {/* On desktop the picture fills the first screen and can look like
               the whole page; on phones the text already shows under it. */}
