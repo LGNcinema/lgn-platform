@@ -69,11 +69,13 @@ export function WatchMode({ capsule, film, onExit, onReflect }: Props) {
     };
   }, []);
 
-  // The player's connections, made while the prompt is read.
+  // Vimeo's player loads behind the card, for its sound (see VideoPlayer's
+  // `hold`). For the others, only the connections are made while it is read.
+  const provider = resolveVideoSource(film)?.provider;
+  const loadsEarly = provider === 'vimeo';
   useEffect(() => {
-    const source = resolveVideoSource(film);
-    if (source) warmConnections(PRECONNECT_HOSTS[source.provider]);
-  }, [film]);
+    if (provider && !loadsEarly) warmConnections(PRECONNECT_HOSTS[provider]);
+  }, [provider, loadsEarly]);
 
   // Out of full screen (Escape, a phone's back gesture) is out of the film.
   // Only the page's own full screen: Vimeo's button makes the player's.
@@ -88,8 +90,8 @@ export function WatchMode({ capsule, film, onExit, onReflect }: Props) {
   }, [onExit]);
 
   // Full screen has to be asked for inside the click. Phones are then turned to
-  // landscape where the browser allows (Android Chrome). The same click lets
-  // the player start by itself.
+  // landscape where the browser allows (Android Chrome). The same click is what
+  // lets the player start.
   const watch = () => {
     screenRef.current
       ?.requestFullscreen?.({ navigationUI: 'hide' })
@@ -146,39 +148,41 @@ export function WatchMode({ capsule, film, onExit, onReflect }: Props) {
       }}
     >
       <div className="watch-mode-screen" ref={screenRef}>
-        {watching ? (
-          <>
-            <div
-              className={`watch-mode-links${linksShown ? '' : ' is-away'}`}
-              onPointerMove={showLinks}
-              onPointerDown={showLinks}
-              onFocus={showLinks}
-            >
-              <button type="button" className="watch-mode-link" aria-label={`Back to ${capsule.title}`} onClick={onExit}>
-                &lt; Back
-              </button>
-              <button type="button" className="watch-mode-link" onClick={onReflect}>
-                Reflect &gt;
-              </button>
-            </div>
-            <div
-              ref={stageRef}
-              className="watch-mode-stage"
-              style={{ '--watch-ratio': parseAspectRatio(film.video_aspect_ratio) } as CSSProperties}
-              tabIndex={-1}
-            >
-              <VideoPlayer
-                film={film}
-                className="watch-mode-player"
-                autoStart
-                startAt={startAt}
-                onTime={onTime}
-                onEnded={onEnded}
-                onLeaveFullScreen={onExit}
-              />
-            </div>
-          </>
-        ) : (
+        {watching && (
+          <div
+            className={`watch-mode-links${linksShown ? '' : ' is-away'}`}
+            onPointerMove={showLinks}
+            onPointerDown={showLinks}
+            onFocus={showLinks}
+          >
+            <button type="button" className="watch-mode-link" aria-label={`Back to ${capsule.title}`} onClick={onExit}>
+              &lt; Back
+            </button>
+            <button type="button" className="watch-mode-link" onClick={onReflect}>
+              Reflect &gt;
+            </button>
+          </div>
+        )}
+        {(watching || loadsEarly) && (
+          <div
+            ref={stageRef}
+            className="watch-mode-stage"
+            style={{ '--watch-ratio': parseAspectRatio(film.video_aspect_ratio) } as CSSProperties}
+            tabIndex={-1}
+          >
+            <VideoPlayer
+              film={film}
+              className="watch-mode-player"
+              autoStart
+              hold={!watching}
+              startAt={startAt}
+              onTime={onTime}
+              onEnded={onEnded}
+              onLeaveFullScreen={onExit}
+            />
+          </div>
+        )}
+        {!watching && (
           <div className="watch-mode-card">
             <div className="watch-mode-bar lgn-label">
               <p>{capsule.title}</p>

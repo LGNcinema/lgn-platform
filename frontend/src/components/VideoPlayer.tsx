@@ -31,6 +31,10 @@ interface Props {
    * the provider until someone chooses to watch.
    */
   autoStart?: boolean;
+  /** Vimeo, with `autoStart`: loaded, but not playing until this turns false.
+   *  Chrome lets the player start with sound when it was already on the page at
+   *  the viewer's click; loaded by that click, it was refused (Justin, 2026-12). */
+  hold?: boolean;
   /** Seconds in to start from. */
   startAt?: number;
   /** Where the film has got to, its end, and (iPhones) the phone's own
@@ -54,13 +58,18 @@ const SOUND_REFUSED_MS = 600;
  * only mount the real player (with autoplay) once the viewer clicks. One click
  * both mounts and starts playback.
  */
-export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false, startAt = 0, onTime, onEnded, onLeaveFullScreen }) => {
+export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = false, hold = false, startAt = 0, onTime, onEnded, onLeaveFullScreen }) => {
   const source = useMemo(() => resolveVideoSource(film), [film]);
   const posters = useMemo(() => posterCandidates(film, source), [film, source]);
   // iPhones: Vimeo plays full screen (see vimeoEmbedUrl). YouTube already does
   // there, its embed not asking to play inline.
   const [iphone] = useState(isIPhone);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [held] = useState(hold);
+  // iPhones wait for Vimeo's own play button either way.
+  const mayPlay = held && !hold && !iphone;
+  const mayPlayRef = useRef(mayPlay);
+  const readyRef = useRef(false);
 
   const [phase, setPhase] = useState<Phase>(autoStart ? 'active' : 'idle');
   const [embedLoaded, setEmbedLoaded] = useState(false);
@@ -129,6 +138,8 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
       const { event, method, value: answer, data } = message ?? {};
       if (event === 'ready') {
         for (const name of ['pause', 'timeupdate', 'ended', 'fullscreenchange']) send('addEventListener', name);
+        readyRef.current = true;
+        if (mayPlayRef.current) send('play');
       } else if (method === 'getMuted' && answer === true) {
         soundOnAt = Date.now();
         send('setMuted', false);
@@ -148,6 +159,11 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [phase, source, iphone, onTime, onEnded, onLeaveFullScreen]);
+
+  useEffect(() => {
+    mayPlayRef.current = mayPlay;
+    if (mayPlay && readyRef.current) frameRef.current?.contentWindow?.postMessage({ method: 'play' }, VIMEO_ORIGIN);
+  }, [mayPlay]);
 
   // The facade click is the user gesture, so this play() is allowed to start.
   const attachVideo = useCallback((el: HTMLVideoElement | null) => {
@@ -263,7 +279,7 @@ export const VideoPlayer: React.FC<Props> = ({ film, className, autoStart = fals
     }
 
     const embedUrl =
-      source.provider === 'vimeo' ? vimeoEmbedUrl(source, true, iphone, startAt) : youtubeEmbedUrl(source, true);
+      source.provider === 'vimeo' ? vimeoEmbedUrl(source, !held, iphone, startAt) : youtubeEmbedUrl(source, true);
 
     return (
       <div className={rootClass} style={frameStyle}>

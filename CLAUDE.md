@@ -248,8 +248,9 @@ licensed font files (see Fonts).
   fills in what they wrote, in memory only, sent only if they add the story. `stories.ts` loads stories for
   both this and the Storyboard page.
 - **Watching** (`WatchMode.tsx`, a `<dialog>` over the watch page; no view of
-  its own): the pre-watch card on the blurred page; "Ready to watch" starts
-  the film in full screen; leaving full screen, or the film's end, is back on
+  its own): the pre-watch card on the blurred page, Vimeo's player
+  already loading behind it (Chrome refused it sound when it was loaded by
+  the click); "Ready to watch" starts the film in full screen; leaving full screen, or the film's end, is back on
   the watch page. The place is kept until the page is reloaded. Where the page
   can't go full screen, the film plays on a dark screen over the page; on
   iPhones it also waits there for a tap on Vimeo's play button, which opens
