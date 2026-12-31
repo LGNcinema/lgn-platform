@@ -217,23 +217,28 @@ def test_feedback_is_rate_limited(client):
     assert 429 in codes
 
 
-# ---------------------------------------------------------------- feature flag
+# ---------------------------------------------------------------- feature flags
 
-FLAG = "/api/admin/features/beyond-the-screen"
+FLAGS = "/api/admin/flags"
+BEYOND_FLAG = f"{FLAGS}/beyond_the_screen"
+AI_FLAG = f"{FLAGS}/ai_guides"
 
 
-def test_flag_uses_server_default_until_admin_sets_it(client, admin):
+def test_the_admin_lists_every_flag_with_where_its_value_comes_from(client, admin):
+    flags = {f["key"]: f for f in client.get(FLAGS, headers=admin).json()}
+    assert set(flags) == {"beyond_the_screen", "ai_guides"}
+    beyond = flags["beyond_the_screen"]
+    assert (beyond["enabled"], beyond["source"], beyond["default"]) == (True, "default", True)
+    assert beyond["label"] and beyond["description"]
+    # Only the flags the site needs are public.
     assert client.get("/api/features").json() == {"beyond_the_screen": True}
-    state = client.get(FLAG, headers=admin).json()
-    assert state == {"enabled": True, "source": "default", "default": True}
-
     settings.BEYOND_THE_SCREEN_ENABLED = False
     assert client.get("/api/features").json() == {"beyond_the_screen": False}
 
 
-def test_flag_off_hides_every_visitor_route_but_not_admin(client, admin):
-    r = client.put(FLAG, json={"enabled": False}, headers=admin)
-    assert r.json() == {"enabled": False, "source": "admin", "default": True}
+def test_go_beyond_off_hides_every_visitor_route_but_not_admin(client, admin):
+    r = client.put(BEYOND_FLAG, json={"enabled": False}, headers=admin).json()
+    assert (r["enabled"], r["source"], r["default"]) == (False, "admin", True)
     assert client.get("/api/features").json() == {"beyond_the_screen": False}
 
     assert client.get("/api/films/search?q=godfather").status_code == 404
@@ -250,23 +255,44 @@ def test_flag_off_hides_every_visitor_route_but_not_admin(client, admin):
     assert client.get("/api/admin/film-feedback", headers=admin).status_code == 200
 
     # And turning it back on restores the visitor routes at once.
-    client.put(FLAG, json={"enabled": True}, headers=admin)
+    client.put(BEYOND_FLAG, json={"enabled": True}, headers=admin)
     assert client.get("/api/films/search?q=godfather").status_code == 200
 
 
-def test_admin_switch_beats_default_and_null_clears_it(client, admin):
+def test_an_admin_switch_beats_the_default_and_null_clears_it(client, admin):
     settings.BEYOND_THE_SCREEN_ENABLED = False
-    assert client.put(FLAG, json={"enabled": True}, headers=admin).json()["enabled"] is True
+    assert client.put(BEYOND_FLAG, json={"enabled": True}, headers=admin).json()["enabled"] is True
     assert client.get("/api/films/search?q=godfather").status_code == 200
 
-    state = client.put(FLAG, json={"enabled": None}, headers=admin).json()
-    assert state == {"enabled": False, "source": "default", "default": False}
+    state = client.put(BEYOND_FLAG, json={"enabled": None}, headers=admin).json()
+    assert (state["enabled"], state["source"], state["default"]) == (False, "default", False)
     assert client.get("/api/films/search?q=godfather").status_code == 404
 
 
-def test_flag_admin_routes_need_the_password(client):
-    assert client.get(FLAG).status_code == 401
-    assert client.put(FLAG, json={"enabled": False}).status_code == 401
+def test_flag_admin_routes_need_the_password_and_a_real_flag(client, admin):
+    assert client.get(FLAGS).status_code == 401
+    assert client.put(BEYOND_FLAG, json={"enabled": False}).status_code == 401
+    assert client.put(f"{FLAGS}/mystery", json={"enabled": False}, headers=admin).status_code == 404
+
+
+def test_ai_guides_off_writes_none_and_puts_ai_started_sections_on_universal(client, admin, db):
+    settings.FILM_AI_ENABLED = True
+    client.get(f"/api/films/{SPIRITED}")
+    client.post(f"/api/films/{SPIRITED}/ai")
+    client.patch(f"/api/admin/films/{SPIRITED}", headers=admin, json={"reflect_tier": "lgn"})
+    assert client.put(AI_FLAG, json={"enabled": False}, headers=admin).json()["source"] == "admin"
+
+    body = _page(client)
+    assert body["ai_off"] is True
+    assert len(body["reflections"]) == 3 and body["reflect_tier"] == "lgn"  # LGN's still shows
+    assert body["practices"] == []  # still AI-started: Universal only, nothing deleted
+    # No new guide is written for a visitor.
+    client.get("/api/films/12")
+    assert client.post("/api/films/12/ai").json() == {"status": "none"}
+    assert db.query(models.FilmAiRun).filter_by(tmdb_id=12).count() == 0
+
+    client.put(AI_FLAG, json={"enabled": None}, headers=admin)  # back to FILM_AI_ENABLED (on)
+    assert len(_page(client)["practices"]) == 3
 
 
 # ------------------------------------------------------------------ TMDB auth
@@ -319,50 +345,50 @@ def test_api_key_alone_uses_the_query_string(monkeypatch):
 # ------------------------------------------------------- AI: defaults, and what a real model needs
 
 
-def test_ai_unset_is_on_in_development_and_off_elsewhere(monkeypatch):
+def test_ai_unset_is_on_in_development_and_off_elsewhere(monkeypatch, db):
     monkeypatch.setattr(settings, "FILM_AI_ENABLED", None)
     monkeypatch.setattr(settings, "ENV", "development")
-    assert film_ai.ai_enabled() is True
-    assert film_ai.can_generate() is True  # sample questions: no key needed
+    assert film_ai.ai_enabled(db) is True
+    assert film_ai.can_generate(db) is True  # sample questions: no key needed
 
     monkeypatch.setattr(settings, "ENV", "production")
-    assert film_ai.ai_enabled() is False
-    assert film_ai.can_generate() is False
+    assert film_ai.ai_enabled(db) is False
+    assert film_ai.can_generate(db) is False
 
     monkeypatch.setattr(settings, "FILM_AI_ENABLED", False)  # explicit wins
     monkeypatch.setattr(settings, "ENV", "development")
-    assert film_ai.can_generate() is False
+    assert film_ai.can_generate(db) is False
 
 
-def test_a_key_gives_the_real_model_with_tmdb_connected(monkeypatch):
+def test_a_key_gives_the_real_model_with_tmdb_connected(monkeypatch, db):
     """TMDB has approved the use in writing, so a key is all a real model needs, anywhere."""
     monkeypatch.setattr(settings, "FILM_AI_ENABLED", True)
     monkeypatch.setattr(settings, "TMDB_READ_ACCESS_TOKEN", "tmdb-token")
     monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "a-real-looking-key")
     for env in ("development", "production"):
         monkeypatch.setattr(settings, "ENV", env)
-        assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM) and film_ai.can_generate() is True
+        assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM) and film_ai.can_generate(db) is True
     # Without a key: samples in development, nothing anywhere else.
     monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "")
-    assert film_llm.get_llm() is None and film_ai.can_generate() is False
+    assert film_llm.get_llm() is None and film_ai.can_generate(db) is False
     monkeypatch.setattr(settings, "ENV", "development")
     assert isinstance(film_llm.get_llm(), film_llm.StubLLM)
 
 
-def test_a_key_alone_is_fine_without_tmdb(monkeypatch):
+def test_a_key_alone_is_fine_without_tmdb(monkeypatch, db):
     # Sample films (no TMDB credential) are not TMDB content, so a model may write for them.
     monkeypatch.setattr(settings, "FILM_AI_ENABLED", True)
     monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "a-real-looking-key")
     monkeypatch.setattr(settings, "ENV", "development")
     assert not tmdb.has_credentials()
-    assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM) and film_ai.can_generate() is True
+    assert isinstance(film_llm.get_llm(), film_llm.AnthropicLLM) and film_ai.can_generate(db) is True
 
 
-def test_no_key_in_production_means_no_ai(monkeypatch):
+def test_no_key_in_production_means_no_ai(monkeypatch, db):
     monkeypatch.setattr(settings, "FILM_AI_ENABLED", True)
     monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "")
     monkeypatch.setattr(settings, "ENV", "production")
-    assert film_llm.get_llm() is None and film_ai.can_generate() is False
+    assert film_llm.get_llm() is None and film_ai.can_generate(db) is False
 
 
 # ------------------------------ the AI-started guide is the film's own, and LGN moves it up

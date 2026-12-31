@@ -1,7 +1,7 @@
 /**
  * Go Beyond films in the admin. A film is opened from the sidebar's Stories and films list (Go Beyond), and
- * edited as a story is (FilmEditor). What only AI-started guides need is its own area, under one header (the
- * title and the on/off switch for visitors) with three tabs:
+ * edited as a story is (FilmEditor). What only AI-started guides need is its own area, under one header
+ * (whether the flags are off is said under it; they are switched in Feature flags) with three tabs:
  *
  *   /admin/films/:tmdbId/:tab   one film: film (Watch, the default), reflect, practice, bts, details,
  *                               preview, submissions, ai
@@ -13,13 +13,13 @@ import { useMatch } from 'react-router-dom';
 import { AiPrompts } from './AiPrompts';
 import { FilmEditor, isFilmTab } from './FilmEditor';
 import { FilmInbox } from './FilmInbox';
+import type { Flags } from '../flags/useFlags';
 import { ReviewList } from './ReviewQueue';
-import { VisitorSwitch } from './VisitorSwitch';
-import type { BeyondFlag } from './useBeyondFlag';
 import './films.css';
 
 interface Props {
-  flag: BeyondFlag;
+  /** The feature flags, for the notes under the header (they are set in Feature flags). */
+  flags: Flags;
   /** Notes waiting in the inbox. */
   inboxNew: number;
   /** Films that need a person: held, failed review, or reported. */
@@ -30,7 +30,7 @@ interface Props {
   go: (path: string) => void;
 }
 
-export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Props) {
+export function FilmsAdmin({ flags, inboxNew, reviewWaiting, onChanged, go }: Props) {
   const tabMatch = useMatch('/admin/films/:which/:tab')?.params;
   const which = useMatch('/admin/films/:which')?.params.which ?? tabMatch?.which;
   const id = Number(which);
@@ -61,10 +61,14 @@ export function FilmsAdmin({ flag, inboxNew, reviewWaiting, onChanged, go }: Pro
     <div className="apnl fa">
       <header className="fa-head">
         <h2 className="fa-title">AI-started guides</h2>
-        <VisitorSwitch flag={flag} />
       </header>
-      {flag.state && !flag.state.enabled && (
-        <p className="fa-head-note">Visitors can’t see any of this yet.</p>
+      {flags.on('ai_guides') === false && (
+        <p className="fa-head-note">
+          AI-started guides are off (Feature flags): none is written for visitors, and AI-started sections show the Universal guide.
+        </p>
+      )}
+      {flags.on('beyond_the_screen') === false && (
+        <p className="fa-head-note">Go Beyond films are off (Feature flags): visitors can’t see any of this.</p>
       )}
 
       <nav className="admin-tabs fa-tabs" aria-label="AI-started guides">

@@ -6,9 +6,10 @@
  * - Site pages: the home page's demo video, the About pages, the pages of their own (A witness through
  *   time, Privacy / terms / accessibility, For filmmakers, Invest), the
  *   popups' text, and the Universal guide every story's Reflect and Practice
- *   share.
+ *   share;
+ * - Feature flags: the switches that turn features on or off for visitors.
  */
-export const SITE_PAGES = ['home', 'about', 'witness', 'legal', 'filmmakers', 'invest', 'popups', 'guide', 'feedback', 'reports', 'requests'] as const;
+export const SITE_PAGES = ['home', 'about', 'witness', 'legal', 'filmmakers', 'invest', 'popups', 'guide', 'feedback', 'reports', 'requests', 'flags'] as const;
 export type SitePage = (typeof SITE_PAGES)[number];
 
 interface SiteNavProps {
@@ -19,6 +20,8 @@ interface SiteNavProps {
   waitingFeedback: number;
   /** "Report this story" reports not yet reviewed. */
   waitingReports: number;
+  /** The Feature flags row's line: which are off. */
+  flagsSub: string;
   onOpen: (page: SitePage) => void;
 }
 
@@ -44,9 +47,13 @@ const GROUPS: { title: string; pages: { id: SitePage; title: string; sub: string
       { id: 'guide', title: 'Universal guide', sub: 'Reflect and Practice for every story' },
     ],
   },
+  {
+    title: 'Feature flags',
+    pages: [{ id: 'flags', title: 'Flags', sub: '' }],
+  },
 ];
 
-export function SiteNav({ active, waitingRequests, waitingFeedback, waitingReports, onOpen }: SiteNavProps) {
+export function SiteNav({ active, waitingRequests, waitingFeedback, waitingReports, flagsSub, onOpen }: SiteNavProps) {
   return (
     <>
       {GROUPS.map((group) => (
@@ -65,7 +72,7 @@ export function SiteNav({ active, waitingRequests, waitingFeedback, waitingRepor
               >
                 <span>
                   <span className="admin-sb-nav-title">{p.title}</span>
-                  <span className="admin-sb-nav-sub">{count > 0 ? `${count} waiting` : p.sub}</span>
+                  <span className="admin-sb-nav-sub">{count > 0 ? `${count} waiting` : p.id === 'flags' ? flagsSub : p.sub}</span>
                 </span>
                 {count > 0 && (
                   <span className="admin-count" aria-hidden="true">

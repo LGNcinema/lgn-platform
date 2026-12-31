@@ -92,6 +92,8 @@ interface FilmGuideInfo {
 export interface FilmPromptsResponse {
   /** The film's own guide is off: the Universal guide only, and none is generated. */
   guide_off: boolean;
+  /** AI-started guides are off site-wide (Feature flags): none is written, and AI-started sections aren't sent. */
+  ai_off: boolean;
   reflections: FilmPrompt[];
   practices: FilmPrompt[];
   reflect_tier: StoryGuideTier;

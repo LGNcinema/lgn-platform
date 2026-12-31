@@ -2,7 +2,8 @@
 writing, review) is app/film_pipeline.py; the model calls are app/film_llm.py.
 
 Controls, all server-side (settings and the database), never the client:
-  * FILM_AI_ENABLED is the kill switch: false stops every call at once. Unset, it is
+  * The admin's "AI-started guides" flag (features.AI_GUIDES) is the switch: off, no guide is written for a
+    visitor and AI-started sections show Universal. Until it is set, FILM_AI_ENABLED decides; unset, that is
     on in development (with sample guides and no model) and off everywhere else.
   * A real model needs a key (ANTHROPIC_API_KEY, as Geme does). Without one, development writes
     clearly marked [Sample] guides and everywhere else the AI-started level is simply not offered.
@@ -19,21 +20,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import film_llm, film_models, film_pipeline, models, notify
+from app import features, film_llm, film_models, film_pipeline, models, notify
 from app.config import settings
 from app.database import Base
 
-def ai_enabled() -> bool:
-    """The kill switch. Explicit FILM_AI_ENABLED wins; unset means on in
-    development (so the whole flow can be tried) and off everywhere else."""
-    if settings.FILM_AI_ENABLED is not None:
-        return settings.FILM_AI_ENABLED
-    return settings.ENV == "development"
+def ai_enabled(db: Session) -> bool:
+    """The "AI-started guides" flag (its default: FILM_AI_ENABLED, see features.py)."""
+    return features.enabled(db, features.AI_GUIDES)
 
 
-def can_generate() -> bool:
+def can_generate(db: Session) -> bool:
     """Switched on, and something can answer: Claude, or sample answers in development."""
-    return ai_enabled() and film_llm.get_llm() is not None
+    return ai_enabled(db) and film_llm.get_llm() is not None
 
 
 # ------------------------------------------------------------------ a dry run

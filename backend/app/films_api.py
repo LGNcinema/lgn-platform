@@ -34,7 +34,7 @@ from __future__ import annotations
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
@@ -51,7 +51,7 @@ def require_beyond_enabled(db: Session = Depends(get_db)) -> None:
     """Off means the feature does not exist for visitors: a plain 404, the same
     as any unknown address. Admin routes are not gated, so LGN can keep editing
     while it is off."""
-    if not features.beyond_enabled(db):
+    if not features.enabled(db, features.BEYOND):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.")
 
 
@@ -388,22 +388,27 @@ def film_prompts(tmdb_id: int, response: Response, db: Session = Depends(get_db)
     response.headers["Cache-Control"] = NO_CACHE
     ext = _get_ext(db, tmdb_id)
     guide_off = bool(ext and ext.guide_off)
+    ai_off = not film_ai.ai_enabled(db)
     g = _guide_of(db, ext)
     if g is not None and g.status == "excluded" and not g.rating_override:
         raise HTTPException(status.HTTP_404_NOT_FOUND, EXCLUDED)
 
     info = _guide_info(db, g, guide_off=guide_off)
+    if ai_off:  # AI-started guides are off: nothing is being written, and nothing says why it wasn't
+        info.building, info.not_enough_info = None, False
     # Held: its note and a text box, no questions at all. Guide off: the Universal guide only.
     if ext is None or info.hold or guide_off:
-        return schemas.FilmPromptsResponse(guide_off=guide_off, guide=info)
+        return schemas.FilmPromptsResponse(guide_off=guide_off, ai_off=ai_off, guide=info)
 
     # The film's own guide, read as a story's: each kind's rows and its version, with Universal (the
-    # site-wide guide, /api/guide, which the page reads itself) always beside it.
-    rows = _rows(db, ext.id)
+    # site-wide guide, /api/guide, which the page reads itself) always beside it. With AI-started guides
+    # off, a kind still at AI-started is Universal only.
+    shown = [k for k in KIND_ORDER if not (ai_off and getattr(ext, f"{k}_tier") == "ai")]
+    rows = [r for r in _rows(db, ext.id) if r.kind in shown]
     if rows:
         info.not_enough_info = False
     return schemas.FilmPromptsResponse(
-        reflections=_out(rows, "reflect"), practices=_out(rows, "practice"),
+        ai_off=ai_off, reflections=_out(rows, "reflect"), practices=_out(rows, "practice"),
         reflect_tier=ext.reflect_tier, practice_tier=ext.practice_tier, guide=info,
     )
 
@@ -421,7 +426,7 @@ async def film_ai_start(tmdb_id: int, request: Request, response: Response, db: 
     g = _guide_of(db, ext)
     now = datetime.utcnow()
     # Cheap exits before anything that costs a TMDB call or a model call.
-    if ext.guide_off or not film_ai.can_generate() or film_pipeline.covers_every_kind(db, ext.id):
+    if ext.guide_off or not film_ai.can_generate(db) or film_pipeline.covers_every_kind(db, ext.id):
         return _ai_reply(g)
     if g is not None:
         if g.status in film_pipeline.TERMINAL:
@@ -1125,30 +1130,34 @@ def admin_set_ai_cap(body: schemas.AdminMonthlyCap, db: Session = Depends(get_db
 # ------------------------------------------------------------------ flag
 
 
-@router.get("/api/features", response_model=schemas.PublicFeatures)
+@router.get("/api/features", response_model=Dict[str, bool])
 def public_features(response: Response, db: Session = Depends(get_db)):
-    """What the site should show. Never cached: a switch must take effect now."""
+    """The flags the site reads ({"beyond_the_screen": true}). Never cached: a switch must take effect now."""
     response.headers["Cache-Control"] = NO_CACHE
-    return schemas.PublicFeatures(beyond_the_screen=features.beyond_enabled(db))
+    return features.public_flags(db)
 
 
-def _feature_state(db: Session) -> schemas.FeatureState:
-    return schemas.FeatureState(
-        enabled=features.beyond_enabled(db),
-        source=features.beyond_source(db),
-        default=features.beyond_default(),
+def _flag_out(db: Session, key: str) -> schemas.AdminFlag:
+    flag = features.FLAGS[key]
+    return schemas.AdminFlag(
+        key=key, label=flag.label, description=flag.description,
+        enabled=features.enabled(db, key), source=features.source(db, key), default=flag.default(),
     )
 
 
-@router.get("/api/admin/features/beyond-the-screen", response_model=schemas.FeatureState)
-def admin_get_feature(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    return _feature_state(db)
+@router.get("/api/admin/flags", response_model=List[schemas.AdminFlag])
+def admin_list_flags(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """Every feature flag, for the admin's Feature flags page."""
+    return [_flag_out(db, key) for key in features.FLAGS]
 
 
-@router.put("/api/admin/features/beyond-the-screen", response_model=schemas.FeatureState)
-def admin_set_feature(body: schemas.FeatureUpdate, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    features.set_beyond(db, body.enabled)
-    return _feature_state(db)
+@router.put("/api/admin/flags/{key}", response_model=schemas.AdminFlag)
+def admin_set_flag(key: str, body: schemas.AdminFlagUpdate, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    """True / False sets the flag; null goes back to the server's default."""
+    if key not in features.FLAGS:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such flag.")
+    features.set_flag(db, key, body.enabled)
+    return _flag_out(db, key)
 
 
 router.include_router(public)

@@ -977,6 +977,9 @@ class FilmPromptsResponse(BaseModel):
     client-side from /api/guide) is always offered beside it; a kind with no rows is Universal only."""
     # The film's own guide is off: the Universal guide only, and none is generated.
     guide_off: bool = False
+    # AI-started guides are off site-wide (the admin's flag): none is written, so the page doesn't ask for one,
+    # and a kind still at AI-started isn't sent.
+    ai_off: bool = False
     reflections: List[FilmPromptOut] = []
     practices: List[FilmPromptOut] = []
     reflect_tier: GuideTier = "ai"
@@ -1089,20 +1092,19 @@ class AdminFilmPromptUpdate(BaseModel):
     position: Optional[int] = None
 
 
-class PublicFeatures(BaseModel):
-    beyond_the_screen: bool
-
-
-class FeatureState(BaseModel):
+class AdminFlag(BaseModel):
+    """A feature flag as the admin's Feature flags page shows it (app/features.py)."""
+    key: str
+    label: str
+    description: str
     enabled: bool
-    # "admin": the portal's switch has been used. "default": nothing saved, so
-    # the server's BEYOND_THE_SCREEN_ENABLED applies.
+    # "admin": set in the admin. "default": the server's settings apply.
     source: Literal["admin", "default"]
     default: bool
 
 
-class FeatureUpdate(BaseModel):
-    # null clears the portal's switch and goes back to the server default.
+class AdminFlagUpdate(BaseModel):
+    # null clears the admin's choice: back to the server's default.
     enabled: Optional[bool] = None
 
 

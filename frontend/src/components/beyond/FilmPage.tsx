@@ -131,7 +131,7 @@ export function FilmPage({ tmdbId, films, onBackToCampfire, onOpenFilm, onOpenSt
         // Ask for an AI-started guide once the page is up, unless the film's
         // own guide already has both Reflect and Practice. The server decides
         // the rest (switch, cap, film settings); a plain answer means no.
-        if (!first.guide_off && first.guide.status !== 'published' && !coversBoth(first)) {
+        if (!first.guide_off && !first.ai_off && first.guide.status !== 'published' && !coversBoth(first)) {
           setAiRunning(true);
           startFilmAi(tmdbId)
             .catch(() => undefined)
@@ -159,7 +159,7 @@ export function FilmPage({ tmdbId, films, onBackToCampfire, onOpenFilm, onOpenSt
   // While the server is writing the guide (here or for someone else), look again.
   const preparing =
     load.kind === 'ready' && (guideComing(prompts?.guide.status) || aiRunning) && !(prompts && coversBoth(prompts)) &&
-    !prompts?.guide.hold && !gaveUp;
+    !prompts?.guide.hold && !prompts?.ai_off && !gaveUp;
   // Each look is also a nudge: asking the server to start the guide is safe to repeat, and carries on a
   // job that stopped part-way (a timeout, a lapsed lease) instead of waiting for the next visitor.
   const refresh = useCallback(

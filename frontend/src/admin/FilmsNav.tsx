@@ -3,15 +3,15 @@
 interface Props {
   /** The AI-started guides area is open (not a film). */
   active: boolean;
-  /** Whether visitors can see Go Beyond; null until known. */
-  live: boolean | null;
+  /** The "AI-started guides" flag; null until known. */
+  aiGuides: boolean | null;
   /** Films to review plus visitor notes nobody has dealt with yet. */
   waiting: number;
   onOpen: () => void;
 }
 
-export function FilmsNav({ active, live, waiting, onOpen }: Props) {
-  const status = live === null ? '' : live ? 'On for visitors' : 'Off for visitors';
+export function FilmsNav({ active, aiGuides, waiting, onOpen }: Props) {
+  const status = aiGuides === null ? '' : aiGuides ? '' : 'Off (Feature flags)';
   return (
     <section className="admin-picker admin-sb-nav" aria-label="AI-started guides">
       <h2 className="admin-section-title">AI-started guides</h2>

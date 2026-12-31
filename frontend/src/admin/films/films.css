@@ -31,32 +31,6 @@
   color: var(--text-muted);
 }
 
-.admin-portal .fa-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.admin-portal .fa-switch-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-}
-
-.admin-portal .fa-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  flex: none;
-}
-
-.admin-portal .fa-dot.is-on {
-  background: #2f9e5b;
-}
-
 .admin-portal .fa-tabs {
   align-self: flex-start;
 }

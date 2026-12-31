@@ -28,6 +28,13 @@ def notes(monkeypatch):
     return sent
 
 
+@pytest.fixture(autouse=True)
+def ai_guides_on():
+    """What the page is told about a guide being written, or written, assumes AI-started guides are on
+    (test_films.py covers them off). The client fixture turns them off again afterwards."""
+    settings.FILM_AI_ENABLED = True
+
+
 def open_film(client, db, tmdb_id=SPIRITED):
     client.get(f"/api/films/{tmdb_id}")
     return db.query(models.ExternalFilm).filter_by(tmdb_id=tmdb_id).one()

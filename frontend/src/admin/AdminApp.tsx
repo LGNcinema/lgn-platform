@@ -18,7 +18,8 @@ import { SITE_PAGES, SiteNav, type SitePage } from './SiteNav';
 import { FilmsAdmin } from './films/FilmsAdmin';
 import { needsPerson, type ReviewItem } from './films/filmsTypes';
 import { FilmsNav } from './FilmsNav';
-import { useBeyondFlag } from './films/useBeyondFlag';
+import { FlagsPanel, flagsSummary } from './flags/FlagsPanel';
+import { useFlags } from './flags/useFlags';
 import { FilmmakersPagePanel } from './panels/FilmmakersPagePanel';
 import { WitnessPanel } from './panels/WitnessPanel';
 import { AboutPanel } from './panels/AboutPanel';
@@ -143,7 +144,7 @@ export function AdminApp() {
   const [filmInboxNew, setFilmInboxNew] = useState(0);
   /** Films that need a person: held, failed review, or reported. */
   const [filmReviewWaiting, setFilmReviewWaiting] = useState(0);
-  const beyondFlag = useBeyondFlag(authState === 'in');
+  const flags = useFlags(authState === 'in');
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stayRef = useRef<HTMLButtonElement | null>(null);
@@ -651,7 +652,7 @@ export function AdminApp() {
             <FilmsNav
               active={filmsArea && selectedFilm === null}
               waiting={filmInboxNew + filmReviewWaiting}
-              live={beyondFlag.state ? beyondFlag.state.enabled : null}
+              aiGuides={flags.on('ai_guides')}
               onOpen={() => goFilms('/admin/films/review')}
             />
             <SiteNav
@@ -659,6 +660,7 @@ export function AdminApp() {
               waitingRequests={waitingRequests}
               waitingFeedback={waitingFeedback}
               waitingReports={waitingReports}
+              flagsSub={flagsSummary(flags)}
               onOpen={(page) => {
                 if (sitePage === page) return;
                 runGuarded('Leaving this page will discard them.', () => {
@@ -671,7 +673,7 @@ export function AdminApp() {
           <main className="admin-main">
             {filmsArea ? (
               <FilmsAdmin
-                flag={beyondFlag}
+                flags={flags}
                 inboxNew={filmInboxNew}
                 reviewWaiting={filmReviewWaiting}
                 onChanged={() => {
@@ -719,6 +721,10 @@ export function AdminApp() {
               <div className="admin-panel">
                 <SaveAllBar />
                 <GuidePanel />
+              </div>
+            ) : sitePage === 'flags' ? (
+              <div className="admin-panel">
+                <FlagsPanel flags={flags} />
               </div>
             ) : sitePage === 'feedback' ? (
               <div className="admin-panel">

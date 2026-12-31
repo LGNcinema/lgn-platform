@@ -1285,7 +1285,7 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
         raise HTTPException(status_code=422, detail=f"Choose what feels off, or suggest a better {noun}.")
     if feedback.tmdb_id is not None:
         # Any other film (Beyond the Screen): gone with the feature, like its pages.
-        if not features.beyond_enabled(db):
+        if not features.enabled(db, features.BEYOND):
             raise HTTPException(status_code=404, detail="Not found.")
         capsule_id, film_title = None, _clean(feedback.film_title)
     else:
@@ -1540,7 +1540,7 @@ def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
     if feedback.tmdb_id is not None:
         # Any other film (Beyond the Screen): gone with the feature, like its pages.
-        if not features.beyond_enabled(db):
+        if not features.enabled(db, features.BEYOND):
             raise HTTPException(status_code=404, detail="Not found.")
         capsule_id, tmdb_id, film_title = None, feedback.tmdb_id, _clean(feedback.film_title)
     else:

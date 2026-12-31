@@ -36,7 +36,7 @@ import time
 from typing import Optional
 
 import anthropic
-from app import film_ai, film_eligibility, film_llm, film_pipeline, film_prompt_store, models, notify, tmdb
+from app import features, film_ai, film_eligibility, film_llm, film_pipeline, film_prompt_store, models, notify, tmdb
 from app.config import settings
 from app.database import SessionLocal
 
@@ -246,10 +246,11 @@ def cmd_doctor(args) -> None:
         line("ok", "TMDB token", "set: real films (the model gets title, year, director and a short overview)")
     else:
         line("note", "TMDB token", "not set: films come from the built-in samples")
-    switched = film_ai.ai_enabled()
+    switched = features.FLAGS[features.AI_GUIDES].default()
     line("note", "AI switch (site)",
          ("on" if settings.FILM_AI_ENABLED else "on (unset means on in development)") if switched
          else "off, so a film page won't start a job (this tool ignores the switch)")
+    line("note", "", "the admin's Feature flags > AI-started guides overrides this default, per database")
 
     chosen = {}
     for step in ("research", "writing", "review"):
