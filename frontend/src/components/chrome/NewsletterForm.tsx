@@ -6,8 +6,9 @@ type Status = 'idle' | 'sending' | 'done';
 /**
  * The footer's newsletter signup (UX's mock, 2026-12). It goes through our API
  * to Givebutter's contacts (backend app/givebutter.py), which feed the donor
- * records and the monthly email. The form stays once sent, emptied, with the
- * thank-you beside its button (Justin, 2026-12).
+ * records and the monthly email. Once sent, the fields are emptied and the
+ * thank-you takes the button's place (Karson, 2027-01) until the page is
+ * refreshed or someone types in the form again.
  */
 export function NewsletterForm({ onOpenLegal }: { onOpenLegal: () => void }) {
   const [first, setFirst] = useState('');
@@ -68,9 +69,11 @@ export function NewsletterForm({ onOpenLegal }: { onOpenLegal: () => void }) {
         </div>
         {field('Email address', email, setEmail, 'email', 'email')}
         <div className="newsletter-submit">
-          <button type="submit" className="lgn-btn" disabled={status === 'sending'}>
-            Sign up
-          </button>
+          {status !== 'done' && (
+            <button type="submit" className="lgn-btn" disabled={status === 'sending'}>
+              Sign up
+            </button>
+          )}
           <p role="status">{status === 'done' && <>Thank you. You&rsquo;re signed up.</>}</p>
         </div>
         <p className="newsletter-hint" role="alert">
