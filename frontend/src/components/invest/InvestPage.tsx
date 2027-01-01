@@ -14,11 +14,11 @@ interface Props {
 type Row = { key: string; title: string; body?: ReactNode };
 
 /**
- * Invest. Figma "INVEST": the title on the left; on the right an intro and
- * three ruled rows -- Build, Share, Give -- all closed to start (UX). Under
- * Give, always in view, the giving form (Karson, 2026-12). The text is the
- * admin's (Site pages > Invest).
- * Phones: the same, in one column.
+ * Invest. Figma "INVEST": the title on the left with the giving form under it
+ * (Karson, 2027-01); on the right an intro and three ruled rows -- Build,
+ * Share, Give -- all closed to start (UX). The text is the admin's (Site
+ * pages > Invest).
+ * Phones: one column, the form after the rows.
  */
 export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
   const [open, setOpen] = useState<string | null>(null);
@@ -98,8 +98,9 @@ export function InvestPage({ onOpenStoryboard, onOpenFilmmakers }: Props) {
             </section>
           );
         })}
-        <GiveWidget />
       </div>
+
+      <GiveWidget />
     </div>
   );
 }

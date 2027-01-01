@@ -1,12 +1,14 @@
 /* Invest. Figma "INVEST", at 1920:
-   - left (x=40): "Invest" in the 48 size (now 36px);
+   - left (x=40): "Invest" in the 48 size (now 36px), the giving form under it;
    - right (from the 660 line): the two-line intro, then Build / Share / Give
      as ruled rows with names in the 48 size and a 14px caret; an open row's
-     copy, bullet list and button below its name. Then the giving form. */
+     copy, bullet list and button below its name. */
 
 .invest {
   display: grid;
   grid-template-columns: calc(50% - 300 * var(--dp)) minmax(0, 1fr);
+  /* The title, then the form: opening a row doesn't move it. */
+  grid-template-rows: auto 1fr;
   align-items: start;
   padding: calc(190 * var(--vdp)) var(--grid-margin) calc(120 * var(--vdp));
   color: var(--primary);
@@ -22,12 +24,39 @@
 
 /* Stops where the About pages, legal and For filmmakers do (x 660..1570). */
 .invest-main {
+  grid-area: 1 / 2 / span 2;
   min-width: 0;
   max-width: calc(910 * var(--dp));
 }
 
 .invest-row {
   border-top: 1px solid var(--rule);
+}
+
+/* The giving form in the left column: the form in its panel, the details
+   under it. */
+.invest > .give {
+  width: max(calc(480 * var(--dp)), 320px);
+  max-width: calc(100% - 20px);
+  margin-top: calc(48 * var(--vdp));
+}
+
+@media (min-width: 1025px) {
+  .invest .give-panel {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+
+  .invest .give-form {
+    padding: 20px;
+    background: var(--panel);
+  }
+
+  .invest .give-details {
+    margin-top: 40px;
+    gap: 20px;
+  }
 }
 
 /* The intro: its first line level with "Invest" beside it (capital tops
@@ -104,12 +133,18 @@
 
 @media (max-width: 1024px) {
   .invest {
-    grid-template-columns: 1fr;
-    row-gap: 40px;
+    display: block;
   }
 
   .invest-main {
     max-width: none;
+    margin-top: 40px;
+  }
+
+  .invest > .give {
+    width: auto;
+    max-width: none;
+    margin-top: 0;
   }
 }
 
@@ -127,6 +162,12 @@
   width: 100%;
   /* The intro close under "Invest" (UX, 2026-12). */
   margin-top: 32px;
+}
+
+:root[data-client='mobile'] .invest > .give {
+  width: 100%;
+  max-width: none;
+  margin-top: 0;
 }
 
 :root[data-client='mobile'] .invest-intro p {
