@@ -36,8 +36,10 @@
 /* The giving form in the left column: the form in its panel, the details
    under it. */
 .invest > .give {
-  width: max(calc(480 * var(--dp)), 320px);
-  max-width: calc(100% - 20px);
+  width: calc(480 * var(--dp));
+  /* At least 64px clear of the rows on a laptop, until the form would get
+     too narrow. */
+  max-width: max(calc(100% - 64px), min(280px, 100% - 20px));
   margin-top: calc(48 * var(--vdp));
 }
 
