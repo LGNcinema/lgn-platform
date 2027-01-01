@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '../adminClient';
 import { Alert, DeleteControl, Note, PanelHead } from './Fields';
+import { aboutQuery, type FilmAbout } from './QuestionFeedbackPanel';
 
 type Status = 'new' | 'replied' | 'closed';
 
@@ -15,6 +16,7 @@ interface FilmmakerRequest {
   film_title: string;
   film_year: string | null;
   capsule_id: number | null;
+  tmdb_id: number | null;
   role: 'director' | 'writer' | 'producer' | 'cast-crew';
   name: string;
   email: string;
@@ -41,21 +43,23 @@ const STATUSES: { id: Status; label: string }[] = [
 interface Props {
   /** Called after a change, so the sidebar's waiting count refreshes. */
   onReviewed: () => void;
+  /** One story's or film's only, on its Submissions tab. */
+  about?: FilmAbout;
 }
 
-export function FilmmakerRequestsPanel({ onReviewed }: Props) {
+export function FilmmakerRequestsPanel({ onReviewed, about }: Props) {
   const [items, setItems] = useState<FilmmakerRequest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Status | 'all'>('new');
 
   const load = useCallback(async () => {
     try {
-      setItems(await adminFetch<FilmmakerRequest[]>('/api/admin/filmmaker-requests'));
+      setItems(await adminFetch<FilmmakerRequest[]>(`/api/admin/filmmaker-requests${aboutQuery(about)}`));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Requests could not be loaded.');
     }
-  }, []);
+  }, [about?.capsuleId, about?.tmdbId]);
 
   useEffect(() => {
     void load();
@@ -151,6 +155,14 @@ function RequestCard({ request, onChanged }: { request: FilmmakerRequest; onChan
             <dt>LGN story</dt>
             <dd>
               <a href={`/admin/capsules/${request.capsule_id}/film`}>Open story {request.capsule_id}</a>
+            </dd>
+          </>
+        )}
+        {request.tmdb_id && (
+          <>
+            <dt>Go Beyond film</dt>
+            <dd>
+              <a href={`/admin/films/${request.tmdb_id}/film`}>Open the film (TMDB {request.tmdb_id})</a>
             </dd>
           </>
         )}

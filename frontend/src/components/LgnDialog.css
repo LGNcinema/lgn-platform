@@ -102,3 +102,37 @@
   margin: -10px -10px 0 0;
   padding: 10px;
 }
+
+/* The inline variant: the same panel over its container (a film's still, say), centred, with no backdrop. Each
+   use sets its width, as the modal ones do. */
+.lgn-dialog.lgn-dialog--inline {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: fit-content;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  margin: auto;
+}
+
+/* Phones: not a full-screen sheet (that would take the whole page for news that needn't stop anyone): the
+   panel sits in the page, under its container. */
+:root[data-client='mobile'] .lgn-dialog.lgn-dialog--inline {
+  position: static;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 16px 0 0;
+  overflow: visible;
+}
+
+:root[data-client='mobile'] .lgn-dialog--inline .lgn-dialog-inner {
+  min-height: 0;
+  padding: 21px 20px 25px;
+}
+
+:root[data-client='mobile'] .lgn-dialog--inline .lgn-dialog-bar + * {
+  margin-top: 24px;
+}

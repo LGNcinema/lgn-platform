@@ -7,6 +7,8 @@ export interface PickedFilm {
   year: string;
   /** Set when the film is one of LGN's published stories. */
   capsuleId?: number;
+  /** Set when it is another film, chosen from the film search (TMDB). */
+  tmdbId?: number;
 }
 
 interface Props {

@@ -1,15 +1,17 @@
 /**
- * ReflectPanel -- the story's Reflect tab: its version (AI-started, LGN or
- * Filmmaker), then Self / Neighbor / World, each holding as many questions as
- * you add; Universal (Site pages) is always offered beside it. The first question in each is the featured one. Visitors write
- * their answers privately on the site.
+ * ReflectPanel -- a story's or film's Reflect tab: its version (AI-started,
+ * LGN or Filmmaker), then Self / Neighbor / World, each holding as many
+ * questions as you add; Universal (Site pages) is always offered beside it.
+ * The first question in each is the featured one. Visitors write their
+ * answers privately on the site.
  */
-import type { Dimension, Reflection } from '../../types';
+import type { Dimension } from '../../types';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { ListPanel, Note, PanelHead, Section } from './Fields';
 import type { ListFieldSpec, PanelProps } from './Fields';
 import { str } from './formState';
 import { GuideVersionField } from './GuideVersionField';
+import type { GuideOwner, GuideRow } from './guideOwner';
 
 type QuestionDraft = { content: string };
 
@@ -25,13 +27,13 @@ const FIELDS: ListFieldSpec<QuestionDraft>[] = [
 
 const BLANK: QuestionDraft = { content: '' };
 
-const toDraft = (item: Reflection): QuestionDraft => ({ content: str(item.content) });
+const toDraft = (item: GuideRow): QuestionDraft => ({ content: str(item.content) });
 
-export function ReflectPanel({ capsule, onSaved }: PanelProps) {
-  const inGroup = (key: Dimension) => capsule.reflections.filter((r) => r.dimension === key);
+export function ReflectPanel({ owner, onSaved }: { owner: GuideOwner; onSaved: PanelProps['onSaved'] }) {
+  const inGroup = (key: Dimension) => owner.reflections.filter((r) => r.dimension === key);
   // Written before Self / Neighbor / World existed and never tagged: shown so
   // nothing is lost, until it is moved or deleted.
-  const untagged = capsule.reflections.filter((r) => !r.dimension);
+  const untagged = owner.reflections.filter((r) => !r.dimension);
 
   return (
     <div className="apnl">
@@ -41,16 +43,16 @@ export function ReflectPanel({ capsule, onSaved }: PanelProps) {
       />
 
       <Section>
-        <GuideVersionField capsule={capsule} section="reflect" onSaved={onSaved} />
+        <GuideVersionField owner={owner} section="reflect" onSaved={onSaved} />
       </Section>
 
       {DIMENSIONS.map(({ key, label }) => (
         <Section key={key} title={label}>
-          <ListPanel<Reflection, QuestionDraft>
-            capsuleId={capsule.id}
+          <ListPanel<GuideRow, QuestionDraft>
+            createPath={owner.createPath('reflect')}
             items={inGroup(key)}
             singular={`${label} question`}
-            collection="reflections"
+            collection={owner.collection('reflect')}
             fields={FIELDS}
             toDraft={toDraft}
             blank={BLANK}

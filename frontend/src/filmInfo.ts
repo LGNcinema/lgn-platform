@@ -26,13 +26,18 @@ export const splitLines = (value?: string | null): string[] =>
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
-/** "1h 43m" from a runtime in seconds. */
-function formatRuntime(seconds?: number): string | null {
-  if (!seconds || seconds <= 0) return null;
-  const minutes = Math.round(seconds / 60);
+/** "1h 43m" from a runtime in minutes ("43m" under an hour). The one runtime format: a story's
+ *  video and an outside film's TMDB runtime are written the same. */
+export function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+/** "1h 43m" from a runtime in seconds. */
+function formatRuntime(seconds?: number): string | null {
+  if (!seconds || seconds <= 0) return null;
+  return formatMinutes(Math.round(seconds / 60));
 }
 
 /** The film's details under the tabs: year, director, runtime, then its

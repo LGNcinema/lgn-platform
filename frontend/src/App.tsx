@@ -18,7 +18,10 @@ import { hasBehindTheScenes, StoryBehind } from './components/campfire/StoryBehi
 import { StoryReflect } from './components/campfire/StoryReflect';
 import { StoryPractice } from './components/campfire/StoryPractice';
 import { Storyboard } from './components/campfire/Storyboard';
-import { StoryboardStrip, type StoryTags } from './components/campfire/StoryboardStrip';
+import { StoryboardStrip, storyStrip, type StoryTags } from './components/campfire/StoryboardStrip';
+import { FilmPage } from './components/beyond/FilmPage';
+import { CareNote } from './components/campfire/CareNote';
+import { fetchFeatures } from './components/beyond/features';
 import { VALID_STORY_SECTIONS, type StorySection } from './components/campfire/campfire';
 import type { CapsuleDetail, CapsuleSummary, GemeTuning } from './types';
 import { API_URL } from './api';
@@ -49,8 +52,8 @@ const GridOverlay = ({ cols, rows }: { cols: number; rows: number }) => (
 
 // `capsule` is a single story's page; `campfire` is the hub listing them. The
 // backend still calls stories capsules, and so does this view name.
-const VALID_VIEWS = ['campfire', 'capsule', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers', 'legal'] as const;
-const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs'] as const;
+const VALID_VIEWS = ['campfire', 'capsule', 'storyboard', 'timeline', 'about', 'invest', 'for-filmmakers', 'legal', 'film'] as const;
+const VALID_ABOUT_SUBVIEWS = ['life-numbers', 'lgn-cinema', 'people', 'faqs', 'credits'] as const;
 
 /**
  * Views that open in a theme other than light. Everything absent from this map
@@ -74,6 +77,11 @@ function App() {
     const viewParam = new URLSearchParams(window.location.search).get('view');
     return (VALID_VIEWS as readonly string[]).includes(viewParam || '') ? (viewParam as typeof VALID_VIEWS[number]) : 'campfire';
   });
+  // Beyond the Screen: which outside film (TMDB id) the film view shows.
+  const [filmId, setFilmId] = useState<number | null>(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('tmdb'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
   const [aboutSubView, setAboutSubView] = useState<AboutSubView>(() => {
     const subParam = new URLSearchParams(window.location.search).get('sub');
     return (VALID_ABOUT_SUBVIEWS as readonly string[]).includes(subParam || '') ? (subParam as typeof VALID_ABOUT_SUBVIEWS[number]) : 'life-numbers';
@@ -91,6 +99,8 @@ function App() {
   activeCapsuleIdRef.current = activeCapsule?.id ?? null;
   const [allCapsules, setAllCapsules] = useState<CapsuleSummary[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  /** Beyond the Screen on or off (an admin switch); null until the server has said. */
+  const [beyondOn, setBeyondOn] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Determine if we are in a development environment or debugging mode
@@ -243,11 +253,25 @@ function App() {
     fetchData(Number.isInteger(story) && story > 0 ? story : undefined);
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchFeatures(controller.signal).then((f) => {
+      if (!controller.signal.aborted) setBeyondOn(f.beyondTheScreen);
+    });
+    return () => controller.abort();
+  }, []);
+
+  // A link to the Credits tab means nothing while there is nothing to credit
+  // (Beyond the Screen off): land on the first tab, not an empty page.
+  useEffect(() => {
+    if (beyondOn === false && aboutSubView === 'credits') setAboutSubView('life-numbers');
+  }, [beyondOn, aboutSubView]);
+
   /* ---- the URL <-> page sync ----
    * Every navigation writes the page into the address bar, so a refresh
    * reopens it and Back/Forward step through pages. Only our own keys are
    * touched; testing params (?theme=, ?grid=, ?modal=, ...) are left as-is. */
-  const NAV_KEYS = ['view', 'sub', 'story', 'section', 'action'];
+  const NAV_KEYS = ['view', 'sub', 'story', 'section', 'action', 'tmdb'];
   const navSearch = (() => {
     const params = new URLSearchParams(window.location.search);
     // While a story is still loading, keep the ?story= already in the URL --
@@ -262,6 +286,7 @@ function App() {
       if (story) params.set('story', story);
     }
     if (currentView === 'capsule') params.set('section', storySection);
+    if (currentView === 'film' && filmId) params.set('tmdb', String(filmId));
     const query = params.toString();
     return query ? `?${query}` : '';
   })();
@@ -286,7 +311,9 @@ function App() {
       const sub = params.get('sub');
       const section = params.get('section');
       const story = Number(params.get('story'));
+      const tmdb = Number(params.get('tmdb'));
       restoringFromHistory.current = true;
+      setFilmId(Number.isInteger(tmdb) && tmdb > 0 ? tmdb : null);
       setCurrentView((VALID_VIEWS as readonly string[]).includes(view) ? (view as SiteView) : 'campfire');
       if ((VALID_ABOUT_SUBVIEWS as readonly string[]).includes(sub || '')) {
         setAboutSubView(sub as typeof VALID_ABOUT_SUBVIEWS[number]);
@@ -308,6 +335,12 @@ function App() {
 
   const handleCapsuleSelect = (id: number) => {
     fetchData(id);
+  };
+
+  /** Open the page for any other film, by its TMDB id. */
+  const openFilm = (tmdbId: number) => {
+    setFilmId(tmdbId);
+    setCurrentView('film');
   };
 
   /** Open one story's page, loading it first if it isn't the one on screen. */
@@ -340,7 +373,7 @@ function App() {
   };
 
   const renderActiveView = () => {
-    if (loading) {
+    if (loading || beyondOn === null) {
       return (
         <div className="loading-container">
           <div className="spinner"></div>
@@ -368,6 +401,8 @@ function App() {
             stories={allCapsules}
             theme={theme}
             onOpenStory={(id) => openStory(id)}
+            onOpenFilm={openFilm}
+            beyondEnabled={beyondOn}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
             onOpenAbout={(sub) => {
               setAboutSubView(sub);
@@ -401,17 +436,19 @@ function App() {
             gemeTuning={gemeTuning}
             gemeTuningVersion={gemeTuningVersion}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
+            notice={activeCapsule.care_note_shown ? <CareNote words={activeCapsule.care_note} /> : undefined}
             leftFoot={
               <StoryFoot
-                capsule={activeCapsule}
+                interviewUrl={activeCapsule.spark_url}
                 onOpenMaking={hasBehindTheScenes(activeCapsule) ? () => setStorySection('making') : undefined}
               />
             }
             storyboard={
               <StoryboardStrip
                 key={activeCapsule.id}
-                capsule={activeCapsule}
+                film={storyStrip(activeCapsule)}
                 films={allCapsules}
+                filmSearch={beyondOn === true}
                 section={storySection}
                 adding={addingStory}
                 onAdding={setAddingStory}
@@ -432,12 +469,37 @@ function App() {
         );
       }
 
+      case 'film':
+        // Switched off, or a bad or missing ?tmdb=: nothing to show, so back to
+        // the landing page (an old link to a film page lands there when the
+        // feature is off).
+        if (!beyondOn || !filmId) {
+          setTimeout(() => setCurrentView('campfire'), 0);
+          return null;
+        }
+        return (
+          <FilmPage
+            key={filmId}
+            tmdbId={filmId}
+            films={allCapsules}
+            onBackToCampfire={() => setCurrentView('campfire')}
+            onOpenFilm={openFilm}
+            onOpenStory={(id) => openStory(id)}
+            onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
+            onClaimGuide={(film) => {
+              setClaimFilm(film);
+              setCurrentView('for-filmmakers');
+            }}
+          />
+        );
+
       case 'storyboard':
         return (
           <Storyboard
             capsule={activeCapsule}
             films={allCapsules}
             onOpenFilm={(id) => openStory(id)}
+            filmSearch={beyondOn === true}
           />
         );
 
@@ -445,10 +507,10 @@ function App() {
         return <WitnessPage />;
 
       case 'for-filmmakers':
-        return <FilmmakersPage key={claimFilm?.capsuleId ?? 0} films={allCapsules} initialFilm={claimFilm} />;
+        return <FilmmakersPage key={claimFilm?.capsuleId ?? claimFilm?.tmdbId ?? 0} films={allCapsules} initialFilm={claimFilm} filmSearch={beyondOn === true} />;
 
       case 'about':
-        return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} />;
+        return <AboutPage sub={aboutSubView} onSelect={setAboutSubView} showCredits={beyondOn === true} />;
 
       case 'legal':
         return <LegalPage />;
@@ -473,7 +535,7 @@ function App() {
       )}
 
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
-      <main className={['campfire', 'capsule', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers', 'legal'].includes(currentView) ? '' : 'container'}>
+      <main className={['campfire', 'capsule', 'film', 'storyboard', 'invest', 'timeline', 'about', 'for-filmmakers', 'legal'].includes(currentView) ? '' : 'container'}>
         {renderActiveView()}
       </main>
 

@@ -10,7 +10,11 @@ type Send = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 interface Props {
-  capsuleId: number;
+  /** A monthly story... */
+  capsuleId?: number;
+  /** ...or any other film, by its TMDB id (with its title as shown). */
+  tmdbId?: number;
+  filmTitle?: string;
   section: Section;
   /** "Made this film? Claim its guide >": For filmmakers, this film chosen. */
   onClaimGuide?: () => void;
@@ -35,7 +39,7 @@ export function ImproveSection(props: Props) {
   );
 }
 
-function ImproveSectionDialog({ capsuleId, section, onClaimGuide, onClose }: Props & { onClose: () => void }) {
+function ImproveSectionDialog({ capsuleId, tmdbId, filmTitle, section, onClaimGuide, onClose }: Props & { onClose: () => void }) {
   const [send, setSend] = useState<Send>({ kind: 'idle' });
   const clearError = () => setSend((s) => (s.kind === 'error' ? { kind: 'idle' } : s));
 
@@ -53,7 +57,9 @@ function ImproveSectionDialog({ capsuleId, section, onClaimGuide, onClose }: Pro
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          capsule_id: capsuleId,
+          capsule_id: capsuleId ?? null,
+          tmdb_id: tmdbId ?? null,
+          film_title: filmTitle ?? null,
           section,
           message,
           source: String(data.get('source') ?? '').trim() || null,

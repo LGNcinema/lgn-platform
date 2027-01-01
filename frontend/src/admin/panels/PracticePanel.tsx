@@ -1,14 +1,15 @@
 /**
- * PracticePanel -- the story's Practice tab: its version (AI-started, LGN or
- * Filmmaker), then one practice each for Self / Neighbor / World, with
+ * PracticePanel -- a story's or film's Practice tab: its version (AI-started,
+ * LGN or Filmmaker), then one practice each for Self / Neighbor / World, with
  * optional tips. Universal (Site pages) is always offered beside it.
  */
-import type { Dimension, Practice } from '../../types';
+import type { Dimension } from '../../types';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { ListPanel, PanelHead, Section } from './Fields';
 import type { ListFieldSpec, PanelProps } from './Fields';
 import { str } from './formState';
 import { GuideVersionField } from './GuideVersionField';
+import type { GuideOwner, GuideRow } from './guideOwner';
 
 type PracticeDraft = { steps: string; tips: string };
 
@@ -32,10 +33,10 @@ const FIELDS: ListFieldSpec<PracticeDraft>[] = [
 
 const BLANK: PracticeDraft = { steps: '', tips: '' };
 
-const toDraft = (item: Practice): PracticeDraft => ({ steps: str(item.steps), tips: str(item.tips) });
+const toDraft = (item: GuideRow): PracticeDraft => ({ steps: str(item.steps), tips: str(item.tips) });
 
-export function PracticePanel({ capsule, onSaved }: PanelProps) {
-  const inGroup = (key: Dimension) => capsule.practices.filter((p) => p.dimension === key);
+export function PracticePanel({ owner, onSaved }: { owner: GuideOwner; onSaved: PanelProps['onSaved'] }) {
+  const inGroup = (key: Dimension) => owner.practices.filter((p) => p.dimension === key);
 
   return (
     <div className="apnl">
@@ -45,16 +46,16 @@ export function PracticePanel({ capsule, onSaved }: PanelProps) {
       />
 
       <Section>
-        <GuideVersionField capsule={capsule} section="practice" onSaved={onSaved} />
+        <GuideVersionField owner={owner} section="practice" onSaved={onSaved} />
       </Section>
 
       {DIMENSIONS.map(({ key, label }) => (
         <Section key={key} title={label}>
-          <ListPanel<Practice, PracticeDraft>
-            capsuleId={capsule.id}
+          <ListPanel<GuideRow, PracticeDraft>
+            createPath={owner.createPath('practice')}
             items={inGroup(key)}
             singular={`${label} practice`}
-            collection="practices"
+            collection={owner.collection('practice')}
             fields={FIELDS}
             toDraft={toDraft}
             blank={BLANK}

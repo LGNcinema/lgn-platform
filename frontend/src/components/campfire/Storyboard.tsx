@@ -34,6 +34,8 @@ interface Props {
   films: CapsuleSummary[];
   /** "Watch with us": open a film's page. */
   onOpenFilm: (capsuleId: number) => void;
+  /** The film search is open (Go Beyond is on for visitors): the form tags any film with it. */
+  filmSearch?: boolean;
 }
 
 /** The form's limit ("UP TO 500 WORDS"); the server's own cap is 5,000 characters. */
@@ -110,7 +112,7 @@ const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).leng
  * appears; the visitor's own show in the meantime, marked with where they
  * stand.
  */
-export function Storyboard({ capsule, films, onOpenFilm }: Props) {
+export function Storyboard({ capsule, films, onOpenFilm, filmSearch = false }: Props) {
   const ordered = useMemo(() => storiesInOrder(films), [films]);
   // Every LGN film's stories, and those about any other film.
   const { load, all, addMine, removeMine } = useStories(ordered, true);
@@ -291,6 +293,7 @@ export function Storyboard({ capsule, films, onOpenFilm }: Props) {
         open={formOpen}
         films={ordered}
         initialFilm={formFilm}
+        filmSearch={filmSearch}
         onClose={() => setFormOpen(false)}
         onShared={(filmId, entry) => {
           addMine(filmId, entry);
@@ -585,16 +588,21 @@ function ReportStoryDialog({ open, storyId, onClose }: { open: boolean; storyId:
 
 /* ----------------------------------------------------------------- form */
 
-/** One of LGN's published films as the form's film, or null (OTHER_FILMS). */
-function lgnFilm(films: CapsuleSummary[], id: number): PickedFilm | null {
-  const f = films.find((x) => x.id === id);
+/** The film the form opens on: one of LGN's published films by id (or none, OTHER_FILMS), or a Go Beyond
+ *  film as it is (from its page). */
+function startFilm(films: CapsuleSummary[], film: number | PickedFilm): PickedFilm | null {
+  if (typeof film !== 'number') return film;
+  const f = films.find((x) => x.id === film);
   return f ? { title: f.title, year: '', capsuleId: f.id } : null;
 }
 
 interface AddProps {
   open: boolean;
   films: CapsuleSummary[];
-  initialFilm: number;
+  /** An LGN film's id (OTHER_FILMS: none), or a Go Beyond film. Keep it stable across renders. */
+  initialFilm: number | PickedFilm;
+  /** The film search (LGN's stories, then any TMDB film) is open: tag films with it. */
+  filmSearch?: boolean;
   /** Opened from a film's guide: the tab and the circle already tagged. */
   initialEngagement?: Engagement | null;
   initialFocus?: Dimension | null;
@@ -610,10 +618,10 @@ interface AddProps {
  * in sections -- the film tag (the story's LGN film, plus any others), the
  * optional engagement and focus tags, the entry itself, and the author's info.
  */
-export function AddStoryDialog({ open, films, initialFilm, initialEngagement = null, initialFocus = null, initialText = '', onClose, onShared }: AddProps) {
+export function AddStoryDialog({ open, films, initialFilm, filmSearch = false, initialEngagement = null, initialFocus = null, initialText = '', onClose, onShared }: AddProps) {
   // The story's own film -- one of LGN's or any other (Karson, 2026-12) --
   // and any more films tagged.
-  const [film, setFilm] = useState<PickedFilm | null>(() => lgnFilm(films, initialFilm));
+  const [film, setFilm] = useState<PickedFilm | null>(() => startFilm(films, initialFilm));
   const [others, setOthers] = useState<PickedFilm[]>([]);
   const [picking, setPicking] = useState(false);
   const [engagement, setEngagement] = useState<Engagement | null>(null);
@@ -645,7 +653,7 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
       const last = carried.current;
       carried.current = initialText;
       setDraft((prev) => (!prev.trim() || prev === last ? initialText : prev));
-      setFilm(lgnFilm(films, initialFilm));
+      setFilm(startFilm(films, initialFilm));
       setOthers([]);
       setPicking(false);
       setEngagement(initialEngagement);
@@ -660,10 +668,9 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
     setPicking(false);
     // The first film picked, LGN's or not, is the story's own; the rest are tags.
     if (!film) return setFilm(picked);
-    if (picked.title === film.title && picked.capsuleId === film.capsuleId) return;
-    setOthers((prev) =>
-      prev.some((o) => o.title === picked.title && o.capsuleId === picked.capsuleId) ? prev : [...prev, picked].slice(0, 4),
-    );
+    const same = (a: PickedFilm, b: PickedFilm) => a.title === b.title && a.capsuleId === b.capsuleId && a.tmdbId === b.tmdbId;
+    if (same(picked, film)) return;
+    setOthers((prev) => (prev.some((o) => same(o, picked)) ? prev : [...prev, picked].slice(0, 4)));
   };
 
   const handlePhoto = async (file: File | undefined) => {
@@ -696,7 +703,9 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
       const place = city.trim() || undefined;
       const cropped = photo ? await cropPhoto(photo, crop) : null;
       const receipt = await submitStory({
-        ...(film.capsuleId ? { capsule_id: film.capsuleId } : { film_title: film.title, film_year: film.year || undefined }),
+        ...(film.capsuleId
+          ? { capsule_id: film.capsuleId }
+          : { film_title: film.title, film_year: film.year || undefined, tmdb_id: film.tmdbId }),
         content,
         author_name: author,
         author_last_name: lastName.trim(),
@@ -720,7 +729,7 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
         photo: cropped,
         created_at: receipt.created_at,
         status: receipt.status,
-        ...(film.capsuleId ? {} : { film_title: film.title, film_year: film.year || null }),
+        ...(film.capsuleId ? {} : { film_title: film.title, film_year: film.year || null, tmdb_id: film.tmdbId ?? null }),
       });
       setDraft('');
       setPhoto(null);
@@ -768,6 +777,7 @@ export function AddStoryDialog({ open, films, initialFilm, initialEngagement = n
             <p className="form-prompt">*Find and tag the film you’d like to reference in your post.</p>
             {(!film || picking) && (
               <LgnFilmChooser
+                search={filmSearch}
                 note="Tagging any film is on its way."
                 films={films}
                 exclude={[film?.capsuleId, ...others.map((o) => o.capsuleId)].filter((id): id is number => id !== undefined)}

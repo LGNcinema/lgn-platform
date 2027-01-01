@@ -18,7 +18,7 @@
 
       "functions": {
         "app/main.py": {
-          "maxDuration": 60,
+          "maxDuration": 300,
           "excludeFiles": "{app/design/**,app/inspect_*.py,app/parse_all_figma.py,inspect_json.py,.venv/**,**/__pycache__/**}"
         }
       }

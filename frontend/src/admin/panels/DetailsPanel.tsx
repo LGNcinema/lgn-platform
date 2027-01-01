@@ -1,5 +1,6 @@
-/** DetailsPanel -- the story's identity, publishing / scheduling, and its
- *  home page card (poster, and the teaser before release). Each card saves on
+/** DetailsPanel -- the story's identity (and its film on TMDB), publishing /
+ *  scheduling, whether its own guide shows, its note of care, and its home
+ *  page card (poster, and the teaser before release). Each card saves on
  *  its own. ("Before the film" and the Beyond the Screen link are on the Watch
  *  tab: see StoryFieldsForm.) */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -33,6 +34,7 @@ import {
 } from './Fields';
 import type { PanelProps } from './Fields';
 import { BtsPhotos } from './BtsPhotos';
+import { CareNoteSection, GuideSwitch, TmdbLinkSection } from './SharedSettings';
 import { StoryFieldsForm } from './StoryFieldsForm';
 import { orNull, str, useEditState, useSaveState } from './formState';
 
@@ -365,6 +367,8 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
         />
       </Section>
 
+      <TmdbLinkSection capsuleId={capsule.id} tmdbId={capsule.tmdb_id ?? null} onSaved={onSaved} />
+
       <Section title="Publishing">
         <div className="apnl-publish-state">
           <StatusPill state={serverState} />
@@ -437,6 +441,14 @@ export function DetailsPanel({ capsule, onSaved }: PanelProps) {
 
         <SaveBar dirty={dirty} save={save} onSave={handleSave} onReset={reset} errorId={errorId} />
       </Section>
+
+      <GuideSwitch off={capsule.guide_off === true} path={`/api/admin/capsules/${capsule.id}`} noun="story" onSaved={onSaved} />
+      <CareNoteSection
+        shown={capsule.care_note_shown === true}
+        words={capsule.care_note}
+        path={`/api/admin/capsules/${capsule.id}`}
+        onSaved={onSaved}
+      />
 
       <BtsPhotos capsule={capsule} onSaved={onSaved} kind="poster" />
 

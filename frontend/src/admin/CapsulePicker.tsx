@@ -4,6 +4,7 @@ import { AdminApiError, adminFetch, formatMonth, nextUnusedMonth } from './admin
 import { currentCapsuleId, publicationState } from './publishing';
 import type { PublicationState } from './publishing';
 import { StatusPill } from './StatusPill';
+import { GoBeyondList } from './films/GoBeyondList';
 
 interface CapsulePickerProps {
   selectedId: number | null;
@@ -11,7 +12,15 @@ interface CapsulePickerProps {
   /** Bumped by the shell whenever a panel saves, so month/title/status stay in sync. */
   refreshKey?: number;
   onUnauthorized: () => void;
+  /** The Go Beyond film open, if one is (its TMDB id). */
+  selectedFilm: number | null;
+  onSelectFilm: (tmdbId: number) => void;
+  /** Bumped when a film's editor saves. */
+  filmsRefreshKey: number;
 }
+
+/** Which films the list shows: LGN's monthly stories, or every other film (Go Beyond). */
+type Source = 'lgn' | 'beyond';
 
 /**
  * One bucket per publication state, because all three can now hold several
@@ -35,7 +44,23 @@ function bucketFor(state: PublicationState): Bucket {
   return 'drafts';
 }
 
-export function CapsulePicker({ selectedId, onSelect, refreshKey = 0, onUnauthorized }: CapsulePickerProps) {
+export function CapsulePicker({
+  selectedId,
+  onSelect,
+  refreshKey = 0,
+  onUnauthorized,
+  selectedFilm,
+  onSelectFilm,
+  filmsRefreshKey,
+}: CapsulePickerProps) {
+  const [source, setSource] = useState<Source>(selectedFilm !== null ? 'beyond' : 'lgn');
+  // The list follows what is open: a film opened from anywhere (the review queue, a link) shows its side.
+  useEffect(() => {
+    if (selectedFilm !== null) setSource('beyond');
+  }, [selectedFilm]);
+  useEffect(() => {
+    if (selectedId !== null) setSource('lgn');
+  }, [selectedId]);
   const [capsules, setCapsules] = useState<CapsuleSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -177,13 +202,39 @@ export function CapsulePicker({ selectedId, onSelect, refreshKey = 0, onUnauthor
   })();
 
   return (
-    <section className="admin-picker" aria-label="Stories">
+    <section className="admin-picker" aria-label="Stories and films">
       <div className="admin-picker-head">
-        <h2 className="admin-section-title">Stories</h2>
-        <button type="button" className="admin-btn-primary admin-btn-sm" onClick={openCreate}>
-          + New story
-        </button>
+        <h2 className="admin-section-title">Stories and films</h2>
+        {source === 'lgn' && (
+          <button type="button" className="admin-btn-primary admin-btn-sm" onClick={openCreate}>
+            + New story
+          </button>
+        )}
       </div>
+
+      <div className="admin-bucket-toggle" role="group" aria-label="Which films">
+        {(
+          [
+            ['lgn', 'LGN Presents'],
+            ['beyond', 'Go Beyond'],
+          ] as [Source, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={`admin-bucket${source === id ? ' is-active' : ''}`}
+            aria-pressed={source === id}
+            onClick={() => setSource(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {source === 'beyond' ? (
+        <GoBeyondList selectedId={selectedFilm} onSelect={onSelectFilm} refreshKey={filmsRefreshKey} />
+      ) : (
+        <>
 
       {creating && (
         <form className="admin-create-form" onSubmit={handleCreate}>
@@ -311,6 +362,8 @@ export function CapsulePicker({ selectedId, onSelect, refreshKey = 0, onUnauthor
           );
         })}
       </ul>
+        </>
+      )}
     </section>
   );
 }

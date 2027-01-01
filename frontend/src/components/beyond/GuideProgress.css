@@ -1,0 +1,95 @@
+/* A film's AI-started guide on its way, and then ready: one popup over the still on Watch (LgnDialog's inline
+   panel), the width of the other popups. Its height is fixed, so the box never moves when the step's words
+   change or the guide arrives. The type tokens carry it to phones and the dark theme. */
+
+.lgn-dialog.lgn-dialog--inline.guide-popup {
+  width: 630px;
+  height: 236px;
+  overflow: hidden;
+}
+
+.guide-popup .lgn-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.guide-popup-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 28px;
+  line-height: 22px;
+}
+
+/* Room for two lines, so a longer step ("Taking a little longer than usual") doesn't push the rest down. */
+.guide-popup-text {
+  min-height: 44px;
+}
+
+/* The line: a light grey track with a black fill. */
+.guide-popup-track {
+  position: relative;
+  height: 4px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.guide-popup-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--primary);
+  transition: width 1s linear;
+}
+
+/* A faint sweep along the filled part, so it reads as alive even between steps. */
+.guide-popup-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--panel), transparent);
+  opacity: 0.55;
+  transform: translateX(-100%);
+  animation: guide-popup-sweep 1.8s ease-in-out infinite;
+}
+
+@keyframes guide-popup-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.guide-popup-note {
+  margin-top: auto;
+  color: var(--text-grey);
+}
+
+.guide-popup-read {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-popup-fill {
+    transition: none;
+  }
+
+  .guide-popup-fill::after {
+    display: none;
+  }
+}
+
+/* Phones: in the page under the still, the column's width, still one height for every state. */
+:root[data-client='mobile'] .lgn-dialog.lgn-dialog--inline.guide-popup {
+  height: 296px;
+  /* In the page on the panel's own grey: the thin outline the page's other notes have. */
+  border: 1px solid var(--primary);
+}
+
+:root[data-client='mobile'] .guide-popup-text {
+  min-height: 66px;
+}

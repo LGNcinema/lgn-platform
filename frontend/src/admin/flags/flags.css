@@ -1,0 +1,33 @@
+/* Feature flags (FlagsPanel): a flag's state, its switch and where its value comes from, on one line. */
+.admin-portal .flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.admin-portal .flag-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 3.5em;
+  font-size: 0.9rem;
+}
+
+.admin-portal .flag-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex: none;
+}
+
+.admin-portal .flag-dot.is-on {
+  background: #2f9e5b;
+}
+
+.admin-portal .flag-description {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}

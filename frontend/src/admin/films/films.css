@@ -1,0 +1,286 @@
+/* Go Beyond films (the admin). Rides on panels.css (.apnl-*) and admin.css
+   (.admin-tabs); only what they don't already have is here. */
+
+.admin-portal .fa {
+  gap: 16px;
+}
+
+/* ---------------------------------------------------------------- header */
+
+.admin-portal .fa-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-portal .fa-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--primary);
+}
+
+.admin-portal .fa-head-note {
+  margin: -4px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.admin-portal .fa-tabs {
+  align-self: flex-start;
+}
+
+/* ------------------------------------------------------------- the films */
+
+.admin-portal .fa-search {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-portal .fa-search .apnl-input {
+  flex: 1;
+}
+
+.admin-portal .fa-hits,
+.admin-portal .fa-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-portal .fa-hits li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-portal .fa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-portal .fa-row:hover {
+  background: var(--bg-card-hover);
+}
+
+.admin-portal .fa-row-title {
+  font-weight: 600;
+}
+
+.admin-portal .fa-row-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.admin-portal .fa-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-portal .fa-pill--on {
+  color: var(--text-main);
+  border-color: var(--text-main);
+}
+
+.admin-portal .fa-pill--warn {
+  color: var(--text-main);
+  background: var(--bg-card-hover);
+}
+
+/* -------------------------------------------------------------- one film */
+
+/* Links in this area (Preview, Reply to): quiet and readable in both themes. */
+.admin-portal .fa a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-portal .fa a:hover {
+  color: var(--text-main);
+}
+
+/* A count on one of a film's tabs (open reports on AI). */
+.admin-portal .admin-tab .fa-pill {
+  margin-left: 8px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+/* One circle of the AI's guide, as it wrote it (the AI tab). */
+.admin-portal .fa-circle {
+  margin: 0;
+  padding: 0 0 0 14px;
+  border: none;
+  border-left: 2px solid var(--border);
+}
+
+/* The circle is the heading; Title / Steps / Tip are the small labels under it. */
+.admin-portal .fa-circle legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-main);
+}
+
+/* ------------------------------------------------------------------ inbox */
+
+.admin-portal .fa-filters {
+  display: flex;
+  gap: 4px;
+}
+
+.admin-portal .fa-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  margin: 0;
+}
+
+.admin-portal .fa-note-date {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.admin-portal .fa-quote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+  white-space: pre-wrap;
+}
+
+.admin-portal .fa-text {
+  white-space: pre-wrap;
+}
+
+/* ------------------------------------------------------------ review queue, prompts */
+
+.admin-portal .fa-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-portal .fa-tag-select {
+  width: auto;
+  min-width: 140px;
+}
+
+.admin-portal .fa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-portal .fa-ask {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+.admin-portal .fa-subhead {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.admin-portal .fa-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-portal .fa-quote-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.admin-portal .fa-quote-card p {
+  margin: 0;
+}
+
+.admin-portal .fa-issues {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-portal .fa-quote {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+/* The model picker: a model and its effort side by side, one row per step. */
+.admin-portal .fa-models {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.admin-portal .fa-model-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.admin-portal .fa-dry-run {
+  margin-top: 16px;
+}
+
+.admin-portal .fa-dry-guide {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* The sidebar's Go Beyond list: about eight films, the rest scrolled inside the card. At either end, scrolling
+   passes on to the sidebar. */
+.admin-portal .fa-side-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}

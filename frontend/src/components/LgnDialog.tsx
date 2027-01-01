@@ -10,6 +10,9 @@ interface Props {
   className?: string;
   /** False where a stray click beside the panel would lose what's typed in it. */
   backdropCloses?: boolean;
+  /** "inline": the same panel laid over its container (which must be positioned) instead of over the blurred
+   *  page, and the page stays usable. For news that shouldn't stop anyone, like a guide being built. */
+  variant?: 'modal' | 'inline';
   children: ReactNode;
 }
 
@@ -20,22 +23,31 @@ interface Props {
  *
  * A native <dialog> opened with showModal(), so the browser handles focus,
  * Escape and keeping the rest of the page inert. A click on the backdrop
- * closes it too, unless `backdropCloses` is false.
+ * closes it too, unless `backdropCloses` is false. The inline variant opens
+ * with show(): no backdrop, nothing made inert.
  */
-export function LgnDialog({ open, onClose, label, className, backdropCloses = true, children }: Props) {
+export function LgnDialog({ open, onClose, label, className, backdropCloses = true, variant = 'modal', children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      if (variant === 'inline') {
+        // show() moves focus into the panel; an inline one is news, so whatever the visitor was on keeps it.
+        const was = document.activeElement as HTMLElement | null;
+        dialog.show();
+        if (was && was !== document.body) was.focus({ preventScroll: true });
+        else (document.activeElement as HTMLElement | null)?.blur();
+      } else dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, variant]);
 
   return (
     <dialog
       ref={ref}
-      className={`lgn-dialog${className ? ` ${className}` : ''}`}
+      className={`lgn-dialog${variant === 'inline' ? ' lgn-dialog--inline' : ''}${className ? ` ${className}` : ''}`}
       // Escape (and anything else that closes the dialog) reports back.
       onClose={onClose}
       onClick={(e) => {

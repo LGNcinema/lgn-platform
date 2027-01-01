@@ -20,8 +20,9 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import edge_cache, geme, givebutter, models, schemas, site_gate
+from app import edge_cache, features, geme, givebutter, models, notify, schemas, site_gate
 from app.edge_cache import PUBLIC_CONTENT_CACHE
+from app.films_api import router as films_router
 from app.auth import create_token, require_admin, require_configured, verify_password
 from app.video import fetch_vimeo_metadata, parse_video_source
 
@@ -195,6 +196,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(films_router)
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
@@ -257,12 +260,13 @@ def _capsule_not_found(capsule_id: int) -> HTTPException:
     )
 
 
-def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
+def _capsule_detail(capsule: models.Capsule, *, public: bool = False) -> schemas.CapsuleDetail:
     """Assemble a CapsuleDetail, tolerating a broken/absent relation.
 
     Each relation is loaded defensively so a single bad row (e.g. a column that
     a not-yet-applied migration has not added) degrades that one section rather
-    than 500-ing the whole capsule page.
+    than 500-ing the whole capsule page. A story whose own guide is off sends
+    the public none of it: its page is on the Universal guide.
     """
     film = None
     reflections = []
@@ -274,12 +278,12 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         print(f"Error fetching film relation: {e}")
 
     try:
-        reflections = capsule.reflections or []
+        reflections = [] if public and capsule.guide_off else capsule.reflections or []
     except Exception as e:
         print(f"Error fetching reflections relation: {e}")
 
     try:
-        practices = capsule.practices or []
+        practices = [] if public and capsule.guide_off else capsule.practices or []
     except Exception as e:
         print(f"Error fetching practices relation: {e}")
 
@@ -308,6 +312,10 @@ def _capsule_detail(capsule: models.Capsule) -> schemas.CapsuleDetail:
         bts_process=capsule.bts_process,
         reflect_tier=capsule.reflect_tier,
         practice_tier=capsule.practice_tier,
+        tmdb_id=capsule.tmdb_id,
+        guide_off=capsule.guide_off,
+        care_note_shown=capsule.care_note_shown,
+        care_note=capsule.care_note,
         teaser_title=capsule.teaser_title,
         teaser_text=capsule.teaser_text,
         created_at=capsule.created_at,
@@ -403,7 +411,7 @@ def get_active_capsule(response: Response, db: Session = Depends(get_db)):
                 detail="No active monthly capsule found."
             )
 
-        return _capsule_detail(capsule)
+        return _capsule_detail(capsule, public=True)
     except HTTPException:
         raise
     except Exception as e:
@@ -476,7 +484,7 @@ def get_capsule_detail(capsule_id: int, response: Response, db: Session = Depend
         if not capsule:
             raise _capsule_not_found(capsule_id)
 
-        return _capsule_detail(capsule)
+        return _capsule_detail(capsule, public=True)
     except HTTPException:
         raise
     except Exception as e:
@@ -636,9 +644,18 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
     it. The response carries a one-time `token` the author's browser keeps, to
     check on this submission later.
     """
-    # The story's film: a published LGN film, or any other film by title.
+    # The story's film: a published LGN film, or any other film by title (and its TMDB id, when it was
+    # found with the film search). A TMDB film that is one of LGN's stories is that story.
     capsule = None
-    film_title = film_year = None
+    film_title = film_year = tmdb_id = None
+    if submission.capsule_id is None and submission.tmdb_id is not None:
+        linked = db.query(models.Capsule.id).filter(
+            models.Capsule.tmdb_id == submission.tmdb_id, _published_filter()
+        ).first()
+        if linked:
+            submission.capsule_id = linked[0]
+        else:
+            tmdb_id = submission.tmdb_id
     if submission.capsule_id is not None:
         capsule = (
             db.query(models.Capsule)
@@ -680,6 +697,7 @@ def submit_storyboard(submission: schemas.StoryboardSubmissionCreate, db: Sessio
         capsule_id=own_id,
         film_title=film_title,
         film_year=film_year,
+        tmdb_id=tmdb_id,
         content=submission.content.strip(),
         engagement=submission.engagement,
         dimension=submission.dimension,
@@ -792,6 +810,21 @@ def _public_story(row: models.StoryboardSubmission, has_photo: bool) -> schemas.
         engagement=row.engagement,
         extra_films=_tagged_films(row),
     )
+
+
+@app.get("/api/storyboard/films/{tmdb_id}", response_model=schemas.StoryboardOtherFilmsResponse)
+def get_storyboard_film(tmdb_id: int, response: Response, db: Session = Depends(get_db)):
+    """Approved stories about one Go Beyond film (by its TMDB id), oldest first: its page's Storyboard."""
+    response.headers["Cache-Control"] = _stories_cache(db)
+    Sub = models.StoryboardSubmission
+    rows = (
+        db.query(Sub, Sub.photo.isnot(None).label("has_photo"))
+        .options(defer(Sub.photo))
+        .filter(Sub.capsule_id.is_(None), Sub.tmdb_id == tmdb_id, *_public_story_filter())
+        .order_by(Sub.created_at.asc(), Sub.id.asc())
+        .all()
+    )
+    return schemas.StoryboardOtherFilmsResponse(stories=[_public_story(row, has_photo) for row, has_photo in rows])
 
 
 @app.get("/api/storyboard/other-films", response_model=schemas.StoryboardOtherFilmsResponse)
@@ -989,6 +1022,15 @@ def admin_update_capsule(
                 detail=f"Capsule for month {new_month} already exists.",
             )
 
+    if changes.get("tmdb_id") is not None:
+        taken = db.query(models.Capsule.id).filter(
+            models.Capsule.tmdb_id == changes["tmdb_id"], models.Capsule.id != capsule_id
+        ).first()
+        if taken:
+            raise HTTPException(status_code=400, detail="Another story is already that TMDB film.")
+    if "care_note" in changes:
+        changes["care_note"] = _clean(changes["care_note"])
+
     for field, value in changes.items():
         setattr(capsule, field, value)
 
@@ -1168,6 +1210,7 @@ def submit_filmmaker_request(request: schemas.FilmmakerRequestCreate, db: Sessio
         film_title=request.film_title.strip(),
         film_year=_clean(request.film_year),
         capsule_id=capsule_id,
+        tmdb_id=None if capsule_id else request.tmdb_id,
         role=request.role,
         name=request.name.strip(),
         email=email,
@@ -1179,9 +1222,23 @@ def submit_filmmaker_request(request: schemas.FilmmakerRequestCreate, db: Sessio
     return {"ok": True}
 
 
+def _about_film(query, model, capsule_id: Optional[int], tmdb_id: Optional[int]):
+    """Narrow an inbox to one story or film (either id; a story linked to TMDB passes both)."""
+    if capsule_id is None and tmdb_id is None:
+        return query
+    wanted = []
+    if capsule_id is not None:
+        wanted.append(model.capsule_id == capsule_id)
+    if tmdb_id is not None:
+        wanted.append(model.tmdb_id == tmdb_id)
+    return query.filter(or_(*wanted))
+
+
 @app.get("/api/admin/filmmaker-requests", response_model=List[schemas.FilmmakerRequest])
-def admin_list_filmmaker_requests(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    return db.query(models.FilmmakerRequest).order_by(models.FilmmakerRequest.created_at.desc()).all()
+def admin_list_filmmaker_requests(capsule_id: Optional[int] = None, tmdb_id: Optional[int] = None,
+                                  db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    query = _about_film(db.query(models.FilmmakerRequest), models.FilmmakerRequest, capsule_id, tmdb_id)
+    return query.order_by(models.FilmmakerRequest.created_at.desc()).all()
 
 
 @app.get("/api/admin/filmmaker-requests/waiting")
@@ -1226,14 +1283,22 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
     if not feedback.reasons and not suggestion:
         noun = "practice" if feedback.section == "practice" else "question"
         raise HTTPException(status_code=422, detail=f"Choose what feels off, or suggest a better {noun}.")
-    capsule = db.query(models.Capsule).filter(
-        models.Capsule.id == feedback.capsule_id, _published_filter()
-    ).first()
-    if capsule is None:
-        raise HTTPException(status_code=404, detail="That story isn't available.")
+    if feedback.tmdb_id is not None:
+        # Any other film (Beyond the Screen): gone with the feature, like its pages.
+        if not features.enabled(db, features.BEYOND):
+            raise HTTPException(status_code=404, detail="Not found.")
+        capsule_id, film_title = None, _clean(feedback.film_title)
+    else:
+        capsule = db.query(models.Capsule).filter(
+            models.Capsule.id == feedback.capsule_id, _published_filter()
+        ).first()
+        if capsule is None:
+            raise HTTPException(status_code=404, detail="That story isn't available.")
+        capsule_id, film_title = capsule.id, capsule.title
     db.add(models.QuestionFeedback(
-        capsule_id=capsule.id,
-        film_title=capsule.title,
+        capsule_id=capsule_id,
+        tmdb_id=feedback.tmdb_id,
+        film_title=film_title,
         section=feedback.section,
         dimension=feedback.dimension,
         version=feedback.version,
@@ -1243,12 +1308,22 @@ def submit_question_feedback(feedback: schemas.QuestionFeedbackCreate, db: Sessi
         credit_name=_clean(feedback.credit_name),
     ))
     db.commit()
+    notify.note(
+        f"LGN Library: an idea to improve a {feedback.section} ({film_title or 'a film'})",
+        f"Film: {film_title or 'unknown'}\nSection: {feedback.section}, {feedback.dimension}\n"
+        f"The {feedback.section} as shown: {feedback.question.strip()}\n"
+        f"What feels off: {', '.join(dict.fromkeys(feedback.reasons)) or '(nothing chosen)'}\n"
+        f"A better one: {suggestion or '(none given)'}\n\n"
+        "Nothing is public. Open the admin: Site pages > Feedback.",
+    )
     return {"ok": True}
 
 
 @app.get("/api/admin/question-feedback", response_model=List[schemas.QuestionFeedback])
-def admin_list_question_feedback(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    return db.query(models.QuestionFeedback).order_by(
+def admin_list_question_feedback(capsule_id: Optional[int] = None, tmdb_id: Optional[int] = None,
+                                 db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    query = _about_film(db.query(models.QuestionFeedback), models.QuestionFeedback, capsule_id, tmdb_id)
+    return query.order_by(
         models.QuestionFeedback.created_at.desc(), models.QuestionFeedback.id.desc()
     ).all()
 
@@ -1463,22 +1538,37 @@ def submit_section_feedback(feedback: schemas.SectionFeedbackCreate, db: Session
         raise HTTPException(status_code=422, detail="Add your email, so we can follow up.")
     if not _EMAIL_RE.fullmatch(email):
         raise HTTPException(status_code=422, detail="That email address doesn't look right.")
-    capsule = db.query(models.Capsule).filter(
-        models.Capsule.id == feedback.capsule_id, _published_filter()
-    ).first()
-    if capsule is None:
-        raise HTTPException(status_code=404, detail="That story isn't available.")
+    if feedback.tmdb_id is not None:
+        # Any other film (Beyond the Screen): gone with the feature, like its pages.
+        if not features.enabled(db, features.BEYOND):
+            raise HTTPException(status_code=404, detail="Not found.")
+        capsule_id, tmdb_id, film_title = None, feedback.tmdb_id, _clean(feedback.film_title)
+    else:
+        capsule = db.query(models.Capsule).filter(
+            models.Capsule.id == feedback.capsule_id, _published_filter()
+        ).first()
+        if capsule is None:
+            raise HTTPException(status_code=404, detail="That story isn't available.")
+        capsule_id, tmdb_id, film_title = capsule.id, None, capsule.title
     db.add(models.SectionFeedback(
-        capsule_id=capsule.id, film_title=capsule.title, section=feedback.section, message=message,
+        capsule_id=capsule_id, tmdb_id=tmdb_id, film_title=film_title, section=feedback.section, message=message,
         source=_clean(feedback.source), email=email,
     ))
     db.commit()
+    notify.note(
+        f"LGN Library: something to add to Behind the film ({film_title or 'a film'})",
+        f"Film: {film_title or 'unknown'}\nSection: {feedback.section}\nWhat they know: {message}\n"
+        f"Where they learned it: {_clean(feedback.source) or '(not said)'}\nTheir email: {email}\n\n"
+        "Nothing is public. Open the admin: Site pages > Feedback.",
+    )
     return {"ok": True}
 
 
 @app.get("/api/admin/section-feedback", response_model=List[schemas.SectionFeedback])
-def admin_list_section_feedback(db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    return db.query(models.SectionFeedback).order_by(
+def admin_list_section_feedback(capsule_id: Optional[int] = None, tmdb_id: Optional[int] = None,
+                                db: Session = Depends(get_db), _: bool = Depends(require_admin)):
+    query = _about_film(db.query(models.SectionFeedback), models.SectionFeedback, capsule_id, tmdb_id)
+    return query.order_by(
         models.SectionFeedback.created_at.desc(), models.SectionFeedback.id.desc()
     ).all()
 
@@ -1826,6 +1916,7 @@ def _admin_item(
         capsule_id=row.capsule_id,
         film_title=row.film_title,
         film_year=row.film_year,
+        tmdb_id=row.tmdb_id,
         content=row.content,
         author_name=row.author_name,
         author_location=row.author_location,
@@ -1847,12 +1938,13 @@ def _admin_item(
 @app.get("/api/admin/storyboard", response_model=List[schemas.StoryboardAdminItem])
 def admin_list_storyboard(
     capsule_id: Optional[int] = None,
+    tmdb_id: Optional[int] = None,
     status_filter: Optional[schemas.StoryboardStatus] = None,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
-    """The review queue, for one story, other films (capsule_id 0) or (no
-    capsule_id) all of them.
+    """The review queue, for one story, other films (capsule_id 0), one Go Beyond
+    film (tmdb_id) or (neither) all of them.
     Pending submissions oldest first (first in, first reviewed); approved and
     declined newest first. Never loads photo bytes. Each item carries spam
     hints for the reviewer."""
@@ -1862,6 +1954,8 @@ def admin_list_storyboard(
         query = query.filter(Sub.capsule_id.is_(None))
     elif capsule_id is not None:
         query = query.filter(Sub.capsule_id == capsule_id)
+    if tmdb_id is not None:
+        query = query.filter(Sub.capsule_id.is_(None), Sub.tmdb_id == tmdb_id)
     if status_filter == "pending":
         query = query.filter(Sub.reviewed_at.is_(None), Sub.is_approved.is_(False))
         query = query.order_by(Sub.created_at.asc(), Sub.id.asc())
@@ -1937,14 +2031,17 @@ def _declined(db: Session):
 @app.delete("/api/admin/storyboard/declined", response_model=dict[str, int])
 def admin_delete_declined_storyboard(
     capsule_id: Optional[int] = None,
+    tmdb_id: Optional[int] = None,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
-    """Permanently delete every declined submission, for one story or (no
-    capsule_id) all of them. Returns {"deleted": n}."""
+    """Permanently delete every declined submission, for one story, one Go Beyond
+    film (tmdb_id) or (neither) all of them. Returns {"deleted": n}."""
     query = _declined(db)
     if capsule_id is not None:
         query = query.filter(models.StoryboardSubmission.capsule_id == capsule_id)
+    if tmdb_id is not None:
+        query = query.filter(models.StoryboardSubmission.capsule_id.is_(None), models.StoryboardSubmission.tmdb_id == tmdb_id)
     deleted = query.delete(synchronize_session=False)
     db.commit()
     return {"deleted": deleted}

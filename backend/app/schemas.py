@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Dict, List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # Film schemas
 class FilmBase(BaseModel):
@@ -145,6 +145,12 @@ class CapsuleBase(BaseModel):
     bts_process: Optional[str] = None
     reflect_tier: GuideTier = "filmmaker"
     practice_tier: GuideTier = "filmmaker"
+    # The story's film on TMDB (its Go Beyond page and search result are this story); the
+    # switch that takes its own guide off (Universal only); and its note of care.
+    tmdb_id: Optional[int] = None
+    guide_off: bool = False
+    care_note_shown: bool = False
+    care_note: Optional[str] = None
     # The home page's card for it before it goes live (with the teaser photo).
     teaser_title: Optional[str] = None
     teaser_text: Optional[str] = None
@@ -170,6 +176,11 @@ class CapsuleUpdate(BaseModel):
     bts_process: Optional[str] = None
     reflect_tier: Optional[GuideTier] = None
     practice_tier: Optional[GuideTier] = None
+    # Explicit null unlinks the story from TMDB.
+    tmdb_id: Optional[int] = Field(None, gt=0)
+    guide_off: Optional[bool] = None
+    care_note_shown: Optional[bool] = None
+    care_note: Optional[str] = Field(None, max_length=1000)
     teaser_title: Optional[str] = Field(None, max_length=200)
     teaser_text: Optional[str] = Field(None, max_length=500)
 
@@ -336,6 +347,8 @@ class StoryboardSubmissionCreate(BaseModel):
     capsule_id: Optional[int] = None
     film_title: Optional[str] = Field(None, max_length=200)
     film_year: Optional[str] = Field(None, max_length=10)
+    # The other film's TMDB id, when it was chosen from the film search: its Go Beyond page shows the story.
+    tmdb_id: Optional[int] = Field(None, gt=0)
     content: str = Field(..., min_length=1, max_length=5000)
     # Optional tags the author may add (Figma "Add to the Storyboard"): the
     # level of engagement, the focus (Self / Neighbor / World; the reviewer
@@ -425,6 +438,7 @@ class StoryboardAdminItem(BaseModel):
     capsule_id: Optional[int] = None
     film_title: Optional[str] = None
     film_year: Optional[str] = None
+    tmdb_id: Optional[int] = None
     content: Optional[str] = None
     author_name: Optional[str] = None
     author_location: Optional[str] = None
@@ -664,7 +678,11 @@ class StoryReport(BaseModel):
 
 
 class QuestionFeedbackCreate(BaseModel):
-    capsule_id: int
+    # A monthly story...
+    capsule_id: Optional[int] = None
+    # ...or any other film (Beyond the Screen): its TMDB id and its title as shown.
+    tmdb_id: Optional[int] = None
+    film_title: Optional[str] = Field(None, max_length=300)
     section: Literal["reflect", "practice"]
     dimension: Dimension
     version: GuideVersion
@@ -675,6 +693,12 @@ class QuestionFeedbackCreate(BaseModel):
     # Bot trap: a hidden field people never fill in.
     website: Optional[str] = None
 
+    @model_validator(mode="after")
+    def _exactly_one_film(self):
+        if (self.capsule_id is None) == (self.tmdb_id is None):
+            raise ValueError("Say which film: a story (capsule_id) or another film (tmdb_id), not both.")
+        return self
+
 
 class QuestionFeedbackUpdate(BaseModel):
     status: Optional[QuestionFeedbackStatus] = None
@@ -684,6 +708,7 @@ class QuestionFeedbackUpdate(BaseModel):
 class QuestionFeedback(BaseModel):
     id: int
     capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = None
     film_title: Optional[str] = None
     section: str
     dimension: str
@@ -711,7 +736,10 @@ BtsSectionKey = Literal["filmmaker", "intention", "process"]
 
 
 class SectionFeedbackCreate(BaseModel):
-    capsule_id: int
+    # A monthly story's id, or (Beyond the Screen) any other film's TMDB id with its title as shown.
+    capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = None
+    film_title: Optional[str] = Field(None, max_length=300)
     section: BtsSectionKey
     message: str = Field(min_length=1, max_length=3000)
     source: Optional[str] = Field(None, max_length=1000)
@@ -720,10 +748,17 @@ class SectionFeedbackCreate(BaseModel):
     # Bot trap: a hidden field people never fill in.
     website: Optional[str] = None
 
+    @model_validator(mode="after")
+    def _exactly_one_film(self):
+        if (self.capsule_id is None) == (self.tmdb_id is None):
+            raise ValueError("Say which film: a story (capsule_id) or another film (tmdb_id), not both.")
+        return self
+
 
 class SectionFeedback(BaseModel):
     id: int
     capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = None
     film_title: Optional[str] = None
     section: str
     message: str
@@ -778,6 +813,100 @@ class WitnessEntry(WitnessEntryBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+# ---------------------------------------------------------------------------
+# Beyond the Screen: any film
+# ---------------------------------------------------------------------------
+PromptKind = Literal["reflect", "practice"]
+# The AI-started guide pipeline's states (the doc's six, plus none, plus failed: a technical failure
+# the job retries).
+GuideStatus = Literal["none", "generating", "published", "universal_only", "held", "confirmed_harmful",
+                      "excluded", "failed"]
+# Which page copy a held film shows: the neutral hold note, or the stand-taking note (after LGN
+# confirms).
+GuideHold = Literal["hold", "stand"]
+FeedbackType = Literal["something_off", "not_found"]  # "Report a problem", "Can't find it?"
+FeedbackStatus = Literal["new", "reviewed", "resolved"]
+
+
+class FilmSearchResult(BaseModel):
+    tmdb_id: Optional[int] = None  # None for an LGN film that is not on TMDB
+    title: str
+    year: Optional[int] = None
+    poster_url: Optional[str] = None
+    # "lgn": one of our own stories (open capsule_id); "tmdb": any other film.
+    source: Literal["lgn", "tmdb"]
+    capsule_id: Optional[int] = None
+
+
+class FilmSearchResponse(BaseModel):
+    results: List[FilmSearchResult]
+    # Set when TMDB could not be asked (busy, down); LGN's own films still list.
+    notice: Optional[str] = None
+
+
+class FilmDetail(BaseModel):
+    tmdb_id: int
+    title: str
+    year: Optional[int] = None
+    runtime: Optional[int] = None
+    director: Optional[str] = None
+    cast: List[str] = []
+    genres: List[str] = []
+    poster_url: Optional[str] = None
+    # The Watch tab's picture: a still from TMDB. None means use the poster.
+    still_url: Optional[str] = None
+    # The note of care: shown (True / False, or None: automatically, on a heavy film), in LGN's words or
+    # the standard ones.
+    care_note_shown: Optional[bool] = None
+    care_note: Optional[str] = None
+    logline: Optional[str] = None
+    # Beyond the Screen: the filmmaker's interview, if LGN added one. None: the Watch tab leaves the section out.
+    interview_url: Optional[str] = None
+    # Behind the film, as LGN wrote it. None: the director from TMDB, and "in progress".
+    bts_filmmaker: Optional[str] = None
+    bts_intention: Optional[str] = None
+    bts_process: Optional[str] = None
+    # An LGN story for this film: the page sends the visitor there instead.
+    lgn_capsule_id: Optional[int] = None
+
+
+class WatchProvider(BaseModel):
+    name: str
+    # The platform's own search for the film; TMDB's page for a platform we
+    # have no search address for (see app/watch_links.py).
+    url: str
+
+
+class WatchGroup(BaseModel):
+    kind: Literal["stream", "free", "ads", "rent", "buy"]
+    label: str
+    providers: List[WatchProvider]
+
+
+class FilmWatch(BaseModel):
+    """Where a film can be watched in one region. TMDB's data, sourced from
+    JustWatch: anything that shows it must credit JustWatch."""
+    region: str
+    available: bool
+    # TMDB's own page for the film in this region: the fallback for a platform
+    # with no link of its own, and "more options" for the visitor.
+    link: str
+    groups: List[WatchGroup] = []
+
+
+class FilmPromptOut(BaseModel):
+    id: int
+    kind: PromptKind
+    dimension: Dimension
+    position: int = 0
+    title: Optional[str] = None
+    content: Optional[str] = None
+    steps: Optional[str] = None
+    tips: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # For Filmmakers: claim a guide, or (cast and crew) share how a film was made.
 FilmmakerRole = Literal["director", "writer", "producer", "cast-crew"]
 FilmmakerRequestStatus = Literal["new", "replied", "closed"]
@@ -786,7 +915,9 @@ FilmmakerRequestStatus = Literal["new", "replied", "closed"]
 class FilmmakerRequestCreate(BaseModel):
     film_title: str = Field(min_length=1, max_length=300)
     film_year: Optional[str] = Field(None, max_length=10)
+    # The film picked from the search: one of LGN's stories, or a TMDB film.
     capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = Field(None, gt=0)
     role: FilmmakerRole
     name: str = Field(min_length=1, max_length=200)
     email: str = Field(min_length=3, max_length=320)
@@ -806,6 +937,7 @@ class FilmmakerRequest(BaseModel):
     film_title: str
     film_year: Optional[str] = None
     capsule_id: Optional[int] = None
+    tmdb_id: Optional[int] = None
     role: FilmmakerRole
     name: str
     email: str
@@ -814,5 +946,264 @@ class FilmmakerRequest(BaseModel):
     status: FilmmakerRequestStatus = "new"
     admin_note: Optional[str] = None
     created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class FilmGuideBuilding(BaseModel):
+    """A guide being written, for the page's progress element: the step it is on, how long it has
+    been going, and how long a guide usually takes. Nothing internal."""
+    stage: Optional[Literal["research", "writing", "review"]] = None
+    elapsed_seconds: int = 0
+    estimate_seconds: int = 120
+
+
+class FilmGuideInfo(BaseModel):
+    """What a film page needs from the guide pipeline, and nothing internal: never the brief,
+    the review, the tags or why a film was held. The flags a viewer can meet are in here: held (hold) and
+    heavy; the guide being off is the response's guide_off, and excluded is a page of its own."""
+    status: GuideStatus = "none"
+    building: Optional[FilmGuideBuilding] = None   # a guide is being written: how far along
+    hold: Optional[GuideHold] = None
+    hold_note: Optional[str] = None            # the copy for a hold; Universal and Storyboard are hidden
+    heavy: bool = False                        # research rated the weight significant or heavy: the heavy-film note
+    not_enough_info: bool = False              # on Universal for want of a guide: the not-enough-information line
+    experimental: bool = False                 # a film without a story: the experimental-films line
+    watch_note: Optional[str] = None           # under "How this film was made", once LGN has reviewed it
+
+
+class FilmPromptsResponse(BaseModel):
+    """The film's own guide, as a story's: its rows and the version of each kind. Universal (read
+    client-side from /api/guide) is always offered beside it; a kind with no rows is Universal only."""
+    # The film's own guide is off: the Universal guide only, and none is generated.
+    guide_off: bool = False
+    # AI-started guides are off site-wide (the admin's flag): none is written, so the page doesn't ask for one,
+    # and a kind still at AI-started isn't sent.
+    ai_off: bool = False
+    reflections: List[FilmPromptOut] = []
+    practices: List[FilmPromptOut] = []
+    reflect_tier: GuideTier = "ai"
+    practice_tier: GuideTier = "ai"
+    guide: FilmGuideInfo = FilmGuideInfo()
+
+
+class FilmFeedbackCreate(BaseModel):
+    type: FeedbackType
+    tmdb_id: Optional[int] = None
+    film_title: Optional[str] = Field(None, max_length=300)
+    message: Optional[str] = Field(None, max_length=2000)
+    film_year_typed: Optional[str] = Field(None, max_length=16)
+    email: Optional[str] = Field(None, max_length=254)
+    # Honeypot: real visitors never see this field, so a value means a bot.
+    website: Optional[str] = Field(None, max_length=200)
+
+
+class FilmFeedbackOut(BaseModel):
+    id: int
+    tmdb_id: Optional[int] = None
+    film_title: Optional[str] = None
+    type: FeedbackType
+    message: Optional[str] = None
+    film_year_typed: Optional[str] = None
+    email: Optional[str] = None
+    status: FeedbackStatus
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class FilmFeedbackUpdate(BaseModel):
+    status: FeedbackStatus
+
+
+# --- admin ---
+class AdminFilmRow(BaseModel):
+    id: int
+    tmdb_id: int
+    title: Optional[str] = None  # fetched live; None if TMDB could not be asked
+    year: Optional[int] = None
+    guide_off: bool = False
+    guide_status: GuideStatus = "none"
+    tags: List[str] = []
+    # The most specific version of the film's own guide; None while it has none.
+    version: Optional[GuideTier] = None
+
+
+class AdminFilmList(BaseModel):
+    films: List[AdminFilmRow]
+    total: int                 # films matching the search and filter, across every page
+    counts: Dict[str, int]     # per filter (all, ai, lgn, filmmaker, none), for the search
+
+
+class AdminFilmCreate(BaseModel):
+    tmdb_id: int = Field(..., gt=0)
+
+
+class AdminFilmUpdate(BaseModel):
+    guide_off: Optional[bool] = None
+    # Explicit null: automatic (shown on a heavy film).
+    care_note_shown: Optional[bool] = None
+    care_note: Optional[str] = Field(None, max_length=1000)
+    bts_filmmaker: Optional[str] = Field(None, max_length=4000)
+    bts_intention: Optional[str] = Field(None, max_length=4000)
+    bts_process: Optional[str] = Field(None, max_length=6000)
+    logline: Optional[str] = Field(None, max_length=1000)
+    interview_url: Optional[str] = Field(None, max_length=500)
+    reflect_tier: Optional[GuideTier] = None
+    practice_tier: Optional[GuideTier] = None
+
+
+class AdminFilmDetail(BaseModel):
+    id: int
+    film: Optional[FilmDetail] = None  # live TMDB details; None if unavailable
+    tmdb_id: int
+    title: Optional[str] = None        # the stored title, for when TMDB can't be asked
+    year: Optional[int] = None
+    guide_off: bool = False
+    care_note_shown: Optional[bool] = None
+    care_note: Optional[str] = None
+    logline: Optional[str] = None
+    interview_url: Optional[str] = None
+    bts_filmmaker: Optional[str] = None
+    bts_intention: Optional[str] = None
+    bts_process: Optional[str] = None
+    # The film's own guide, edited as a story's (the admin's Reflect and Practice panels).
+    reflections: List[FilmPromptOut] = []
+    practices: List[FilmPromptOut] = []
+    reflect_tier: GuideTier = "ai"
+    practice_tier: GuideTier = "ai"
+    guide: Optional["AdminGuide"] = None
+
+
+class AdminFilmPromptCreate(BaseModel):
+    """A question (Reflect) or a practice (Practice) added to the film's own guide."""
+    dimension: Dimension
+    title: Optional[str] = Field(None, max_length=300)
+    content: Optional[str] = Field(None, max_length=2000)
+    steps: Optional[str] = Field(None, max_length=4000)
+    tips: Optional[str] = Field(None, max_length=2000)
+
+
+class AdminFilmPromptUpdate(BaseModel):
+    title: Optional[str] = Field(None, max_length=300)
+    content: Optional[str] = Field(None, max_length=2000)
+    steps: Optional[str] = Field(None, max_length=4000)
+    tips: Optional[str] = Field(None, max_length=2000)
+    position: Optional[int] = None
+
+
+class AdminFlag(BaseModel):
+    """A feature flag as the admin's Feature flags page shows it (app/features.py)."""
+    key: str
+    label: str
+    description: str
+    enabled: bool
+    # "admin": set in the admin. "default": the server's settings apply.
+    source: Literal["admin", "default"]
+    default: bool
+
+
+class AdminFlagUpdate(BaseModel):
+    # null clears the admin's choice: back to the server's default.
+    enabled: Optional[bool] = None
+
+
+# --- the review queue, the prompts and the run log (admin) ---
+
+
+class AdminGuide(BaseModel):
+    """One film's pipeline state, in full, for the review queue."""
+    status: GuideStatus
+    stage: str
+    held_reason: Optional[str] = None
+    tags: List[str] = []
+    prompt_versions: Optional[dict] = None
+    brief: Optional[dict] = None       # step 1's JSON, sources included
+    guide: Optional[dict] = None       # step 2's JSON, as written (published, it is copied into the rows)
+    review: Optional[dict] = None      # step 3's JSON, with any issues
+    lgn_cleared: List[str] = []
+    guide_edited_at: Optional[datetime] = None  # LGN has edited the AI-started rows: Start over is off
+    rating_override: Optional[str] = None
+    stand_taking_note: Optional[str] = None
+    watch_note: Optional[str] = None
+    reports: List[FilmFeedbackOut] = []  # this film's page reports not yet resolved
+    runs: int = 0
+    cost_usd: Optional[float] = None
+
+
+class AdminReviewItem(BaseModel):
+    tmdb_id: int
+    title: Optional[str] = None
+    year: Optional[int] = None
+    status: GuideStatus
+    held_reason: Optional[str] = None
+    tags: List[str] = []
+    reports: int = 0
+    updated_at: Optional[datetime] = None
+
+
+class AdminGuideEdit(BaseModel):
+    """LGN's own fields on a film's guide: the notes and the Storyboard switch. (The guide's text is the
+    film's rows, edited on its Reflect and Practice tabs.)"""
+    watch_note: Optional[str] = Field(None, max_length=2000)
+    stand_taking_note: Optional[str] = Field(None, max_length=2000)
+
+
+class AdminReviewAction(BaseModel):
+    rating: Optional[str] = Field(None, max_length=16)  # restore: the rating LGN records
+
+
+class AdminAiPrompt(BaseModel):
+    name: str
+    version: int
+    body: str
+    note: Optional[str] = None
+    active: bool = False
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminAiPromptSave(BaseModel):
+    body: str = Field(min_length=1, max_length=60000)
+    note: Optional[str] = Field(None, max_length=500)
+
+
+class AdminMonthlyCap(BaseModel):
+    # New films a month visitors may start a guide for. None: the server's FILM_AI_MONTHLY_CAP.
+    monthly_cap: Optional[int] = None
+
+
+class AdminModelPick(BaseModel):
+    """One pipeline slot's model and effort. Empty means the server's default."""
+    model: Optional[str] = Field(None, max_length=100)
+    effort: Optional[Literal["low", "medium", "high", "xhigh", "max"]] = None
+
+
+class AdminModelPicks(BaseModel):
+    # research, writing, review, heavy_writing, heavy_review; a slot left out goes back to its default.
+    slots: Dict[str, AdminModelPick] = {}
+
+
+class AdminDryRun(BaseModel):
+    tmdb_id: int = Field(..., gt=0)
+    # Laid over the saved picks for this run only, so a model can be tried without changing what visitors get.
+    slots: Dict[str, AdminModelPick] = {}
+
+
+class AdminAiRun(BaseModel):
+    id: int
+    tmdb_id: Optional[int] = None
+    title: Optional[str] = None
+    triggered_by: str
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+    outcome: Optional[str] = None
+    tokens_in: int = 0
+    tokens_out: int = 0
+    searches: int = 0
+    cost_usd: Optional[float] = None
+    error: Optional[str] = None
+    steps: Optional[list] = None
 
     model_config = ConfigDict(from_attributes=True)

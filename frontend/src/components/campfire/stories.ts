@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CapsuleSummary, Dimension } from '../../types';
 import {
+  fetchFilmStories,
   fetchOtherFilmStories,
   fetchOwnStoryStatus,
   fetchStoryboard,
@@ -38,9 +39,10 @@ export interface MyStory {
   photo: string | null;
   created_at: string | null;
   status: StoryStatus;
-  /** A story about another film: its title and year. */
+  /** A story about another film: its title and year, and its TMDB id when it was found with the film search. */
   film_title?: string | null;
   film_year?: string | null;
+  tmdb_id?: number | null;
   /** Removed from their own view (a declined story). */
   dismissed?: boolean;
 }
@@ -92,9 +94,10 @@ export interface BoardStory {
 
 /**
  * Every story about these films (and, for the Storyboard page, about any
- * other film), the visitor's own first. Unsorted otherwise.
+ * other film; for a Go Beyond film's page, `tmdbId`, about that one), the
+ * visitor's own first. Unsorted otherwise.
  */
-export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOtherFilms = false) {
+export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOtherFilms = false, tmdbId?: number) {
   // Keyed on the ids, so an equal-but-new list doesn't fetch again.
   const filmIds = films.map((f) => f.id).join(',');
   const [load, setLoad] = useState<'loading' | 'error' | 'ready'>('loading');
@@ -107,10 +110,14 @@ export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOt
     const ids = filmIds ? filmIds.split(',').map(Number) : [];
     setLoad('loading');
     setStories([]);
-    const other = withOtherFilms ? fetchOtherFilmStories().catch(() => null) : Promise.resolve(null);
+    const other = tmdbId
+      ? fetchFilmStories(tmdbId).catch(() => null)
+      : withOtherFilms
+        ? fetchOtherFilmStories().catch(() => null)
+        : Promise.resolve(null);
     void Promise.all([Promise.allSettled(ids.map((id) => fetchStoryboard(id))), other]).then(([results, otherFilms]) => {
       if (cancelled) return;
-      if (results.length > 0 && results.every((r) => r.status === 'rejected') && otherFilms === null) {
+      if ((results.length > 0 || tmdbId) && results.every((r) => r.status === 'rejected') && otherFilms === null) {
         setLoad('error');
         return;
       }
@@ -125,11 +132,11 @@ export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOt
     return () => {
       cancelled = true;
     };
-  }, [filmIds, withOtherFilms]);
+  }, [filmIds, withOtherFilms, tmdbId]);
 
   // The visitor's own stories, and where each pending one stands now.
   useEffect(() => {
-    const ids = [...(filmIds ? filmIds.split(',').map(Number) : []), ...(withOtherFilms ? [OTHER_FILMS] : [])];
+    const ids = [...(filmIds ? filmIds.split(',').map(Number) : []), ...(withOtherFilms || tmdbId ? [OTHER_FILMS] : [])];
     const stored = Object.fromEntries(ids.map((id) => [id, readMine(id)]));
     setMine(stored);
     let cancelled = false;
@@ -152,7 +159,7 @@ export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOt
     return () => {
       cancelled = true;
     };
-  }, [filmIds, withOtherFilms]);
+  }, [filmIds, withOtherFilms, tmdbId]);
 
   /** Keep a story the visitor just sent, under its film. */
   const addMine = (filmId: number, entry: MyStory) =>
@@ -180,7 +187,8 @@ export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOt
     });
     const own = Object.entries(mine).flatMap(([id, list]) =>
       list
-        .filter((m) => !m.dismissed)
+        // On a Go Beyond film's page, only the visitor's stories about that film.
+        .filter((m) => !m.dismissed && (!tmdbId || m.tmdb_id === tmdbId))
         .map<BoardStory>((m) => ({
           key: `m-${m.id}`,
           id: m.id,
@@ -213,7 +221,7 @@ export function useStories(films: Pick<CapsuleSummary, 'id' | 'title'>[], withOt
         extra: (s.extra_films ?? []).map((f) => f.title),
       }));
     return [...own, ...others];
-  }, [mine, stories, films]);
+  }, [mine, stories, films, tmdbId]);
 
   return { load, all, addMine, removeMine };
 }

@@ -176,6 +176,13 @@ export interface CapsuleDetail {
   /** The version of the story's own Reflect and Practice. */
   reflect_tier?: StoryGuideTier;
   practice_tier?: StoryGuideTier;
+  /** The story's film on TMDB, if it is there: that film's Go Beyond page and search result are this story. */
+  tmdb_id?: number | null;
+  /** Its own guide is off: the page shows the Universal guide only (the public API then sends no rows). */
+  guide_off?: boolean;
+  /** A note of care at the top of the page, in LGN's words or the standard ones. */
+  care_note_shown?: boolean;
+  care_note?: string | null;
   film?: Film;
   reflections: Reflection[];
   practices: Practice[];
