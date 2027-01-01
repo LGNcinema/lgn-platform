@@ -304,7 +304,7 @@ export function FilmPage({ tmdbId, films, onBackToCampfire, onOpenFilm, onOpenSt
       ) : null
     ) : null;
 
-  // The note of care above the guide: as LGN set it for this film, else automatic (a heavy film: research
+  // The note of care under the film's details: as LGN set it for this film, else automatic (a heavy film: research
   // rated its weight significant or heavy).
   const showCare = film ? (film.care_note_shown ?? Boolean(prompts?.guide.heavy)) : false;
 
@@ -348,7 +348,7 @@ export function FilmPage({ tmdbId, films, onBackToCampfire, onOpenFilm, onOpenSt
           // Behind the film and Beyond the Screen, on every tab, as on a story.
           film ? <StoryFoot onOpenMaking={() => setSection('making')} interviewUrl={film.interview_url} /> : undefined
         }
-        notice={showCare ? <CareNote words={film?.care_note} /> : undefined}
+        careNote={showCare ? <CareNote words={film?.care_note} /> : undefined}
         storyboard={
           // Every film's, as every story's (Karson, 2026-12-28); not on a held film's page.
           film && prompts && !prompts.guide.hold ? (

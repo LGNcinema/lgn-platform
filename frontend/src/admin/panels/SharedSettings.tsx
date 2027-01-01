@@ -72,11 +72,11 @@ export function CareNoteSection({ shown, words, path, automatic, onSaved }: {
   return (
     <Section title="Note of care">
       <SelectField<CareChoice>
-        label="A note of care at the top of the page"
+        label="A note of care on the page"
         value={draft.choice}
         options={options}
         onChange={(v) => set('choice', v)}
-        help="Above the guide, on every tab. The Support button already offers 988 and findahelpline.com."
+        help="Under the film’s details, on every tab (phones: above the guide). The Support button already offers 988 and findahelpline.com."
       />
       <TextArea
         label="Its words"
@@ -84,7 +84,7 @@ export function CareNoteSection({ shown, words, path, automatic, onSaved }: {
         value={draft.words}
         placeholder={STANDARD_CARE_NOTE}
         onChange={(v) => set('words', v)}
-        help="Optional. Left empty, the page shows the standard words, greyed in the box."
+        help="Optional; one short sentence fits best. Left empty, the page shows the standard words, greyed in the box."
       />
       <SaveBar
         dirty={dirty}

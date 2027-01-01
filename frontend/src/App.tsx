@@ -436,7 +436,7 @@ function App() {
             gemeTuning={gemeTuning}
             gemeTuningVersion={gemeTuningVersion}
             onOpenFilmmakers={() => setCurrentView('for-filmmakers')}
-            notice={activeCapsule.care_note_shown ? <CareNote words={activeCapsule.care_note} /> : undefined}
+            careNote={activeCapsule.care_note_shown ? <CareNote words={activeCapsule.care_note} /> : undefined}
             leftFoot={
               <StoryFoot
                 interviewUrl={activeCapsule.spark_url}

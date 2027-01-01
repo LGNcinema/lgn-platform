@@ -1,7 +1,14 @@
 .care-note {
-  max-width: 560px;
+  padding: 9px 10px;
+  border: 1px solid var(--primary);
+}
+
+.care-note > .lgn-label {
+  margin-bottom: 4px;
+}
+
+/* Phones: above the section. */
+:root[data-client='mobile'] .care-note {
   margin-bottom: 24px;
   padding: 14px 16px;
-  border: 1px solid var(--primary);
-  line-height: 22px;
 }

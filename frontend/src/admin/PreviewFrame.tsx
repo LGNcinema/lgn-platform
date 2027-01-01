@@ -93,7 +93,7 @@ export function PreviewFrame() {
         onBackToCampfire={noop}
         gemeTuning={null}
         gemeTuningVersion={0}
-        notice={capsule.care_note_shown ? <CareNote words={capsule.care_note} /> : undefined}
+        careNote={capsule.care_note_shown ? <CareNote words={capsule.care_note} /> : undefined}
         leftFoot={
           <StoryFoot
             interviewUrl={capsule.spark_url}
