@@ -174,10 +174,38 @@
   margin-top: min(1.1em, var(--gap) * 0.6);
 }
 
-/* A note of care (CareNote), as wide as the two blocks under it. */
+/* A note of care (CareNote), as wide as the two blocks under it and near
+   them: the column's spare height goes above it (UX). */
 .story-shell-left .care-note {
   width: var(--foot-width);
-  margin: var(--gap) 0 0;
+  margin: auto 0 0;
+}
+
+.story-shell-facts:has(+ .care-note) {
+  margin-bottom: var(--gap);
+}
+
+/* Up to 34px between the two, where the column has the height to spare. */
+.story-shell-left:has(.care-note)::after {
+  content: '';
+  order: 1;
+  flex: 1 0 0;
+  max-height: max(0px, 34px - var(--gap));
+}
+
+.care-note ~ * {
+  order: 2;
+}
+
+.care-note ~ .story-shell-foot {
+  margin-top: 0;
+}
+
+/* The column's caps titles, a size under the panel's top row (UX). */
+.story-shell-left .lgn-label,
+.story-shell-foot .lgn-label {
+  font-size: 10px;
+  line-height: 12px;
 }
 
 .story-shell-cast {
@@ -247,6 +275,10 @@
   width: var(--foot-width);
   margin-top: auto;
   padding-top: var(--gap);
+}
+
+.story-foot-block > .lgn-label {
+  margin-bottom: 5px;
 }
 
 .story-foot-block > .lgn-btn {
@@ -434,7 +466,14 @@
   max-width: 5em;
 }
 
-/* Phones: the two blocks stacked, the button well under the text. */
+/* Phones: the two blocks stacked, the button well under the text; their
+   titles and the note of care's the corner labels' size. */
+:root[data-client='mobile'] .story-shell-foot .lgn-label,
+:root[data-client='mobile'] .care-note > .lgn-label {
+  font-size: 11px;
+  line-height: 14px;
+}
+
 :root[data-client='mobile'] .story-foot-block > .lgn-label {
   margin-bottom: 6px;
 }
