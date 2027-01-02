@@ -521,6 +521,17 @@ class FilmFeedback(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class AdminLoginAttempt(Base):
+    """A recent try at the admin password (app/login_limit.py). `address` is a
+    keyed hash, and rows go after 15 minutes.
+    See migrations/20270102120000_admin_login_attempts.sql."""
+    __tablename__ = "admin_login_attempts"
+
+    id = Column(Integer, primary_key=True)
+    address = Column(String(64), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class SiteSetting(Base):
     """A site-wide switch LGN can flip in the admin (feature flags). One row per
     key; no row means "use the server's default". Lives in the database, so each

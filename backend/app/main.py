@@ -20,7 +20,7 @@ import anthropic
 
 from app.database import engine, Base, SessionLocal, get_db
 from app.config import settings
-from app import edge_cache, features, geme, givebutter, models, notify, schemas, site_gate
+from app import edge_cache, features, geme, givebutter, login_limit, models, notify, schemas, site_gate
 from app.edge_cache import PUBLIC_CONTENT_CACHE
 from app.films_api import router as films_router
 from app.auth import create_token, require_admin, require_configured, verify_password
@@ -913,20 +913,22 @@ def capsule_photo(photo_id: int, db: Session = Depends(get_db)):
 # --- Auth ------------------------------------------------------------------
 
 @app.post("/api/admin/login", response_model=schemas.AdminLoginResponse)
-def admin_login(payload: schemas.AdminLoginRequest, request: Request, response: Response):
+def admin_login(payload: schemas.AdminLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     """
     Exchange the shared admin password for a signed, expiring bearer token.
 
     The password is never logged or echoed back, and is compared in constant
-    time.
+    time. Five wrong ones from an address, and it waits (app/login_limit.py).
     """
     require_configured()
+    login_limit.start(db, request)
 
     if not verify_password(payload.password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid password",
         )
+    login_limit.clear(db, request)
 
     token, expires_at = create_token()
     # Staff get the site pass too, so the Preview tab's real page loads

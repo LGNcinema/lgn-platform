@@ -285,7 +285,8 @@ licensed font files (see Fonts).
   just that, 1260x600 (the reader's frame at about 2x); cards show it small and round,
   and the reader's opens larger in a popup. "Report this story" ->
   `storyboard_reports`, admin Feedback and requests > Story reports.
-- **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
+- **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`;
+  five wrong tries from an address, then a 15-minute wait, `app/login_limit.py`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
   Preview renders the real page in an iframe of the chosen screen (your own, 1920x1080, a phone) (the story page,
   Behind the film, and its home page cards). Watch also holds the Beyond

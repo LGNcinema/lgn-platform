@@ -16,6 +16,9 @@ function describe(err: unknown): LoginError {
     if (err.status === 401) {
       return { title: 'Incorrect password.', body: 'Check the value of ADMIN_PASSWORD the API was started with.' };
     }
+    if (err.status === 429) {
+      return { title: err.message };
+    }
     if (err.status === 503) {
       return {
         title: 'The server has no admin password configured.',
