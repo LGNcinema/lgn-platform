@@ -4,9 +4,10 @@
  * The public layout is measured against the browser window (`--dp` is
  * 100vw / 1920, and the columns are placed from the page centre), so it can
  * only look right in a window of its own. The Preview tab therefore gives it
- * one: an iframe exactly 1920 x 1080, scaled down to fit. Inside it, this page
+ * one: an iframe the size of a real screen, scaled down to fit. Inside it, this page
  * renders the story the way App does -- header, story page, footer -- so vw,
- * media queries and `document` all mean what they mean on the real site.
+ * media queries and `document` all mean what they mean on the real site, and
+ * a phone-sized one gets the phone layout (client.ts).
  *
  * It holds no data of its own and fetches nothing. The admin posts it the
  * saved story -- or the About pages' working copy -- over postMessage, and
@@ -26,9 +27,11 @@ import type { StorySection } from '../components/campfire/campfire';
 import { SiteFooter } from '../components/chrome/SiteFooter';
 import { SiteHeader } from '../components/chrome/SiteHeader';
 import type { AboutContent, CapsuleDetail, CapsulePhoto } from '../types';
+import { MobileHeader } from '../mobile/MobileHeader';
+import { useClient } from '../client';
 import { AboutPage } from '../components/about/AboutPage';
 import { LegalPage } from '../components/about/LegalPage';
-import type { AboutSubView } from '../components/chrome/SiteHeader';
+import type { AboutSubView, SiteView } from '../components/chrome/SiteHeader';
 import { API_URL, getToken } from './adminClient';
 
 /** What the admin sends: a story (the Preview tab), or an About page's
@@ -45,6 +48,12 @@ export type AboutPreviewPage = AboutSubView | 'legal';
 export const PREVIEW_READY = 'lgn-preview-ready';
 
 const noop = () => {};
+
+/** The site's header, the phone's or desktop's, as App picks it. */
+function PreviewHeader({ view }: { view: SiteView }) {
+  const Header = useClient() === 'mobile' ? MobileHeader : SiteHeader;
+  return <Header currentView={view} theme="light" onNavigate={noop} />;
+}
 
 async function loadAdminPhoto(photo: CapsulePhoto): Promise<Blob | null> {
   const token = getToken();
@@ -109,7 +118,7 @@ export function PreviewFrame() {
 
   return (
     <>
-      <SiteHeader currentView="capsule" theme="light" onNavigate={noop} />
+      <PreviewHeader view="capsule" />
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
         <main>
           {/* An unpublished story's photos aren't public: fetch them with the
@@ -157,9 +166,16 @@ function CardsPreview({ capsule }: { capsule: CapsuleDetail }) {
   const title = capsule.teaser_title?.trim();
   const text = capsule.teaser_text?.trim();
   const hasTeaser = Boolean(title || text || capsule.teaser_image);
-  const slot = { width: 'calc(642 * var(--dp))', height: 'calc(825 * var(--dp))' };
+  const mobile = useClient() === 'mobile';
+  // Phones: CampfireHome.css's 310 x 500, one under the other.
+  const slot = mobile
+    ? { width: 310, height: 500 }
+    : { width: 'calc(642 * var(--dp))', height: 'calc(825 * var(--dp))' };
+  const layout = mobile
+    ? { flexDirection: 'column' as const, gap: 40, padding: '40px var(--grid-margin)' }
+    : { gap: 'calc(78 * var(--dp))', padding: '80px calc(80 * var(--dp))' };
   return (
-    <div className="campfire-home" style={{ display: 'flex', gap: 'calc(78 * var(--dp))', padding: '80px calc(80 * var(--dp))' }}>
+    <div className="campfire-home" style={{ display: 'flex', ...layout }}>
       <div>
         <p className="lgn-label" style={{ marginBottom: 16 }}>Live</p>
         <div style={slot}>
@@ -186,7 +202,7 @@ function AboutPreview({ content, sub }: { content: AboutContent; sub: AboutPrevi
   useEffect(() => setPage(sub), [sub]);
   return (
     <>
-      <SiteHeader currentView={page === 'legal' ? 'legal' : 'about'} theme="light" onNavigate={noop} />
+      <PreviewHeader view={page === 'legal' ? 'legal' : 'about'} />
       <div className="page-body" style={{ position: 'relative', flexGrow: 1 }}>
         <main>
           {page === 'legal' ? (

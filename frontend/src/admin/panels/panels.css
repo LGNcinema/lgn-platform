@@ -599,7 +599,7 @@
 }
 
 /*
- * The iframe is a real 1920 x 1080 window (see PreviewPanel), drawn at
+ * The iframe is a real window of the chosen screen's size (see PreviewPanel), drawn at
  * `scale`. The scaler takes the scaled size so the layout around it does too;
  * the iframe inside keeps its full size and is shrunk from its top-left corner.
  */
@@ -617,8 +617,21 @@
   box-sizing: border-box;
 }
 
+.admin-portal .apnl-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-portal .apnl-preview-screens {
+  display: flex;
+  gap: 6px;
+}
+
 .admin-portal .apnl-preview-scaler {
   position: relative;
+  /* A phone is narrower than the column. */
+  margin: 0 auto;
   overflow: hidden;
 }
 

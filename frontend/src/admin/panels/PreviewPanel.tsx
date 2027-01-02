@@ -6,14 +6,13 @@
  * what is on screen is the site's own markup and stylesheet -- not a second,
  * drifting copy of it.
  *
- * It runs in an iframe exactly 1920 x 1080, scaled down to fit. The public
- * layout is measured against the window (`--dp` is 100vw / 1920, columns are
- * placed from the page centre), so mounted straight into the admin column it
- * was laid out for the admin's whole window while squeezed into part of it,
- * and came out wrong. In its own 1920-wide window it lays out exactly as on a
- * 1920 x 1080 screen; the scale only shrinks the picture. Expand fills the
- * screen with it for a closer look. Below it, a second window opens on the
- * story's Behind the film page.
+ * It runs in an iframe the size of a real screen, scaled down to fit. The
+ * public layout is measured against the window (`--dp` is 100vw / 1920, columns
+ * are placed from the page centre, phones get their own layout), so in a window
+ * of its own it lays out exactly as on that screen; the scale only shrinks the
+ * picture. The editor picks the screen: their own, 1920 x 1080 or a phone.
+ * Expand fills the screen with it for a closer look. Below it, a second window
+ * opens on the story's Behind the film page.
  *
  * The story is posted into the frame rather than fetched there, so it is the
  * draft this tab already holds. Nothing here is a public route: the frame shows
@@ -23,7 +22,7 @@
  * Pressing the film still opens the real immersive player, and it really plays
  * -- that is how the editor confirms the right film is attached.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { hasBehindTheScenes } from '../../components/campfire/StoryBehind';
 import { PREVIEW_READY, type PreviewMessage } from '../PreviewFrame';
 import { formatLocal, localTimeLabel, parseNaiveUtc, publicationState } from '../publishing';
@@ -31,9 +30,43 @@ import { StatusPill } from '../StatusPill';
 import { Note, PanelHead } from './Fields';
 import type { PanelProps } from './Fields';
 
-/** The screen the preview reproduces: the size the Figma frames are drawn at. */
-const FRAME_W = 1920;
-const FRAME_H = 1080;
+/** The screens the preview can reproduce: the editor's own window, the sizes
+ *  the Figma frames are drawn at, and a phone. */
+type Screen = 'own' | 'large' | 'phone';
+const SCREENS: { key: Screen; label: string; name: string }[] = [
+  { key: 'own', label: 'Your screen', name: 'Your window' },
+  { key: 'large', label: 'Large screen', name: 'Large monitor' },
+  { key: 'phone', label: 'Phone', name: 'Phone' },
+];
+
+// One choice for every preview, kept in this browser.
+const SCREEN_KEY = 'lgn_preview_screen';
+const screenListeners = new Set<() => void>();
+let screen: Screen = SCREENS.find((s) => s.key === localStorage.getItem(SCREEN_KEY))?.key ?? 'own';
+
+function chooseScreen(next: Screen) {
+  screen = next;
+  localStorage.setItem(SCREEN_KEY, next);
+  screenListeners.forEach((l) => l());
+}
+
+function onScreen(listener: () => void) {
+  screenListeners.add(listener);
+  return () => screenListeners.delete(listener);
+}
+
+/** The chosen screen and its size; "own" follows the window as it is resized. */
+function useScreen(): { screen: Screen; width: number; height: number } {
+  const chosen = useSyncExternalStore(onScreen, () => screen);
+  const [own, setOwn] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    const update = () => setOwn({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  const size = chosen === 'own' ? own : chosen === 'phone' ? { width: 402, height: 874 } : { width: 1920, height: 1080 };
+  return { screen: chosen, ...size };
+}
 
 interface WindowProps {
   /** What the frame should render (see PreviewFrame), re-sent when it changes. None: `src` is a live page
@@ -48,13 +81,14 @@ interface WindowProps {
 }
 
 /**
- * One scaled 1920 x 1080 window onto the site (see the note at the top).
+ * One scaled window onto the site (see the note at the top).
  * The same element inline and expanded, so the frame is never reloaded and
  * keeps whichever section and scroll position the editor is on.
  */
 export function PreviewWindow({ message, src, label, status, stateLine }: WindowProps) {
   const [expanded, setExpanded] = useState(false);
   const [scale, setScale] = useState(0);
+  const { screen: chosen, width: frameW, height: frameH } = useScreen();
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
@@ -76,8 +110,8 @@ export function PreviewWindow({ message, src, label, status, stateLine }: Window
     return () => window.removeEventListener('message', onMessage);
   }, [post]);
 
-  // Fit the 1920 x 1080 frame to the space it has: the column's width inline,
-  // the whole screen when expanded.
+  // Fit the frame to the space it has: the column's width inline, the whole
+  // screen when expanded. Never larger than life.
   useLayoutEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -85,13 +119,20 @@ export function PreviewWindow({ message, src, label, status, stateLine }: Window
       const cs = getComputedStyle(el);
       const width = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const height = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      setScale(expanded ? Math.min(width / FRAME_W, height / FRAME_H) : width / FRAME_W);
+      setScale(Math.min(1, width / frameW, expanded ? height / frameH : 1));
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [expanded]);
+  }, [expanded, frameW, frameH]);
+
+  // A phone's scrollbar takes no width.
+  const hideScrollbar = useCallback(() => {
+    const root = frameRef.current?.contentDocument?.documentElement;
+    if (root) root.style.scrollbarWidth = chosen === 'phone' ? 'none' : '';
+  }, [chosen]);
+  useEffect(hideScrollbar, [hideScrollbar]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -108,23 +149,39 @@ export function PreviewWindow({ message, src, label, status, stateLine }: Window
         <span className="apnl-preview-badge">{label}</span>
         {status}
         <span className="apnl-preview-chrome-text">
-          {stateLine} Shown as on a {FRAME_W} &times; {FRAME_H} screen
-          {scale > 0 ? `, at ${Math.round(scale * 100)}%` : ''}.
+          {stateLine} {SCREENS.find((s) => s.key === chosen)?.name}, {frameW} wide layout
+          {scale > 0 ? `, shown at ${Math.round(scale * 100)}%` : ''}.
         </span>
-        <button type="button" className="admin-btn-ghost" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'Close (Esc)' : 'Expand'}
-        </button>
+        <span className="apnl-preview-actions">
+          <span className="apnl-preview-screens" role="group" aria-label="Screen size">
+            {SCREENS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`apnl-sb-filter${chosen === s.key ? ' is-active' : ''}`}
+                aria-pressed={chosen === s.key}
+                onClick={() => chooseScreen(s.key)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </span>
+          <button type="button" className="admin-btn-ghost" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? 'Close (Esc)' : 'Expand'}
+          </button>
+        </span>
       </figcaption>
 
       <div ref={viewportRef} className="apnl-preview-viewport">
-        <div className="apnl-preview-scaler" style={{ width: FRAME_W * scale, height: FRAME_H * scale }}>
+        <div className="apnl-preview-scaler" style={{ width: frameW * scale, height: frameH * scale }}>
           <iframe
             ref={frameRef}
             className="apnl-preview-iframe"
             src={src}
             title={`Public page preview: ${label}`}
-            width={FRAME_W}
-            height={FRAME_H}
+            width={frameW}
+            height={frameH}
+            onLoad={hideScrollbar}
             style={{ transform: `scale(${scale})` }}
           />
         </div>

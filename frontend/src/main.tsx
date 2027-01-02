@@ -11,8 +11,9 @@ import { SiteGate } from './components/chrome/SiteGate'
 import { Analytics } from '@vercel/analytics/react'
 
 // The public site picks its phone or desktop layout by width (client.ts). The
-// admin, and its preview iframe, are desktop-only.
-if (window.location.pathname.startsWith('/admin')) document.documentElement.dataset.client = 'desktop'
+// admin is desktop-only; its preview iframe is a page of the site.
+const path = window.location.pathname
+if (path.startsWith('/admin') && path !== '/admin/preview-frame') document.documentElement.dataset.client = 'desktop'
 else startClientDetection()
 
 // Ask for the opening page's text now, in parallel with React's first draw.

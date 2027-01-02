@@ -285,7 +285,7 @@ licensed font files (see Fonts).
   `storyboard_reports`, admin Feedback and requests > Story reports.
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
-  Preview renders the real page in a 1920x1080 iframe (the story page,
+  Preview renders the real page in an iframe of the chosen screen (your own, 1920x1080, a phone) (the story page,
   Behind the film, and its home page cards). Watch also holds the Beyond
   the Screen link; Details is Identity, Publishing, Poster and Before
   release, each card saving on its own. "Save all changes"
@@ -326,5 +326,5 @@ licensed font files (see Fonts).
 - Privacy, Terms & Accessibility: the full documents (Karson / JoJo) and
   their "Read full ..." buttons are still to come; "[accessibility contact
   email]" is a placeholder in the admin text.
-- Deferred: film submissions section, desktop/mobile preview toggle, poster
+- Deferred: film submissions section, poster
   upload, Geme's return.
