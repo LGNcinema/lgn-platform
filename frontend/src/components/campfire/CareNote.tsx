@@ -1,10 +1,10 @@
 import './CareNote.css';
 
 /** The words when LGN hasn't written its own for the film. */
-export const STANDARD_CARE_NOTE = 'This film carries weight. Go at your own pace, and tap “Need support?” anytime.';
+export const STANDARD_CARE_NOTE = 'This film carries weight. Tap “Need support?” anytime.';
 
 /**
- * "A note of care" above a story's or film's guide (StoryShell's notice), in LGN's words for the film or the
+ * "A note of care" beside a story's or film's guide (StoryShell's careNote), in LGN's words for the film or the
  * standard ones. Whether it shows is set in the admin's Details for each story and film; a film's is
  * automatic until set, shown when research rated its weight significant or heavy. Never a list of reasons.
  */

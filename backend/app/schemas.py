@@ -459,11 +459,18 @@ class StoryboardAdminItem(BaseModel):
 
 
 class StoryboardModeration(BaseModel):
-    """Approve (true) or decline (false), and/or tag Self / Neighbor / World.
-    Either may be sent alone. Consent is the visitor's, so it is not editable
-    here."""
+    """Approve (true) or decline (false), tag Self / Neighbor / World, and/or
+    correct the text, name, city or typed film (typos). Any may be sent alone.
+    Consent and "Share without my name" are the visitor's, so they are not
+    editable here. Lengths as in StoryboardSubmissionCreate."""
     is_approved: Optional[bool] = None
     dimension: Optional[Dimension] = None
+    content: Optional[str] = Field(None, max_length=5000)
+    author_name: Optional[str] = Field(None, max_length=60)
+    author_last_name: Optional[str] = Field(None, max_length=60)
+    author_location: Optional[str] = Field(None, max_length=80)
+    film_title: Optional[str] = Field(None, max_length=200)
+    film_year: Optional[str] = Field(None, max_length=10)
 
 
 # Admin portal auth schemas

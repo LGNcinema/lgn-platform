@@ -61,6 +61,8 @@
   margin-top: calc(49.3 * var(--vdp));
   padding: 16.6px calc(40 * var(--dp)) 31px calc(21 * var(--dp));
   background: var(--panel);
+  /* Measured by the left column, to match the still's height. */
+  container-type: inline-size;
 }
 
 /* The labels row: the tier's dots and name at the panel's left; "HOW THESE
@@ -109,17 +111,35 @@
 
 /* ---------------------------------------------------------------- left */
 
+/* As tall as Watch's still (StoryWatch.css: 16:9 across the right column), on
+   every tab, with "Behind the film" and "Beyond the Screen" along its foot, so
+   they stay put as a question opens beside them. --gap is the space between
+   the blocks, tighter as the still gets shorter: a two-line title, a full
+   description and a note of care fit beside a still of ~400px or more. */
 .story-shell-left {
+  --still: calc(min(100cqw - 599 * var(--dp), 1180 * var(--vdp)) * 9 / 16);
+  --gap: clamp(10px, 13px + (var(--still) - 400px) * 0.14, 48px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  align-self: start;
   min-width: 0;
+  min-height: var(--still);
 }
 
 .story-shell-intro {
   position: relative;
   padding-right: calc(40 * var(--dp));
-  padding-bottom: 36px;
+}
+
+/* "Not the right film?" */
+.story-shell-under-title {
+  margin-top: calc(var(--gap) * 0.4);
+}
+
+.story-shell-under-title .story-shell-cast {
+  letter-spacing: inherit;
+  text-transform: inherit;
 }
 
 .story-shell-title {
@@ -139,19 +159,53 @@
    share a border; the current one is raised so its black edge shows. */
 .story-shell-nav {
   display: flex;
-  margin-top: calc(34 * var(--vdp));
+  margin-top: var(--gap);
 }
 
 /* Year, director, runtime; the description; "+ Cast and Crew" in grey.
-   ~130px under the tabs, wrapping at ~520 like the frame. */
+   Wraps at ~520 like the frame. */
 .story-shell-facts {
   max-width: calc(520 * var(--dp));
-  margin-top: calc(110 * var(--vdp));
+  margin-top: var(--gap);
   padding-right: calc(40 * var(--dp));
 }
 
 .story-shell-facts > * + * {
-  margin-top: 1.1em;
+  margin-top: min(1.1em, var(--gap) * 0.6);
+}
+
+/* A note of care (CareNote), as wide as the two blocks under it and near
+   them: the column's spare height goes above it (UX). */
+.story-shell-left .care-note {
+  width: var(--foot-width);
+  margin: auto 0 0;
+}
+
+.story-shell-facts:has(+ .care-note) {
+  margin-bottom: var(--gap);
+}
+
+/* Up to 34px between the two, where the column has the height to spare. */
+.story-shell-left:has(.care-note)::after {
+  content: '';
+  order: 1;
+  flex: 1 0 0;
+  max-height: max(0px, 34px - var(--gap));
+}
+
+.care-note ~ * {
+  order: 2;
+}
+
+.care-note ~ .story-shell-foot {
+  margin-top: 0;
+}
+
+/* The column's caps titles, a size under the panel's top row (UX). */
+.story-shell-left .lgn-label,
+.story-shell-foot .lgn-label {
+  font-size: 10px;
+  line-height: 12px;
 }
 
 .story-shell-cast {
@@ -208,49 +262,29 @@
   outline-offset: 2px;
 }
 
-/* "Behind the film" and "Beyond the Screen" (StoryFoot), a set distance under
-   the film's details, so they're in the same place on every tab and stay put
-   as a question opens beside them. Each a caps label over a rule, then the
-   line of text on the left and its button on the right. */
+/* "Behind the film" and "Beyond the Screen" (StoryFoot), side by side at the
+   foot of the column: each a caps label, a line of text and its button. */
+.story-shell {
+  --foot-width: max(calc(490 * var(--dp)), 376px);
+}
+
 .story-shell-foot {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 28px;
-  width: 100%;
-  margin-top: calc(88 * var(--vdp));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px;
+  column-gap: 16px;
+  width: var(--foot-width);
+  margin-top: auto;
+  padding-top: var(--gap);
 }
 
-/* Where the column is too narrow for a block's text and button side by side
-   (about 1600px windows and narrower), it squeezes; keep it clear of the
-   video (Karson, 2026-12: they touched). One column below 1025px. */
-@media (min-width: 1025px) {
-  .story-shell-foot {
-    max-width: calc(100% - 32px);
-  }
+.story-foot-block > .lgn-label {
+  margin-bottom: 5px;
 }
 
-.story-foot-label {
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.story-foot-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-top: 12px;
-}
-
-.story-foot-row > p {
-  max-width: 260px;
-}
-
-.story-foot-row > .lgn-btn {
-  flex: none;
+.story-foot-block > .lgn-btn {
   /* The two blocks' buttons the same width (Justin): the wider label's. */
   width: 176px;
+  margin-top: min(20px, var(--gap) * 0.7);
 }
 
 .story-shell-geme {
@@ -300,9 +334,9 @@
     justify-content: space-between;
   }
 
-  .story-shell-intro {
+  .story-shell-left {
+    --gap: 32px;
     min-height: 0;
-    margin-bottom: 32px;
   }
 
   .story-shell-geme {
@@ -314,9 +348,10 @@
    The "<" (16px) 151px down; the #EDEDED panel across the column (30..371),
    24px under it, padded 14px. In it, one column (StoryShell.tsx orders it):
    - the tier's dots over its name at the left, "SHARE" at the right;
-   - the title (32px) ~84px under them, the tabs 22px under the title; on
-     Reflect / Practice "+ Film info" between the two;
-   - the section, and on Watch the film's details;
+   - the title (32px) ~84px under them, the tabs 22px under the title, then a
+     note of care: in the same place on all three tabs;
+   - the section, on Reflect / Practice under "+ Film info", and on Watch over
+     the film's details;
    - the two foot blocks, then "HOW THESE GUIDES ARE MADE" and "NEED SUPPORT?" at
      the foot, each wrapping onto two lines as drawn. */
 :root[data-client='mobile'] .story-shell {
@@ -361,7 +396,6 @@
 }
 
 :root[data-client='mobile'] .story-shell-intro {
-  min-height: 0;
   margin: 84px 0 0;
   padding: 0;
 }
@@ -381,15 +415,19 @@
   padding: 0;
 }
 
-/* Reflect / Practice (UX mock, 2026-12): "+ Film info" between the title and
-   the tabs. */
-:root[data-client='mobile'] .story-shell-info {
-  align-self: flex-start;
-  margin-top: 26px;
+:root[data-client='mobile'] .story-shell-facts > * + * {
+  margin-top: 1.1em;
 }
 
-:root[data-client='mobile'] .story-shell-info + .story-shell-nav {
+/* Reflect / Practice: "+ Film info" above the section. */
+:root[data-client='mobile'] .story-shell-info {
+  align-self: flex-start;
   margin-top: 28px;
+}
+
+:root[data-client='mobile'] .care-note + .story-shell-info,
+:root[data-client='mobile'] .care-note + .story-shell-right {
+  margin-top: 24px;
 }
 
 /* World's row, then "Behind the film". */
@@ -398,8 +436,12 @@
 }
 
 :root[data-client='mobile'] .story-shell-foot {
-  gap: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  width: auto;
   margin-top: 64px;
+  padding-top: 0;
 }
 
 :root[data-client='mobile'] .story-shell-labels--foot {
@@ -425,29 +467,25 @@
   max-width: 5em;
 }
 
-/* Phones (UX mock, 2026-12): each block a caps label over its rule, the
-   line of text, then its button well under the text; the two blocks set
-   further apart. */
-:root[data-client='mobile'] .story-foot-label {
-  padding-bottom: 6px;
+/* Phones: the two blocks stacked, the button well under the text; their
+   titles and the note of care's the corner labels' size. */
+:root[data-client='mobile'] .story-shell-foot .lgn-label,
+:root[data-client='mobile'] .care-note > .lgn-label {
+  font-size: 11px;
+  line-height: 14px;
 }
 
-:root[data-client='mobile'] .story-foot-row {
-  flex-direction: column;
-  gap: 28px;
-  margin-top: 16px;
+:root[data-client='mobile'] .story-foot-block > .lgn-label {
+  margin-bottom: 6px;
 }
 
-:root[data-client='mobile'] .story-foot-row > p {
-  max-width: none;
-}
-
-:root[data-client='mobile'] .story-foot-row > .lgn-btn {
+:root[data-client='mobile'] .story-foot-block > .lgn-btn {
   /* Both blocks' buttons one width, as on desktop: room for the wider
      label ("Meet the filmmaker", ~197px at 16px with its caret), and
      never narrower than its own label, so the ">" can't be clipped. */
   width: max-content;
   min-width: 212px;
+  margin-top: 24px;
 }
 
 /* ------------------------------------------------- any film, not a story */

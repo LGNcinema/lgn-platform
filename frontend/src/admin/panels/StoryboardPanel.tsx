@@ -10,16 +10,19 @@
  * obvious next action. Each submission is shown as it will look on the
  * Storyboard, with the reviewer's tools beside it: the Self / Neighbor / World
  * tag (set it before approving), the author's email if they left one, and
- * spam hints worked out by the server.
+ * spam hints worked out by the server. "Edit" corrects the text, name, city
+ * or typed film in any of the three lists, with the card showing the result
+ * as it is typed.
  *
  * Memory: the lists carry no images. Each photo is fetched on its own, only
  * for cards actually rendered, and released when the card goes away.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CapsuleSummary, Dimension } from '../../types';
 import { DIMENSIONS } from '../../components/campfire/campfire';
 import { AdminApiError, API_URL, adminFetch, getToken } from '../adminClient';
-import { Alert, PanelHead } from './Fields';
+import { Alert, FormRow, PanelHead, TextArea, TextField } from './Fields';
+import { useDirtyRegistration } from './formState';
 import { SiteTextsForm } from './SiteTextsForm';
 
 type Status = 'pending' | 'approved' | 'declined';
@@ -33,6 +36,7 @@ interface Submission {
   capsule_id: number | null;
   film_title: string | null;
   film_year: string | null;
+  tmdb_id: number | null;
   content: string | null;
   author_name: string | null;
   author_last_name: string | null;
@@ -52,6 +56,21 @@ interface Submission {
   extra_films: { title: string; year?: string | null; capsule_id?: number | null }[];
   spam_reasons: string[];
 }
+
+/** What "Edit" can change; the lengths are the API's. */
+type Edits = Pick<Submission, 'content' | 'author_name' | 'author_last_name' | 'author_location' | 'film_title' | 'film_year'>;
+const EDITABLE: { key: keyof Edits; max: number; label: string }[] = [
+  { key: 'content', max: 5000, label: 'story' },
+  { key: 'author_name', max: 60, label: 'first name' },
+  { key: 'author_last_name', max: 60, label: 'last name' },
+  { key: 'author_location', max: 80, label: 'city' },
+  { key: 'film_title', max: 200, label: 'film' },
+  { key: 'film_year', max: 10, label: 'year' },
+];
+
+/** The fields that differ from what is saved. */
+const changesIn = (item: Submission, edits: Edits): Partial<Edits> =>
+  Object.fromEntries(EDITABLE.filter(({ key }) => (item[key] ?? '') !== (edits[key] ?? '')).map(({ key }) => [key, edits[key]]));
 
 const FILTERS: { id: Status; label: string; empty: string }[] = [
   { id: 'pending', label: 'Waiting for review', empty: 'Nothing is waiting for review. New submissions will appear here.' },
@@ -111,24 +130,120 @@ function ReviewPhoto({ id, name }: { id: number; name: string | null }) {
 
 /** The submission as the public Storyboard card will show it (V3), at half
  *  size. The tag line uses the reviewer's current Self / Neighbor / World
- *  choice, so it shows the result of that choice too. */
-function CardPreview({ item, filmTitle }: { item: Submission; filmTitle: string }) {
+ *  choice, so it shows the result of that choice too. A story longer than the
+ *  card's four lines opens in place from "Read more", and is open while it is
+ *  being edited. */
+function CardPreview({ item, filmTitle, editing }: { item: Submission; filmTitle: string; editing: boolean }) {
   const dim = DIMENSIONS.find((d) => d.key === item.dimension)?.label;
   const byline =
     item.author_name && !item.is_anonymous ? [item.author_name, item.author_location].filter(Boolean).join(', ') : 'A neighbor';
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [opened, setOpen] = useState(false);
+  const open = opened || editing;
+  const [cut, setCut] = useState(false);
+  // Whether the closed card cuts the text off; again when its width changes.
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el || open) return;
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [open, item.content]);
   return (
-    <div className="apnl-sb-preview" aria-label="How it will look on the Storyboard">
-      <p className="apnl-sb-preview-text">{item.content}</p>
+    <div className={`apnl-sb-preview${open ? ' is-open' : ''}`} aria-label="How it will look on the Storyboard">
+      <p ref={textRef} className="apnl-sb-preview-text">{item.content}</p>
       <p className="apnl-sb-preview-byline">
         {byline}
         <br />
         {dotDate(item.created_at)}
       </p>
       <p className="apnl-sb-preview-foot">
-        <span>Read more &gt;</span>
+        {cut && !editing ? (
+          <button type="button" className="apnl-sb-preview-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            {open ? 'Show less' : 'Read more >'}
+          </button>
+        ) : (
+          <span>Read more &gt;</span>
+        )}
         <span>{dim ? `${filmTitle}, ${dim}` : filmTitle}</span>
       </p>
     </div>
+  );
+}
+
+/** "Edit": the card's text, name, city and typed film. */
+function EditForm({
+  item,
+  edits,
+  busy,
+  onChange,
+  onSave,
+  onCancel,
+}: {
+  item: Submission;
+  edits: Edits;
+  busy: boolean;
+  onChange: (edits: Edits) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const field = (key: keyof Edits) => ({
+    value: edits[key] ?? '',
+    disabled: busy,
+    onChange: (value: string) => onChange({ ...edits, [key]: value }),
+  });
+  const tooLong = EDITABLE.find(({ key, max }) => (edits[key]?.length ?? 0) > max);
+  const typedFilm = item.capsule_id === null && item.tmdb_id === null;
+  const problem = tooLong
+    ? `The ${tooLong.label} can be up to ${tooLong.max.toLocaleString()} characters.`
+    : !edits.content?.trim()
+      ? 'The story can’t be empty.'
+      : typedFilm && !edits.film_title?.trim()
+        ? 'The film needs a title.'
+        : null;
+  const changed = Object.keys(changesIn(item, edits)).length > 0;
+  return (
+    <form
+      className="apnl-sb-edit"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave();
+      }}
+    >
+      <TextArea
+        label="Story"
+        rows={8}
+        help={item.author_email ? 'For more than a typo, please ask the author first, by the email above.' : undefined}
+        {...field('content')}
+      />
+      <FormRow>
+        <TextField label="First name" {...field('author_name')} />
+        <TextField label="Last name (never shown)" {...field('author_last_name')} />
+      </FormRow>
+      <TextField
+        label="City"
+        help={item.is_anonymous ? 'They chose to share without their name, so neither name nor city is shown.' : undefined}
+        {...field('author_location')}
+      />
+      {typedFilm && (
+        <FormRow>
+          <TextField label="Film" {...field('film_title')} />
+          <TextField label="Year" {...field('film_year')} />
+        </FormRow>
+      )}
+      {problem && <Alert>{problem}</Alert>}
+      <div className="apnl-sb-actions">
+        <button type="submit" className="apnl-btn apnl-btn--primary" disabled={busy || !changed || problem !== null}>
+          {busy ? 'Saving…' : 'Save changes'}
+        </button>
+        <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+      {item.status === 'approved' && <p className="apnl-sb-when">This story is on the storyboard: changes show there as soon as you save.</p>}
+    </form>
   );
 }
 
@@ -152,6 +267,17 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
   const [stories, setStories] = useState<CapsuleSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  // The one card being edited.
+  const [editing, setEditing] = useState<{ id: number; edits: Edits } | null>(null);
+  const editedItem = items?.find((i) => i.id === editing?.id);
+  const unsaved = Boolean(editing && editedItem && Object.keys(changesIn(editedItem, editing.edits)).length);
+  useDirtyRegistration(unsaved);
+  /** Before the open edit goes away: ask if it has changes. */
+  const leaveEdit = () => {
+    if (unsaved && !window.confirm('Discard your unsaved changes to this story?')) return false;
+    setEditing(null);
+    return true;
+  };
 
   // Story titles, for the group headings and the card previews' tag line.
   useEffect(() => {
@@ -198,7 +324,7 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
       ? `${item.film_title ?? 'A film'}${item.film_year ? ` (${item.film_year})` : ''}`
       : storyName(item.capsule_id);
 
-  const patch = async (item: Submission, body: { is_approved?: boolean; dimension?: Dimension | null }) => {
+  const patch = async (item: Submission, body: { is_approved?: boolean; dimension?: Dimension | null } & Partial<Edits>) => {
     setBusyId(item.id);
     setError(null);
     try {
@@ -210,21 +336,26 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
       } else {
         setItems((prev) => prev?.map((i) => (i.id === item.id ? updated : i)) ?? null);
       }
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That change could not be saved. Please try again.');
+      return false;
     } finally {
       setBusyId(null);
     }
   };
 
-  /** Declined only (the server refuses anything else), and permanent. */
+  /** Permanent, from any of the three lists, so it asks first. */
   const remove = async (item: Submission) => {
-    if (!window.confirm('Delete this declined submission permanently? This cannot be undone.')) return;
+    const whose = item.author_name ? `${item.author_name}’s story` : 'this story';
+    const live = item.status === 'approved' ? ' It will also come off the public Storyboard.' : '';
+    if (!window.confirm(`Delete ${whose} about ${filmOf(item)} permanently?${live} This cannot be undone.`)) return;
     setBusyId(item.id);
     setError(null);
     try {
       await adminFetch(`/api/admin/storyboard/${item.id}`, { method: 'DELETE' });
       setItems((prev) => prev?.filter((i) => i.id !== item.id) ?? null);
+      onReviewed();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That submission could not be deleted. Please try again.');
     } finally {
@@ -298,7 +429,7 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
             type="button"
             className={`apnl-sb-filter${storyFilter === null ? ' is-active' : ''}`}
             aria-pressed={storyFilter === null}
-            onClick={() => setStoryFilter(null)}
+            onClick={() => leaveEdit() && setStoryFilter(null)}
           >
             All stories
             {totalWaiting > 0 && <span className="admin-count">{totalWaiting}</span>}
@@ -309,7 +440,7 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
               type="button"
               className={`apnl-sb-filter${storyFilter === s.id ? ' is-active' : ''}`}
               aria-pressed={storyFilter === s.id}
-              onClick={() => setStoryFilter(s.id)}
+              onClick={() => leaveEdit() && setStoryFilter(s.id)}
             >
               {s.title || `Story #${s.id}`}
               {pendingCounts[s.id] ? <span className="admin-count">{pendingCounts[s.id]}</span> : null}
@@ -319,7 +450,7 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
             type="button"
             className={`apnl-sb-filter${storyFilter === OTHER_FILMS ? ' is-active' : ''}`}
             aria-pressed={storyFilter === OTHER_FILMS}
-            onClick={() => setStoryFilter(OTHER_FILMS)}
+            onClick={() => leaveEdit() && setStoryFilter(OTHER_FILMS)}
           >
             Other films
             {pendingCounts[OTHER_FILMS] ? <span className="admin-count">{pendingCounts[OTHER_FILMS]}</span> : null}
@@ -334,7 +465,7 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
             type="button"
             className={`apnl-sb-filter${filter === f.id ? ' is-active' : ''}`}
             aria-pressed={filter === f.id}
-            onClick={() => setFilter(f.id)}
+            onClick={() => leaveEdit() && setFilter(f.id)}
           >
             {f.label}
           </button>
@@ -367,9 +498,11 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
           <ul className="apnl-sb-list">
             {list.map((item) => {
               const busy = busyId === item.id;
+              const edits = editing?.id === item.id ? editing.edits : null;
+              const shown = edits ? { ...item, ...edits } : item;
               return (
                 <li key={item.id} className="apnl-sb-card apnl-sb-card--v3">
-                  <CardPreview item={item} filmTitle={filmOf(item)} />
+                  <CardPreview item={shown} filmTitle={filmOf(shown)} editing={edits !== null} />
 
                   <div className="apnl-sb-review">
                     <div className="apnl-sb-who">
@@ -425,49 +558,72 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
                       </p>
                     )}
 
-                    <div className="apnl-sb-dims" role="group" aria-label="Self, Neighbor or World">
-                      <span className="apnl-sb-dims-label">Tag</span>
-                      {DIMENSIONS.map((d) => (
-                        <button
-                          key={d.key}
-                          type="button"
-                          className={`apnl-sb-filter${item.dimension === d.key ? ' is-active' : ''}`}
-                          aria-pressed={item.dimension === d.key}
-                          disabled={busy}
-                          onClick={() => void patch(item, { dimension: item.dimension === d.key ? null : d.key })}
-                        >
-                          {d.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="apnl-sb-actions">
-                      {item.status === 'pending' && (
-                        <>
-                          <button type="button" className="apnl-btn apnl-btn--primary" disabled={busy} onClick={() => void patch(item, { is_approved: true })}>
-                            Approve
+                    {edits ? (
+                      <EditForm
+                        item={item}
+                        edits={edits}
+                        busy={busy}
+                        onChange={(next) => setEditing({ id: item.id, edits: next })}
+                        onSave={() => void patch(item, changesIn(item, edits)).then((ok) => ok && setEditing(null))}
+                        onCancel={leaveEdit}
+                      />
+                    ) : (
+                      <>
+                        <div className="apnl-sb-dims" role="group" aria-label="Self, Neighbor or World">
+                          <span className="apnl-sb-dims-label">Tag</span>
+                          {DIMENSIONS.map((d) => (
+                            <button
+                              key={d.key}
+                              type="button"
+                              className={`apnl-sb-filter${item.dimension === d.key ? ' is-active' : ''}`}
+                              aria-pressed={item.dimension === d.key}
+                              disabled={busy}
+                              onClick={() => void patch(item, { dimension: item.dimension === d.key ? null : d.key })}
+                            >
+                              {d.label}
+                            </button>
+                          ))}
+                        </div>
+    
+                        <div className="apnl-sb-actions">
+                          {item.status === 'pending' && (
+                            <>
+                              <button type="button" className="apnl-btn apnl-btn--primary" disabled={busy} onClick={() => void patch(item, { is_approved: true })}>
+                                Approve
+                              </button>
+                              <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: false })}>
+                                Decline
+                              </button>
+                            </>
+                          )}
+                          {item.status === 'approved' && (
+                            <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: false })}>
+                              Hide from storyboard
+                            </button>
+                          )}
+                          {item.status === 'declined' && (
+                            <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: true })}>
+                              Approve after all
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="apnl-btn apnl-btn--ghost"
+                            disabled={busy}
+                            onClick={() => {
+                              if (!leaveEdit()) return;
+                              const { content, author_name, author_last_name, author_location, film_title, film_year } = item;
+                              setEditing({ id: item.id, edits: { content, author_name, author_last_name, author_location, film_title, film_year } });
+                            }}
+                          >
+                            Edit
                           </button>
-                          <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: false })}>
-                            Decline
-                          </button>
-                        </>
-                      )}
-                      {item.status === 'approved' && (
-                        <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: false })}>
-                          Hide from storyboard
-                        </button>
-                      )}
-                      {item.status === 'declined' && (
-                        <>
-                          <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: true })}>
-                            Approve after all
-                          </button>
-                          <button type="button" className="apnl-btn apnl-btn--ghost apnl-btn--danger" disabled={busy} onClick={() => void remove(item)}>
+                          <button type="button" className="apnl-btn apnl-btn--ghost apnl-btn--danger apnl-sb-clear" disabled={busy} onClick={() => void remove(item)}>
                             Delete
                           </button>
-                        </>
-                      )}
-                    </div>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </li>
               );

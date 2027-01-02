@@ -1,6 +1,7 @@
-/* The giving form (UX's mock, 2026-12), under Invest's Give row and in the
-   footer's popup: one panel with the form on the left and the
-   giving details on the right, their small print level with the form's foot.
+/* The giving form (UX's mock, 2026-12), in Invest's left column (stacked:
+   InvestPage.css) and in the footer's popup: one panel with the form on the
+   left and the giving details on the right, their small print level with the
+   form's foot.
    Phones: the form alone in the panel, the details under it. */
 
 .give-panel {

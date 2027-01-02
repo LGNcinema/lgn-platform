@@ -599,7 +599,7 @@
 }
 
 /*
- * The iframe is a real 1920 x 1080 window (see PreviewPanel), drawn at
+ * The iframe is a real window of the chosen screen's size (see PreviewPanel), drawn at
  * `scale`. The scaler takes the scaled size so the layout around it does too;
  * the iframe inside keeps its full size and is shrunk from its top-left corner.
  */
@@ -617,8 +617,21 @@
   box-sizing: border-box;
 }
 
+.admin-portal .apnl-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-portal .apnl-preview-screens {
+  display: flex;
+  gap: 6px;
+}
+
 .admin-portal .apnl-preview-scaler {
   position: relative;
+  /* A phone is narrower than the column. */
+  margin: 0 auto;
   overflow: hidden;
 }
 
@@ -640,7 +653,7 @@
   gap: 8px;
 }
 
-/* "Delete all declined": at the far end of the status row. */
+/* "Delete all declined" and a card's "Delete": at the far end of their row. */
 .admin-portal .apnl-sb-clear {
   margin-left: auto;
 }
@@ -737,6 +750,7 @@
 
 .admin-portal .apnl-sb-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -850,6 +864,39 @@
   color: #888;
 }
 
+/* "Read more": the whole story, in place, at a size for reading. */
+.admin-portal .apnl-sb-preview.is-open {
+  width: min(420px, 50%);
+  height: auto;
+}
+
+.admin-portal .apnl-sb-preview.is-open .apnl-sb-preview-text {
+  display: block;
+  overflow: visible;
+  margin-bottom: 20px;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.admin-portal .apnl-sb-preview-more {
+  margin: -4px 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: #000;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.admin-portal .apnl-sb-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .admin-portal .apnl-sb-spam {
   margin: 0;
   padding: 8px 10px;
@@ -939,6 +986,10 @@
 @media (max-width: 900px) {
   .admin-portal .apnl-sb-card--v3 {
     flex-direction: column;
+  }
+
+  .admin-portal .apnl-sb-preview.is-open {
+    width: min(420px, 100%);
   }
 }
 

@@ -39,7 +39,7 @@ function embedUrl(checkout: string): string | null {
 }
 
 /**
- * Giving, in its two places: under Invest's Give row and the footer's popup. LGN's
+ * Giving, in its two places: Invest's left column and the footer's popup. LGN's
  * own form (UX, 2026-12) picks the gift; "Continue" opens Givebutter's
  * checkout in a popup over the page (Karson, 2026-12), which takes the
  * donor's details and the payment: none of it passes through us. The texts and

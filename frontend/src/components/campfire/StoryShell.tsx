@@ -18,7 +18,7 @@ import { useClient } from '../../client';
  */
 const SHOW_GEME = false;
 
-/** Phones' Reflect and Practice: the button under the title, and its popup. */
+/** Phones' Reflect and Practice: the button above the section, and its popup. */
 const FILM_INFO_LABEL = 'Film info';
 
 /** What the shell shows about a film that is not one of our stories. */
@@ -44,10 +44,10 @@ interface Props {
   /** The page already has its own heading above this panel (a film under the
    *  search bar): no back arrow and less space at the top. */
   embedded?: boolean;
-  /** After "+ Cast and Crew" in the film's details (a film's "Not the right film?"). */
+  /** Under the title; on phones after "+ Cast and Crew" (a film's "Not the right film?"). */
   factsExtra?: ReactNode;
-  /** At the top of the section's column: a note (a film's guide being built, or its heavy-film note). */
-  notice?: ReactNode;
+  /** "A note of care", under the film's details; on phones above the section. */
+  careNote?: ReactNode;
   section: StorySection;
   onSelectSection: (section: StorySection) => void;
   onBackToCampfire: () => void;
@@ -77,8 +77,9 @@ interface Props {
  * most specific version as dots ("●●●● FILMMAKER") at the left, "HOW THESE GUIDES ARE
  * MADE" and "SHARE" from the 660 line, "NEED SUPPORT?" at the right -- each
  * opening its popup. Below: the title, the Watch / Reflect / Practice tabs,
- * the film's details, "+ Cast and Crew", "Behind the film" and "Beyond the
- * Screen" on the left; the section on the right (from x = 660). Under the
+ * the film's details, "+ Cast and Crew", a note of care if it has one,
+ * "Behind the film" and "Beyond the Screen" on the left, as tall as Watch's
+ * still (Karson, 2027-01); the section on the right (from x = 660). Under the
  * panel, the film's stories.
  */
 export function StoryShell({
@@ -86,7 +87,7 @@ export function StoryShell({
   film: filmProp,
   embedded = false,
   factsExtra,
-  notice,
+  careNote,
   section,
   onSelectSection,
   onBackToCampfire,
@@ -144,19 +145,11 @@ export function StoryShell({
     </nav>
   );
 
-  const hasDetails = facts.length > 0 || Boolean(description) || Boolean(credits) || Boolean(factsExtra);
+  const extra = mobile && factsExtra;
+  const hasDetails = facts.length > 0 || Boolean(description) || Boolean(credits) || Boolean(extra);
   const factsText = (
     <>
-      {facts.length > 0 && (
-        <p>
-          {facts.map((f, i) => (
-            <span key={i}>
-              {i > 0 && <br />}
-              {f}
-            </span>
-          ))}
-        </p>
-      )}
+      {facts.length > 0 && <p>{facts.join(', ')}</p>}
       {description && <p className="story-shell-description">{description}</p>}
     </>
   );
@@ -168,7 +161,7 @@ export function StoryShell({
           + Cast and Crew
         </button>
       )}
-      {factsExtra}
+      {extra}
     </div>
   );
 
@@ -222,9 +215,10 @@ export function StoryShell({
 
   // Phones (Figma mobile "LGN PRESENTS—FEATURED" / "REFLECT"): one column in
   // the panel. The tier and "Share" across its top; the title and the tabs;
-  // the section; on Watch, the film's details under it, while on Reflect and
-  // Practice they open in a popup from "+ Film info" between the title and the
-  // tabs (UX, 2026-12), cast and crew included; then "Behind the film" and "Beyond the
+  // a note of care if it has one; the section; on Watch, the film's details
+  // under it, while on Reflect and Practice they open in a popup from
+  // "+ Film info" above it (UX, 2027-01: under the tabs and the note, so
+  // neither moves between tabs), cast and crew included; then "Behind the film" and "Beyond the
   // Screen", and "How these guides are made" and "Need support?" across the foot.
   // Geme stays desktop-only while it is off.
   if (mobile) {
@@ -240,6 +234,8 @@ export function StoryShell({
             <h1 className="story-shell-title">{title}</h1>
             {intro}
           </div>
+          {nav}
+          {careNote}
           {section !== 'watch' && hasDetails && (
             <button
               type="button"
@@ -250,11 +246,7 @@ export function StoryShell({
               + {FILM_INFO_LABEL}
             </button>
           )}
-          {nav}
-          <div className="story-shell-right">
-            {notice}
-            {children}
-          </div>
+          <div className="story-shell-right">{children}</div>
           {section === 'watch' && factsBlock}
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
           <div className="story-shell-labels story-shell-labels--foot lgn-label">
@@ -283,17 +275,17 @@ export function StoryShell({
         </div>
 
         <div className="story-shell-left">
-          {/* A minimum height, so the section links sit at the same height
-              for every film however long its credit; a longer one pushes
-              them down instead of overlapping. */}
           <div className="story-shell-intro">
             <h1 className="story-shell-title">{title}</h1>
+            {factsExtra && <div className="lgn-label story-shell-under-title">{factsExtra}</div>}
             {intro}
           </div>
 
           {nav}
 
           {factsBlock}
+
+          {careNote}
 
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
 
@@ -305,7 +297,6 @@ export function StoryShell({
         </div>
 
         <div className="story-shell-right">
-          {notice}
           {children}
         </div>
       </div>
@@ -331,11 +322,11 @@ interface StoryFootProps {
 
 /**
  * Under the film's details, the same on all three tabs (Karson's mock,
- * 2026-12): two short sections, each a caps label over a rule, a line of text
- * and its button, so the steps after the film aren't missed -- "Behind the
- * film" over "Beyond the Screen" (the filmmaker's interview in LGN's YouTube
- * series), each shown when there is one. A monthly story and any other film
- * both use this one.
+ * 2027-01): two short sections side by side (phones: stacked), each a caps
+ * label, a line of text and its button, so the steps after the film aren't
+ * missed -- "Behind the film" and "Beyond the Screen" (the filmmaker's
+ * interview in LGN's YouTube series), each shown when there is one. A monthly
+ * story and any other film both use this one.
  */
 export function StoryFoot({ onOpenMaking, interviewUrl }: StoryFootProps) {
   const interview = interviewUrl?.trim();
@@ -344,24 +335,20 @@ export function StoryFoot({ onOpenMaking, interviewUrl }: StoryFootProps) {
     <>
       {onOpenMaking && (
         <section className="story-foot-block" aria-label="Behind the film">
-          <p className="lgn-label story-foot-label">Behind the film</p>
-          <div className="story-foot-row">
-            <p>Who made it, why, and how.</p>
-            <button type="button" className="lgn-btn" onClick={onOpenMaking}>
-              Take a closer look
-            </button>
-          </div>
+          <p className="lgn-label">Behind the film:</p>
+          <p>Who made it, why, and how.</p>
+          <button type="button" className="lgn-btn" onClick={onOpenMaking}>
+            Take a closer look
+          </button>
         </section>
       )}
       {interview && (
         <section className="story-foot-block" aria-label="Beyond the Screen">
-          <p className="lgn-label story-foot-label">Beyond the Screen</p>
-          <div className="story-foot-row">
-            <p>The filmmaker goes first with the reflection questions and practices they chose.</p>
-            <a className="lgn-btn" href={interview} target="_blank" rel="noopener noreferrer">
-              Meet the filmmaker
-            </a>
-          </div>
+          <p className="lgn-label">Beyond the Screen:</p>
+          <p>The filmmaker goes first.</p>
+          <a className="lgn-btn" href={interview} target="_blank" rel="noopener noreferrer">
+            Meet the filmmaker
+          </a>
         </section>
       )}
     </>

@@ -2000,10 +2000,12 @@ def admin_moderate_storyboard(
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
-    """Approve or decline one submission, and/or tag it Self / Neighbor /
-    World. A decision either way takes it out of the pending queue;
-    approving a declined one, or hiding an approved one, also works. Consent
-    is not editable here -- it belongs to the author."""
+    """Approve or decline one submission, tag it Self / Neighbor / World,
+    and/or correct its text, name, city or film as typed. A decision either
+    way takes it out of the pending queue; approving a declined one, or hiding
+    an approved one, also works. An edit alone changes no status, and shows at
+    once on an approved story. Consent is not editable here -- it belongs to
+    the author."""
     Sub = models.StoryboardSubmission
     item = (
         db.query(Sub).options(defer(Sub.photo)).filter(Sub.id == item_id).first()
@@ -2016,6 +2018,21 @@ def admin_moderate_storyboard(
         item.reviewed_at = datetime.utcnow()
     if "dimension" in changes:
         item.dimension = changes["dimension"]
+    edits = {
+        key: _clean(changes[key])
+        for key in ("content", "author_name", "author_last_name", "author_location", "film_title", "film_year")
+        if key in changes
+    }
+    if "content" in edits and not edits["content"]:
+        raise HTTPException(status_code=422, detail="The story can't be empty.")
+    if "film_title" in edits or "film_year" in edits:
+        # An LGN film, or one chosen from the film search, has its own title.
+        if item.capsule_id is not None or item.tmdb_id is not None:
+            raise HTTPException(status_code=422, detail="Only a film the author typed in can be edited.")
+        if "film_title" in edits and not edits["film_title"]:
+            raise HTTPException(status_code=422, detail="The film needs a title.")
+    for key, value in edits.items():
+        setattr(item, key, value)
     db.commit()
     db.refresh(item)
     has_photo = db.query(Sub.photo.isnot(None)).filter(Sub.id == item_id).scalar()
@@ -2038,7 +2055,9 @@ def admin_delete_declined_storyboard(
     """Permanently delete every declined submission, for one story, one Go Beyond
     film (tmdb_id) or (neither) all of them. Returns {"deleted": n}."""
     query = _declined(db)
-    if capsule_id is not None:
+    if capsule_id == 0:  # "Other films", as in the list above
+        query = query.filter(models.StoryboardSubmission.capsule_id.is_(None))
+    elif capsule_id is not None:
         query = query.filter(models.StoryboardSubmission.capsule_id == capsule_id)
     if tmdb_id is not None:
         query = query.filter(models.StoryboardSubmission.capsule_id.is_(None), models.StoryboardSubmission.tmdb_id == tmdb_id)
@@ -2049,12 +2068,9 @@ def admin_delete_declined_storyboard(
 
 @app.delete("/api/admin/storyboard/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_storyboard(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    """Permanently delete one submission. Only declined ones: anything pending
-    or on the storyboard has to be declined first, so nothing live disappears
-    by a stray click."""
-    item = _declined(db).filter(models.StoryboardSubmission.id == item_id).first()
-    if not item:
-        raise HTTPException(status_code=404, detail="No declined submission with that id. Decline it first.")
+    """Permanently delete one submission, its photo and any reports about it,
+    whatever its status (the admin asks for confirmation first)."""
+    item = _get_or_404(db, models.StoryboardSubmission, item_id, "Storyboard submission")
     db.delete(item)
     db.commit()
     return None

@@ -30,7 +30,7 @@ licensed font files (see Fonts).
   anything uncommitted is lost when the session ends, so say so before it does.
   The cloud launcher's Stop hook ("There are uncommitted changes... commit and
   push") is generic: ignore it and keep to the commit cadence above.
-- **Branches:** `ui-v3` is the iteration branch. Merge `ui-v3` → `main`
+- **Branches:** `ui-pre-launch` is the iteration branch. Merge `ui-pre-launch` → `main`
   (`--no-ff`) only when asked; `main` builds the
   production site but doesn't put it live: Vercel's "Auto-assign Custom
   Production Domains" is off (2026-12-30), so check the build at its own link,
@@ -54,11 +54,11 @@ licensed font files (see Fonts).
 - Frames are 402 wide: 28px margins, 16 / 20 / 32px type, 36px controls.
   Links with a caret never change when tapped; small text links go grey
   while pressed; no underlines on press, no focus boxes on phones.
-- Workflow: before a round, merge `ui-v3` into `mobile`, then check
+- Workflow: before a round, merge `ui-pre-launch` into `mobile`, then check
   `preview/mobile` (Neon) for pending migrations -- the preview breaks
   ("Failed to fetch capsule detail") until they run. When a round is ready,
-  merge `mobile` into `ui-v3` (`--no-ff`). Desktop must stay pixel-identical
-  unless a change is meant for it: diff 1920 / 1024 renders against `ui-v3`.
+  merge `mobile` into `ui-pre-launch` (`--no-ff`). Desktop must stay pixel-identical
+  unless a change is meant for it: diff 1920 / 1024 renders against `ui-pre-launch`.
 
 ## Design (Figma "LGN Web" V3)
 
@@ -106,7 +106,7 @@ licensed font files (see Fonts).
 
 - Migrations: plain SQL in `backend/migrations/`, applied by `backend/migrate.py`
   (`status` / `up`; `--neon <branch>` targets a Neon branch, e.g.
-  `preview/ui-v3`, `main` = PRODUCTION). Local:
+  `preview/ui-pre-launch`, `main` = PRODUCTION). Local:
   `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/lgn_platform uv run python migrate.py up`.
 - **Ordering rule:** additive migrations run on production *before* the deploy;
   a migration that drops something the old code still reads runs *after* the
@@ -203,7 +203,7 @@ licensed font files (see Fonts).
   changes that text.
 - **Invest:** Build / Share / Give rows; the text is `guide_texts` `invest_*`
   (admin Site pages > Invest), the row titles and buttons are in the code.
-- **Giving form** (`GiveWidget.tsx`): under Invest's Give row, and in a popup
+- **Giving form** (`GiveWidget.tsx`): in Invest's left column (phones: after the rows), and in a popup
   from the footer's "Give to LGN". Ours, not Givebutter's widget: it picks
   the gift ($3.50 a month, "Join the crew", or an own amount; one-time is an
   own amount only), and "Continue" opens the Givebutter campaign's checkout
@@ -273,7 +273,9 @@ licensed font files (see Fonts).
   name (only seen by LGN)" (`author_last_name`, admin only); "Share without
   my name" (`is_anonymous`) shows the story as "A neighbor", without name
   or city; the admin has a Storyboard page (sidebar) for every story,
-  with rule-based spam hints and the page's tagline (`storyboard_tagline`).
+  with rule-based spam hints and the page's tagline (`storyboard_tagline`);
+  "Edit" corrects a post's text, name, city or typed film, before or after
+  it is approved; "Delete" removes one for good at any point, after asking.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
   A story is about any film: an LGN one (`capsule_id`) or another by title
@@ -285,7 +287,7 @@ licensed font files (see Fonts).
   `storyboard_reports`, admin Feedback and requests > Story reports.
 - **Admin** (`/admin`, one shared password, `ADMIN_PASSWORD` in `backend/.env`):
   tabs Watch, Reflect, Practice, Behind the film, Details, Preview, Storyboard.
-  Preview renders the real page in a 1920x1080 iframe (the story page,
+  Preview renders the real page in an iframe of the chosen screen (your own, 1920x1080, a phone) (the story page,
   Behind the film, and its home page cards). Watch also holds the Beyond
   the Screen link; Details is Identity, Publishing, Poster and Before
   release, each card saving on its own. "Save all changes"
@@ -326,5 +328,5 @@ licensed font files (see Fonts).
 - Privacy, Terms & Accessibility: the full documents (Karson / JoJo) and
   their "Read full ..." buttons are still to come; "[accessibility contact
   email]" is a placeholder in the admin text.
-- Deferred: film submissions section, desktop/mobile preview toggle, poster
+- Deferred: film submissions section, poster
   upload, Geme's return.
