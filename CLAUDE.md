@@ -273,7 +273,9 @@ licensed font files (see Fonts).
   name (only seen by LGN)" (`author_last_name`, admin only); "Share without
   my name" (`is_anonymous`) shows the story as "A neighbor", without name
   or city; the admin has a Storyboard page (sidebar) for every story,
-  with rule-based spam hints and the page's tagline (`storyboard_tagline`).
+  with rule-based spam hints and the page's tagline (`storyboard_tagline`);
+  "Edit" corrects a post's text, name, city or typed film, before or after
+  it is approved.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
   A story is about any film: an LGN one (`capsule_id`) or another by title

@@ -863,6 +863,39 @@
   color: #888;
 }
 
+/* "Read more": the whole story, in place, at a size for reading. */
+.admin-portal .apnl-sb-preview.is-open {
+  width: min(420px, 50%);
+  height: auto;
+}
+
+.admin-portal .apnl-sb-preview.is-open .apnl-sb-preview-text {
+  display: block;
+  overflow: visible;
+  margin-bottom: 20px;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.admin-portal .apnl-sb-preview-more {
+  margin: -4px 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: #000;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.admin-portal .apnl-sb-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .admin-portal .apnl-sb-spam {
   margin: 0;
   padding: 8px 10px;
@@ -952,6 +985,10 @@
 @media (max-width: 900px) {
   .admin-portal .apnl-sb-card--v3 {
     flex-direction: column;
+  }
+
+  .admin-portal .apnl-sb-preview.is-open {
+    width: min(420px, 100%);
   }
 }
 

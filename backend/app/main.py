@@ -2000,10 +2000,12 @@ def admin_moderate_storyboard(
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
-    """Approve or decline one submission, and/or tag it Self / Neighbor /
-    World. A decision either way takes it out of the pending queue;
-    approving a declined one, or hiding an approved one, also works. Consent
-    is not editable here -- it belongs to the author."""
+    """Approve or decline one submission, tag it Self / Neighbor / World,
+    and/or correct its text, name, city or film as typed. A decision either
+    way takes it out of the pending queue; approving a declined one, or hiding
+    an approved one, also works. An edit alone changes no status, and shows at
+    once on an approved story. Consent is not editable here -- it belongs to
+    the author."""
     Sub = models.StoryboardSubmission
     item = (
         db.query(Sub).options(defer(Sub.photo)).filter(Sub.id == item_id).first()
@@ -2016,6 +2018,21 @@ def admin_moderate_storyboard(
         item.reviewed_at = datetime.utcnow()
     if "dimension" in changes:
         item.dimension = changes["dimension"]
+    edits = {
+        key: _clean(changes[key])
+        for key in ("content", "author_name", "author_last_name", "author_location", "film_title", "film_year")
+        if key in changes
+    }
+    if "content" in edits and not edits["content"]:
+        raise HTTPException(status_code=422, detail="The story can't be empty.")
+    if "film_title" in edits or "film_year" in edits:
+        # An LGN film, or one chosen from the film search, has its own title.
+        if item.capsule_id is not None or item.tmdb_id is not None:
+            raise HTTPException(status_code=422, detail="Only a film the author typed in can be edited.")
+        if "film_title" in edits and not edits["film_title"]:
+            raise HTTPException(status_code=422, detail="The film needs a title.")
+    for key, value in edits.items():
+        setattr(item, key, value)
     db.commit()
     db.refresh(item)
     has_photo = db.query(Sub.photo.isnot(None)).filter(Sub.id == item_id).scalar()
