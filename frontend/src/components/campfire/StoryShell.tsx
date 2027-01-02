@@ -18,7 +18,7 @@ import { useClient } from '../../client';
  */
 const SHOW_GEME = false;
 
-/** Phones' Reflect and Practice: the button under the title, and its popup. */
+/** Phones' Reflect and Practice: the button above the section, and its popup. */
 const FILM_INFO_LABEL = 'Film info';
 
 /** What the shell shows about a film that is not one of our stories. */
@@ -215,9 +215,10 @@ export function StoryShell({
 
   // Phones (Figma mobile "LGN PRESENTS—FEATURED" / "REFLECT"): one column in
   // the panel. The tier and "Share" across its top; the title and the tabs;
-  // the section; on Watch, the film's details under it, while on Reflect and
-  // Practice they open in a popup from "+ Film info" between the title and the
-  // tabs (UX, 2026-12), cast and crew included; then "Behind the film" and "Beyond the
+  // a note of care if it has one; the section; on Watch, the film's details
+  // under it, while on Reflect and Practice they open in a popup from
+  // "+ Film info" above it (UX, 2027-01: under the tabs and the note, so
+  // neither moves between tabs), cast and crew included; then "Behind the film" and "Beyond the
   // Screen", and "How these guides are made" and "Need support?" across the foot.
   // Geme stays desktop-only while it is off.
   if (mobile) {
@@ -233,6 +234,8 @@ export function StoryShell({
             <h1 className="story-shell-title">{title}</h1>
             {intro}
           </div>
+          {nav}
+          {careNote}
           {section !== 'watch' && hasDetails && (
             <button
               type="button"
@@ -243,11 +246,7 @@ export function StoryShell({
               + {FILM_INFO_LABEL}
             </button>
           )}
-          {nav}
-          <div className="story-shell-right">
-            {careNote}
-            {children}
-          </div>
+          <div className="story-shell-right">{children}</div>
           {section === 'watch' && factsBlock}
           {leftFoot && <div className="story-shell-foot">{leftFoot}</div>}
           <div className="story-shell-labels story-shell-labels--foot lgn-label">
