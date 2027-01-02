@@ -653,7 +653,7 @@
   gap: 8px;
 }
 
-/* "Delete all declined": at the far end of the status row. */
+/* "Delete all declined" and a card's "Delete": at the far end of their row. */
 .admin-portal .apnl-sb-clear {
   margin-left: auto;
 }
@@ -750,6 +750,7 @@
 
 .admin-portal .apnl-sb-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 

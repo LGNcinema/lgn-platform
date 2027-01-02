@@ -2055,7 +2055,9 @@ def admin_delete_declined_storyboard(
     """Permanently delete every declined submission, for one story, one Go Beyond
     film (tmdb_id) or (neither) all of them. Returns {"deleted": n}."""
     query = _declined(db)
-    if capsule_id is not None:
+    if capsule_id == 0:  # "Other films", as in the list above
+        query = query.filter(models.StoryboardSubmission.capsule_id.is_(None))
+    elif capsule_id is not None:
         query = query.filter(models.StoryboardSubmission.capsule_id == capsule_id)
     if tmdb_id is not None:
         query = query.filter(models.StoryboardSubmission.capsule_id.is_(None), models.StoryboardSubmission.tmdb_id == tmdb_id)
@@ -2066,12 +2068,9 @@ def admin_delete_declined_storyboard(
 
 @app.delete("/api/admin/storyboard/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def admin_delete_storyboard(item_id: int, db: Session = Depends(get_db), _: bool = Depends(require_admin)):
-    """Permanently delete one submission. Only declined ones: anything pending
-    or on the storyboard has to be declined first, so nothing live disappears
-    by a stray click."""
-    item = _declined(db).filter(models.StoryboardSubmission.id == item_id).first()
-    if not item:
-        raise HTTPException(status_code=404, detail="No declined submission with that id. Decline it first.")
+    """Permanently delete one submission, its photo and any reports about it,
+    whatever its status (the admin asks for confirmation first)."""
+    item = _get_or_404(db, models.StoryboardSubmission, item_id, "Storyboard submission")
     db.delete(item)
     db.commit()
     return None

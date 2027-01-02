@@ -345,14 +345,17 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
     }
   };
 
-  /** Declined only (the server refuses anything else), and permanent. */
+  /** Permanent, from any of the three lists, so it asks first. */
   const remove = async (item: Submission) => {
-    if (!window.confirm('Delete this declined submission permanently? This cannot be undone.')) return;
+    const whose = item.author_name ? `${item.author_name}’s story` : 'this story';
+    const live = item.status === 'approved' ? ' It will also come off the public Storyboard.' : '';
+    if (!window.confirm(`Delete ${whose} about ${filmOf(item)} permanently?${live} This cannot be undone.`)) return;
     setBusyId(item.id);
     setError(null);
     try {
       await adminFetch(`/api/admin/storyboard/${item.id}`, { method: 'DELETE' });
       setItems((prev) => prev?.filter((i) => i.id !== item.id) ?? null);
+      onReviewed();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That submission could not be deleted. Please try again.');
     } finally {
@@ -599,14 +602,9 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
                             </button>
                           )}
                           {item.status === 'declined' && (
-                            <>
-                              <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: true })}>
-                                Approve after all
-                              </button>
-                              <button type="button" className="apnl-btn apnl-btn--ghost apnl-btn--danger" disabled={busy} onClick={() => void remove(item)}>
-                                Delete
-                              </button>
-                            </>
+                            <button type="button" className="apnl-btn apnl-btn--ghost" disabled={busy} onClick={() => void patch(item, { is_approved: true })}>
+                              Approve after all
+                            </button>
                           )}
                           <button
                             type="button"
@@ -619,6 +617,9 @@ export function StoryboardPanel({ capsuleId, tmdbId, pendingCounts = {}, onRevie
                             }}
                           >
                             Edit
+                          </button>
+                          <button type="button" className="apnl-btn apnl-btn--ghost apnl-btn--danger apnl-sb-clear" disabled={busy} onClick={() => void remove(item)}>
+                            Delete
                           </button>
                         </div>
                       </>

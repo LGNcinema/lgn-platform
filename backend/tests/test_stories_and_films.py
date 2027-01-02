@@ -221,3 +221,33 @@ def test_only_a_typed_film_can_be_corrected_on_a_post(client, admin, db):
     finally:
         db.query(models.StoryboardSubmission).delete()
         db.commit()
+
+
+def test_a_post_can_be_deleted_at_any_point_of_review(client, admin, db):
+    sid = story(db).id
+    try:
+        for decision in (None, True, False):  # waiting, on the storyboard, declined
+            item = _post(client, capsule_id=sid)
+            url = f"/api/admin/storyboard/{item}"
+            if decision is not None:
+                client.patch(url, headers=admin, json={"is_approved": decision})
+            assert client.delete(url).status_code == 401
+            assert client.delete(url, headers=admin).status_code == 204
+            assert client.delete(url, headers=admin).status_code == 404
+        assert client.get("/api/admin/storyboard", headers=admin).json() == []
+        assert client.get(f"/api/capsules/{sid}/storyboard").json()["stories"] == []
+    finally:
+        db.query(models.StoryboardSubmission).delete()
+        db.commit()
+
+
+def test_delete_all_declined_reaches_only_the_other_films_when_asked(client, admin, db):
+    lgn, other, waiting = _post(client, capsule_id=story(db).id), _post(client, film_title="Heat"), _post(client, film_title="Ran")
+    try:
+        for item in (lgn, other):
+            client.patch(f"/api/admin/storyboard/{item}", headers=admin, json={"is_approved": False})
+        assert client.delete("/api/admin/storyboard/declined", headers=admin, params={"capsule_id": 0}).json() == {"deleted": 1}
+        assert {i["id"] for i in client.get("/api/admin/storyboard", headers=admin).json()} == {lgn, waiting}
+    finally:
+        db.query(models.StoryboardSubmission).delete()
+        db.commit()

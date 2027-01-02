@@ -275,7 +275,7 @@ licensed font files (see Fonts).
   or city; the admin has a Storyboard page (sidebar) for every story,
   with rule-based spam hints and the page's tagline (`storyboard_tagline`);
   "Edit" corrects a post's text, name, city or typed film, before or after
-  it is approved.
+  it is approved; "Delete" removes one for good at any point, after asking.
   The form and reader are right-hand drawers; authors may add an engagement
   tag, a focus tag (`dimension`) and up to four more films (`extra_films`).
   A story is about any film: an LGN one (`capsule_id`) or another by title
